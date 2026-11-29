@@ -79,12 +79,12 @@ export const StudentJournalModal: React.FC<StudentJournalModalProps> = ({
       
       <div className="fixed inset-0 bg-black/65 backdrop-blur-sm z-[60] flex items-center justify-center p-2 sm:p-4">
         <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-4xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col border border-slate-200 dark:border-slate-800">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 p-3.5 sm:p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 rounded-t-xl">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 sm:gap-3 p-3 lg:p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 rounded-t-xl">
             <div>
-              <h3 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100">Jurnal Formatif Siswa</h3>
+              <h3 className="text-base sm:text-lg lg:text-xl font-bold text-slate-800 dark:text-slate-100">Jurnal Formatif Siswa</h3>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">{student.namaLengkap}</p>
             </div>
-            <button type="button" onClick={handleAddNew} className="w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm transition-colors">+ Tambah Catatan Baru</button>
+            <button type="button" onClick={handleAddNew} className="w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm transition-colors">+ Tambah Catatan Baru</button>
           </div>
           <div className="p-4 sm:p-6 overflow-y-auto bg-slate-50 dark:bg-slate-950/60 flex-1">
             {notes && notes.length > 0 ? (
@@ -110,8 +110,8 @@ export const StudentJournalModal: React.FC<StudentJournalModalProps> = ({
                           )}
                         </div>
                         <div className="flex gap-1.5 shrink-0">
-                          <button type="button" onClick={() => handleEdit(note)} className="text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 px-3 py-1.5 min-h-[38px] lg:min-h-0 rounded-md transition-colors">Edit</button>
-                          <button type="button" onClick={() => handleDelete(note.id)} className="text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 px-3 py-1.5 min-h-[38px] lg:min-h-0 rounded-md transition-colors">Hapus</button>
+                          <button type="button" onClick={() => handleEdit(note)} className="text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 px-2.5 py-1 lg:px-3 lg:py-1.5 h-7 lg:h-auto rounded-md transition-colors">Edit</button>
+                          <button type="button" onClick={() => handleDelete(note.id)} className="text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 px-2.5 py-1 lg:px-3 lg:py-1.5 h-7 lg:h-auto rounded-md transition-colors">Hapus</button>
                         </div>
                       </div>
                       <div className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed pl-2 border-l-2 border-slate-200 dark:border-slate-700">{note.note}</div>
@@ -135,8 +135,8 @@ export const StudentJournalModal: React.FC<StudentJournalModalProps> = ({
               </div>
             )}
           </div>
-          <div className="flex justify-end p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-b-xl">
-            <button type="button" onClick={onClose} className="w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 font-medium transition-colors">Tutup</button>
+          <div className="flex justify-end px-3.5 py-2.5 lg:p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-b-xl">
+            <button type="button" onClick={onClose} className="w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 font-medium transition-colors">Tutup</button>
           </div>
         </div>
       </div>

@@ -179,9 +179,9 @@ export const NoteEditorModal: React.FC<NoteEditorModalProps> = ({
             <textarea name="note" id="note" value={noteData.note || ''} onChange={handleChange} rows={5} className="mt-1 block w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100" placeholder="Tuliskan observasi Anda di sini..." />
           </div>
         </div>
-        <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 rounded-b-xl flex-shrink-0">
-          <button type="button" onClick={onClose} className="w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700">Batal</button>
-          <button type="button" onClick={handleSave} className="w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">{isEditing ? 'Simpan Perubahan' : 'Simpan Catatan'}</button>
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 px-3.5 py-2.5 lg:p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 rounded-b-xl flex-shrink-0">
+          <button type="button" onClick={onClose} className="w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700">Batal</button>
+          <button type="button" onClick={handleSave} className="w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">{isEditing ? 'Simpan Perubahan' : 'Simpan Catatan'}</button>
         </div>
       </div>
     </div>
