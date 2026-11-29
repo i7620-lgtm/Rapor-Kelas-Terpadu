@@ -39,7 +39,7 @@ export const StsSasCells = ({
           onPaste={(e) => handlePaste(e, student.id, "sts")}
           onFocus={() => handleFocusCell(index, stsColIdx)}
           showTransparentInput={showStsTrans}
-          className="w-full p-2 text-center border rounded-md"
+          className="w-full p-1 sm:p-1.5 lg:p-2 text-center border rounded-md"
         />
       </td>
       <td
@@ -57,7 +57,7 @@ export const StsSasCells = ({
           onPaste={(e) => handlePaste(e, student.id, "sas")}
           onFocus={() => handleFocusCell(index, sasColIdx)}
           showTransparentInput={showSasTrans}
-          className="w-full p-2 text-center border rounded-md"
+          className="w-full p-1 sm:p-1.5 lg:p-2 text-center border rounded-md"
         />
       </td>
     </>
@@ -97,7 +97,7 @@ export const StsSasHeaders = ({
             <button
               onClick={() => handleAutoRegressionNonTP("sts")}
               title="Olah Nilai Otomatis (Regresi)"
-              className="min-w-[32px] min-h-[32px] lg:min-w-0 lg:min-h-0 inline-flex items-center justify-center p-1 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded transition-colors cursor-pointer"
+              className="h-6 w-6 lg:h-auto lg:w-auto inline-flex items-center justify-center p-0.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded transition-colors cursor-pointer"
             >
               <svg
                 className="w-3.5 h-3.5 lg:w-3 lg:h-3"
@@ -134,7 +134,7 @@ export const StsSasHeaders = ({
             <button
               onClick={() => handleAutoRegressionNonTP("sas")}
               title="Olah Nilai Otomatis (Regresi)"
-              className="min-w-[32px] min-h-[32px] lg:min-w-0 lg:min-h-0 inline-flex items-center justify-center p-1 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded transition-colors cursor-pointer"
+              className="h-6 w-6 lg:h-auto lg:w-auto inline-flex items-center justify-center p-0.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded transition-colors cursor-pointer"
             >
               <svg
                 className="w-3.5 h-3.5 lg:w-3 lg:h-3"

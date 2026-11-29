@@ -156,7 +156,7 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
       <td
         id={`nilai-cell-${index}--2`}
         tabIndex={-1}
-        className={`w-[40px] min-w-[40px] max-w-[40px] sm:w-[50px] sm:min-w-[50px] sm:max-w-[50px] p-1.5 sm:p-2 text-center tabular-nums border-b border-r border-slate-200 dark:border-slate-700 sticky z-20 align-top box-border select-none cursor-default shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none ${
+        className={`w-[36px] min-w-[36px] max-w-[36px] sm:w-[46px] sm:min-w-[46px] sm:max-w-[46px] lg:w-[50px] lg:min-w-[50px] lg:max-w-[50px] p-1 sm:p-1.5 lg:p-2 text-center tabular-nums border-b border-r border-slate-200 dark:border-slate-700 sticky z-20 align-top box-border select-none cursor-default shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none ${
           isFinalMissing
             ? "bg-amber-100 text-amber-900 font-bold dark:bg-amber-900/40 dark:text-amber-200"
             : isFinalBelowKkm
@@ -177,7 +177,7 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
       <td
         id={`nilai-cell-${index}--1`}
         tabIndex={-1}
-        className={`p-1.5 sm:p-2 border-b border-r border-slate-200 dark:border-slate-700 align-top static lg:sticky lg:left-[50px] lg:z-20 w-[135px] min-w-[130px] max-w-[160px] sm:w-[200px] sm:min-w-[200px] lg:w-[260px] lg:max-w-[300px] break-words whitespace-normal shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] box-border select-none cursor-default ${
+        className={`p-1 sm:p-1.5 lg:p-2 border-b border-r border-slate-200 dark:border-slate-700 align-top static lg:sticky lg:left-[50px] lg:z-20 w-[130px] min-w-[125px] max-w-[155px] sm:w-[190px] sm:min-w-[190px] lg:w-[260px] lg:max-w-[300px] break-words whitespace-normal shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] box-border select-none cursor-default ${
           isFinalMissing
             ? "bg-amber-100 text-amber-900 font-medium dark:bg-amber-900/40 dark:text-amber-200"
             : isFinalBelowKkm
@@ -216,7 +216,7 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
               onFocus={() => handleFocusCell(index, colIdx)}
               
               showTransparentInput={showTrans}
-              className="w-full p-2 text-center tabular-nums"
+              className="w-full p-1 sm:p-1.5 lg:p-2 text-center tabular-nums"
             />
           </td>
         );

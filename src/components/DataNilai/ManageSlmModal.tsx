@@ -104,7 +104,7 @@ return React.createElement(
         },
         React.createElement(
           "div",
-          { className: "p-3.5 sm:p-4 border-b border-slate-200 dark:border-slate-800 flex-shrink-0" },
+          { className: "px-3.5 py-2.5 lg:p-4 border-b border-slate-200 dark:border-slate-800 flex-shrink-0" },
           React.createElement(
             "h3",
             { className: "text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100" },
@@ -113,7 +113,7 @@ return React.createElement(
         ),
         React.createElement(
           "div",
-          { className: "p-4 sm:p-6 space-y-4 overflow-y-auto" },
+          { className: "p-3 sm:p-4 lg:p-6 space-y-3 lg:space-y-4 overflow-y-auto" },
           localSlms.length > 0
             ? localSlms.map((slm) =>
                 React.createElement(ManageSlmItem, {
@@ -137,7 +137,7 @@ return React.createElement(
             {
               onClick: handleAddCustomSlm,
               className:
-                "w-full mt-4 p-3 min-h-[44px] lg:min-h-0 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-400 transition-colors",
+                "w-full mt-2 lg:mt-4 p-2 lg:p-3 h-9 lg:h-auto text-xs sm:text-sm border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-400 transition-colors",
             },
             "+ Tambah Lingkup Materi Baru",
           ),
@@ -153,20 +153,20 @@ return React.createElement(
             {
               onClick: () => fileInputRef.current?.click(),
               disabled: isProcessingOcr,
-              className: `w-full mt-2 p-3 min-h-[44px] lg:min-h-0 border-2 border-dashed border-indigo-300 dark:border-indigo-700 rounded-lg text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-all ${isProcessingOcr ? "opacity-50 cursor-not-allowed" : ""}`,
+              className: `w-full mt-1.5 lg:mt-2 p-2 lg:p-3 h-9 lg:h-auto text-xs sm:text-sm border-2 border-dashed border-indigo-300 dark:border-indigo-700 rounded-lg text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-all ${isProcessingOcr ? "opacity-50 cursor-not-allowed" : ""}`,
             },
             isProcessingOcr ? "Memproses Gambar..." : "📷 Scan Lingkup Materi / TP dari Gambar (Offline)",
           ),
         ),
         React.createElement(
           "div",
-          { className: "flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 rounded-b-xl flex-shrink-0" },
+          { className: "flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 px-3.5 py-2.5 lg:p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 rounded-b-xl flex-shrink-0" },
           React.createElement(
             "button",
             {
               onClick: onClose,
               className:
-                "w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-sm font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors",
+                "w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors",
             },
             "Batal",
           ),
@@ -175,7 +175,7 @@ return React.createElement(
             {
               onClick: handleSaveChanges,
               className:
-                "w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors",
+                "w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors",
             },
             `Simpan & Terapkan`,
           ),

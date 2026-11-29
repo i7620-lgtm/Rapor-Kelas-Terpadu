@@ -119,14 +119,14 @@ export const SummativeTableHeader: React.FC<SummativeTableHeaderProps> = ({
         )}
         <th
           rowSpan={headerRowSpan}
-          className="px-3 sm:px-4 py-3 text-center align-middle border-b border-l border-slate-200 dark:border-slate-700 min-w-[260px] sm:min-w-[460px] lg:min-w-[600px]"
+          className="px-2 sm:px-3 lg:px-4 py-2 lg:py-3 text-center align-middle border-b border-l border-slate-200 dark:border-slate-700 min-w-[240px] sm:min-w-[420px] lg:min-w-[600px]"
         >
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-1.5 lg:gap-2">
             Capaian Kompetensi
             <button
               type="button"
               onClick={handleBulkGenerateDescriptions}
-              className="px-3 py-1.5 min-h-[38px] lg:min-h-0 text-xs bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 rounded-md hover:bg-emerald-200 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-800 font-bold transition-colors"
+              className="px-2.5 py-1 lg:px-3 lg:py-1.5 h-7 lg:h-auto text-xs bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 rounded-md hover:bg-emerald-200 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-800 font-bold transition-colors"
             >
               Generate Otomatis
             </button>

@@ -14,7 +14,7 @@ export const KeseluruhanTableHeader = ({ sortBy, displaySubjects }) => {
         "th",
         {
           className:
-            "w-[42px] min-w-[42px] max-w-[42px] sm:w-[60px] sm:min-w-[60px] sm:max-w-[60px] p-1.5 sm:p-2 text-center sticky top-0 z-40 bg-slate-100 dark:bg-slate-800 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none border-b border-r border-slate-200 dark:border-slate-700 box-border select-none",
+            "w-[36px] min-w-[36px] max-w-[36px] sm:w-[50px] sm:min-w-[50px] sm:max-w-[50px] lg:w-[60px] lg:min-w-[60px] lg:max-w-[60px] p-1 sm:p-1.5 lg:p-2 text-center sticky top-0 z-40 bg-slate-100 dark:bg-slate-800 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none border-b border-r border-slate-200 dark:border-slate-700 box-border select-none",
           style: {
             left: 0,
             top: 0,
@@ -26,7 +26,7 @@ export const KeseluruhanTableHeader = ({ sortBy, displaySubjects }) => {
         "th",
         {
           className:
-            "p-1.5 sm:p-2 w-[135px] min-w-[130px] max-w-[160px] sm:w-[200px] sm:min-w-[200px] lg:w-[260px] lg:max-w-[300px] break-words whitespace-normal border-b border-r border-slate-200 dark:border-slate-700 sticky top-0 z-30 lg:z-40 lg:left-[60px] bg-slate-100 dark:bg-slate-800 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] box-border select-none",
+            "p-1 sm:p-1.5 lg:p-2 w-[130px] min-w-[125px] max-w-[155px] sm:w-[190px] sm:min-w-[190px] lg:w-[260px] lg:max-w-[300px] break-words whitespace-normal border-b border-r border-slate-200 dark:border-slate-700 sticky top-0 z-30 lg:z-40 lg:left-[60px] bg-slate-100 dark:bg-slate-800 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] box-border select-none",
           style: {
             top: 0,
           },
@@ -39,7 +39,7 @@ export const KeseluruhanTableHeader = ({ sortBy, displaySubjects }) => {
           {
             key: s.id,
             className:
-              "px-1.5 sm:px-2 py-3 w-16 sm:w-20 text-center border-b border-slate-200 dark:border-slate-700 select-none whitespace-nowrap",
+              "px-1 sm:px-1.5 lg:px-2 py-2 lg:py-3 w-14 sm:w-16 lg:w-20 text-center border-b border-slate-200 dark:border-slate-700 select-none whitespace-nowrap",
             title: s.fullName,
           },
           s.label,
@@ -49,7 +49,7 @@ export const KeseluruhanTableHeader = ({ sortBy, displaySubjects }) => {
         "th",
         {
           className:
-            "px-2 py-3 w-16 sm:w-20 text-center border-b border-slate-200 dark:border-slate-700 select-none whitespace-nowrap",
+            "px-1.5 sm:px-2 py-2 lg:py-3 w-14 sm:w-16 lg:w-20 text-center border-b border-slate-200 dark:border-slate-700 select-none whitespace-nowrap",
         },
         "Jumlah",
       ),
@@ -57,7 +57,7 @@ export const KeseluruhanTableHeader = ({ sortBy, displaySubjects }) => {
         "th",
         {
           className:
-            "px-2 py-3 w-16 sm:w-20 text-center border-b border-slate-200 dark:border-slate-700 select-none whitespace-nowrap",
+            "px-1.5 sm:px-2 py-2 lg:py-3 w-14 sm:w-16 lg:w-20 text-center border-b border-slate-200 dark:border-slate-700 select-none whitespace-nowrap",
         },
         "Rata-rata",
       ),

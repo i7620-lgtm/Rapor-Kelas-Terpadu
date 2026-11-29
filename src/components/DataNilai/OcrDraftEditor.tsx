@@ -61,7 +61,7 @@ export const OcrDraftEditor: React.FC<OcrDraftEditorProps> = ({
                 type="button"
                 onClick={() => handleRemoveTp(idx)}
                 aria-label={`Hapus TP ${idx + 1}`}
-                className="text-red-400 hover:text-red-500 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 flex items-center justify-center font-bold text-lg p-1.5 self-center cursor-pointer rounded hover:bg-red-950/30"
+                className="text-red-400 hover:text-red-500 w-7 h-7 lg:w-auto lg:h-auto flex items-center justify-center font-bold text-lg p-1 self-center cursor-pointer rounded hover:bg-red-950/30"
               >
                 ×
               </button>
@@ -73,7 +73,7 @@ export const OcrDraftEditor: React.FC<OcrDraftEditorProps> = ({
         <button
           type="button"
           onClick={handleAddTpManual}
-          className="px-3 py-1.5 min-h-[40px] lg:min-h-0 text-xs bg-slate-900 hover:bg-slate-800 text-indigo-400 border border-indigo-900/60 rounded-md transition-colors cursor-pointer"
+          className="px-2.5 py-1 lg:px-3 lg:py-1.5 h-8 lg:h-auto text-xs bg-slate-900 hover:bg-slate-800 text-indigo-400 border border-indigo-900/60 rounded-md transition-colors cursor-pointer"
         >
           + Tambah TP Baru secara Manual
         </button>
@@ -81,7 +81,7 @@ export const OcrDraftEditor: React.FC<OcrDraftEditorProps> = ({
           <button
             type="button"
             onClick={handleClear}
-            className="px-3 py-1.5 min-h-[40px] lg:min-h-0 text-xs text-red-400 hover:text-red-500 hover:bg-red-950/20 rounded transition-colors cursor-pointer"
+            className="px-2.5 py-1 lg:px-3 lg:py-1.5 h-8 lg:h-auto text-xs text-red-400 hover:text-red-500 hover:bg-red-950/20 rounded transition-colors cursor-pointer"
           >
             Kosongkan Formulir
           </button>

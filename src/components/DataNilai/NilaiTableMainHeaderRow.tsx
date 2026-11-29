@@ -57,7 +57,7 @@ export const NilaiTableMainHeaderRow: React.FC<NilaiTableMainHeaderRowProps> = (
       {/* 1. Column NO */}
       <th
         rowSpan={headerRowSpan}
-        className="w-[40px] min-w-[40px] max-w-[40px] sm:w-[50px] sm:min-w-[50px] sm:max-w-[50px] p-1.5 sm:p-2 text-center border-b border-r border-slate-200 dark:border-slate-700 sticky top-0 z-40 bg-slate-100 dark:bg-slate-800 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none box-border select-none cursor-default"
+        className="w-[36px] min-w-[36px] max-w-[36px] sm:w-[46px] sm:min-w-[46px] sm:max-w-[46px] lg:w-[50px] lg:min-w-[50px] lg:max-w-[50px] p-1 sm:p-1.5 lg:p-2 text-center border-b border-r border-slate-200 dark:border-slate-700 sticky top-0 z-40 bg-slate-100 dark:bg-slate-800 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none box-border select-none cursor-default"
         style={{
           left: 0,
           top: 0,
@@ -76,7 +76,7 @@ export const NilaiTableMainHeaderRow: React.FC<NilaiTableMainHeaderRowProps> = (
       {/* 2. Column NAMA SISWA */}
       <th
         rowSpan={headerRowSpan}
-        className="p-1.5 sm:p-2 border-b border-r border-slate-200 dark:border-slate-700 w-[135px] min-w-[130px] max-w-[160px] sm:w-[200px] sm:min-w-[200px] lg:w-[260px] lg:max-w-[300px] break-words whitespace-normal sticky top-0 z-30 lg:z-40 lg:left-[50px] bg-slate-100 dark:bg-slate-800 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] box-border select-none cursor-default"
+        className="p-1 sm:p-1.5 lg:p-2 border-b border-r border-slate-200 dark:border-slate-700 w-[130px] min-w-[125px] max-w-[155px] sm:w-[190px] sm:min-w-[190px] lg:w-[260px] lg:max-w-[300px] break-words whitespace-normal sticky top-0 z-30 lg:z-40 lg:left-[50px] bg-slate-100 dark:bg-slate-800 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] box-border select-none cursor-default"
         style={{
           top: 0,
           ...getSelectionStyle(-1, -1).selectionStyle,
@@ -151,19 +151,19 @@ export const NilaiTableMainHeaderRow: React.FC<NilaiTableMainHeaderRowProps> = (
       >
         <div className="flex flex-col items-center gap-1.5">
           <span className="font-semibold text-slate-800 dark:text-slate-100">Capaian Kompetensi</span>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 justify-center">
+          <div className="flex flex-wrap items-center gap-2 justify-center">
             <button
               onClick={handleBulkGenerateDescriptions}
-              className="min-h-[36px] sm:min-h-[40px] lg:min-h-0 px-2.5 lg:px-2 py-1 lg:py-0.5 text-[10px] bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-200 rounded hover:bg-green-200 dark:hover:bg-green-900/60 border border-green-300 dark:border-green-700 font-bold shadow-sm transition-colors cursor-pointer"
+              className="h-7 lg:h-auto px-2 py-0.5 text-[10px] bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-200 rounded hover:bg-green-200 dark:hover:bg-green-900/60 border border-green-300 dark:border-green-700 font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap"
             >
               Generate Otomatis
             </button>
-            <label className="flex items-center gap-1.5 text-[10px] text-slate-600 dark:text-slate-300 font-medium cursor-pointer select-none min-h-[36px] sm:min-h-[40px] lg:min-h-0 px-1">
+            <label className="flex items-center gap-1 text-[10px] text-slate-600 dark:text-slate-300 font-medium cursor-pointer select-none h-7 lg:h-auto px-1 whitespace-nowrap">
               <input
                 type="checkbox"
                 checked={isCapaianPinned}
                 onChange={(e) => handleToggleCapaianPinned(e.target.checked)}
-                className="w-3.5 h-3.5 lg:w-3 lg:h-3 text-indigo-600 border-slate-300 dark:border-slate-600 rounded focus:ring-indigo-500 cursor-pointer"
+                className="w-3 h-3 text-indigo-600 border-slate-300 dark:border-slate-600 rounded focus:ring-indigo-500 cursor-pointer"
               />
               Kunci Kolom (Sticky)
             </label>

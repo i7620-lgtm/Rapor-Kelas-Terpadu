@@ -93,17 +93,17 @@ export const NilaiCardView = (props) => {
       "div",
       {
         className:
-          "p-4 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-t-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4",
+          "p-2.5 sm:p-3 lg:p-4 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-t-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4",
       },
       React.createElement(
         "div",
-        { className: "flex flex-wrap items-center gap-2" },
+        { className: "flex flex-wrap items-center gap-1.5 sm:gap-2" },
         React.createElement(
           "button",
           {
             onClick: () => setIsSettingsModalOpen(true),
             className:
-              "min-h-[44px] lg:min-h-0 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 cursor-pointer inline-flex items-center justify-center",
+              "h-8 lg:h-auto px-2.5 py-1 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 cursor-pointer inline-flex items-center justify-center whitespace-nowrap",
           },
           "Rentang Nilai & Pengolahan",
         ),
@@ -112,14 +112,14 @@ export const NilaiCardView = (props) => {
           {
             onClick: () => setIsManageSlmModalOpen(true),
             className:
-              "min-h-[44px] lg:min-h-0 px-3 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-200 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 cursor-pointer inline-flex items-center justify-center",
+              "h-8 lg:h-auto px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-200 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 cursor-pointer inline-flex items-center justify-center whitespace-nowrap",
           },
           "Atur Lingkup Materi & TP",
         ),
       ),
       React.createElement(
         "p",
-        { className: "text-xs sm:text-sm text-slate-500 dark:text-slate-400" },
+        { className: "text-[11px] sm:text-xs text-slate-500 dark:text-slate-400" },
         "Klik pada kartu untuk menginput atau mengedit nilai.",
       ),
     ),
