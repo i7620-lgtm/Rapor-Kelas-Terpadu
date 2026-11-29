@@ -62,7 +62,7 @@ export const SettingsAkademikTab: React.FC<SettingsAkademikTabProps> = ({
                                                 value={settings.semester || ''} 
                                                 onChange={onSettingsChange} 
                                                 onBlur={resolvedOnSave} 
-                                                className={`w-full px-3 py-2 min-h-[44px] lg:min-h-0 bg-white dark:bg-slate-800 border rounded-md shadow-sm focus:ring-1 sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none ${
+                                                className={`w-full px-2.5 py-1.5 h-9 lg:h-auto lg:px-3 lg:py-2 bg-white dark:bg-slate-800 border rounded-md shadow-sm focus:ring-1 sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none ${
                                                     getStatus(settings.semester) === 'bad' 
                                                         ? 'border-red-500 focus:ring-red-500 focus:border-red-500 ring-1 ring-red-500' 
                                                         : 'border-green-500 focus:ring-green-500 focus:border-green-500 ring-1 ring-green-500'
@@ -108,7 +108,7 @@ export const SettingsAkademikTab: React.FC<SettingsAkademikTabProps> = ({
                                                         value={getContextualValue(settings, 'nip_label_kepala_sekolah') || 'NIP'} 
                                                         onChange={onSettingsChange} 
                                                         onBlur={resolvedOnSave} 
-                                                        className={`w-full px-3 py-2 min-h-[44px] lg:min-h-0 bg-white dark:bg-slate-800 border rounded-md shadow-sm focus:ring-1 sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none ${
+                                                        className={`w-full px-2.5 py-1.5 h-9 lg:h-auto lg:px-3 lg:py-2 bg-white dark:bg-slate-800 border rounded-md shadow-sm focus:ring-1 sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none ${
                                                             getStatus(getContextualValue(settings, 'nip_kepala_sekolah')) === 'bad' 
                                                             ? "border-red-500 focus:ring-red-500 focus:border-red-500 ring-1 ring-red-500" 
                                                             : getStatus(getContextualValue(settings, 'nip_kepala_sekolah')) === 'good' 
@@ -138,7 +138,7 @@ export const SettingsAkademikTab: React.FC<SettingsAkademikTabProps> = ({
                                                             onChange={onSettingsChange}
                                                             onBlur={resolvedOnSave}
                                                             onKeyDown={handleKeyDown}
-                                                            className="flex-1 px-3 py-2 min-h-[44px] lg:min-h-0 bg-transparent border-none focus:ring-0 outline-none sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 tabular-nums"
+                                                            className="flex-1 px-2.5 py-1.5 h-9 lg:h-auto lg:px-3 lg:py-2 bg-transparent border-none focus:ring-0 outline-none sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 tabular-nums"
                                                         />
                                                     </div>
                                                 </div>
@@ -163,7 +163,7 @@ export const SettingsAkademikTab: React.FC<SettingsAkademikTabProps> = ({
                                                         value={getContextualValue(settings, 'nip_label_wali_kelas') || 'NIP'} 
                                                         onChange={onSettingsChange} 
                                                         onBlur={resolvedOnSave} 
-                                                        className={`w-full px-3 py-2 min-h-[44px] lg:min-h-0 bg-white dark:bg-slate-800 border rounded-md shadow-sm focus:ring-1 sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none ${
+                                                        className={`w-full px-2.5 py-1.5 h-9 lg:h-auto lg:px-3 lg:py-2 bg-white dark:bg-slate-800 border rounded-md shadow-sm focus:ring-1 sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none ${
                                                             getStatus(getContextualValue(settings, 'nip_wali_kelas')) === 'bad' 
                                                             ? "border-red-500 focus:ring-red-500 focus:border-red-500 ring-1 ring-red-500" 
                                                             : getStatus(getContextualValue(settings, 'nip_wali_kelas')) === 'good' 
@@ -193,7 +193,7 @@ export const SettingsAkademikTab: React.FC<SettingsAkademikTabProps> = ({
                                                             onChange={onSettingsChange}
                                                             onBlur={resolvedOnSave}
                                                             onKeyDown={handleKeyDown}
-                                                            className="flex-1 px-3 py-2 min-h-[44px] lg:min-h-0 bg-transparent border-none focus:ring-0 outline-none sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 tabular-nums"
+                                                            className="flex-1 px-2.5 py-1.5 h-9 lg:h-auto lg:px-3 lg:py-2 bg-transparent border-none focus:ring-0 outline-none sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 tabular-nums"
                                                         />
                                                     </div>
                                                 </div>

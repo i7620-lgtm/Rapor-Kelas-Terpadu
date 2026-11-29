@@ -56,14 +56,14 @@ export const FormField: React.FC<FormFieldProps> = ({
                 onBlur: onBlur,
                 onKeyDown: onKeyDown,
                 readOnly: readOnly,
-                className: `flex-1 px-3 py-2 min-h-[44px] lg:min-h-0 bg-transparent border-none focus:ring-0 outline-none sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 disabled:bg-slate-50 dark:disabled:bg-slate-900 ${type === 'number' ? 'tabular-nums' : ''}`,
+                className: `flex-1 px-2.5 py-1.5 h-9 lg:h-auto lg:px-3 lg:py-2 bg-transparent border-none focus:ring-0 outline-none text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 disabled:bg-slate-50 dark:disabled:bg-slate-900 ${type === 'number' ? 'tabular-nums' : ''}`,
                 placeholder: placeholder,
                 ...props
             }),
             isPassword && React.createElement('button', {
                 type: "button",
                 onClick: () => setShowPassword(!showPassword),
-                className: "px-3 py-2 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none flex-shrink-0 bg-transparent",
+                className: "h-8 w-8 lg:w-auto lg:h-auto lg:px-3 lg:py-2 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none flex-shrink-0 bg-transparent",
                 tabIndex: -1
             },
                 showPassword ? 
