@@ -23,10 +23,10 @@ const DataAbsensiPage = (props: any) => {
   } = useDataAbsensiPageLogic(props);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2 lg:gap-3">
       <div className="flex-shrink-0">
-        <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Data Absensi</h2>
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+        <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Data Absensi</h2>
+        <p className="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
           Catat jumlah ketidakhadiran siswa selama satu semester. Kosongkan kolom jika tidak ada ketidakhadiran.
         </p>
       </div>
@@ -40,7 +40,7 @@ const DataAbsensiPage = (props: any) => {
         />
       ) : (
         <div
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-11rem)] sm:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-7.25rem)] sm:max-h-[calc(100dvh-7.5rem)] lg:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
           onMouseLeave={() => {
             if (isSelecting) setIsSelecting(false);
           }}
@@ -123,7 +123,7 @@ const DataAbsensiPage = (props: any) => {
                       <td
                         id={`cell-${index}--2`}
                         tabIndex={-1}
-                        className="w-[40px] min-w-[40px] max-w-[40px] sm:w-[50px] sm:min-w-[50px] sm:max-w-[50px] px-1.5 sm:px-2 py-3 sm:py-4 text-center tabular-nums sticky left-0 z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
+                        className="w-[36px] min-w-[36px] max-w-[36px] sm:w-[46px] sm:min-w-[46px] sm:max-w-[46px] lg:w-[50px] lg:min-w-[50px] lg:max-w-[50px] px-1 sm:px-1.5 lg:px-2 py-1.5 sm:py-2 lg:py-4 text-center tabular-nums sticky left-0 z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
                         style={getSelectionStyle(index, -2).selectionStyle}
                         onMouseDown={(e: any) => {
                           if (e.button !== 0) return;
@@ -137,7 +137,7 @@ const DataAbsensiPage = (props: any) => {
                         id={`cell-${index}--1`}
                         tabIndex={-1}
                         scope="row"
-                        className="px-3 sm:px-4 py-3 sm:py-4 font-medium text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 w-[135px] min-w-[135px] max-w-[165px] sm:w-auto sm:min-w-[200px] sm:max-w-[300px] break-words lg:sticky lg:left-[50px] z-10 lg:z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] relative cursor-default select-none"
+                        className="px-2 sm:px-3 lg:px-4 py-1.5 sm:py-2 lg:py-4 font-medium text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 w-[130px] min-w-[125px] max-w-[160px] sm:w-auto sm:min-w-[190px] sm:max-w-[300px] break-words lg:sticky lg:left-[50px] z-10 lg:z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] relative cursor-default select-none"
                         style={getSelectionStyle(index, -1).selectionStyle}
                         onMouseDown={(e: any) => {
                           if (e.button !== 0) return;
@@ -153,7 +153,7 @@ const DataAbsensiPage = (props: any) => {
                         return (
                           <td
                             key={field}
-                            className="px-2 sm:px-4 py-2 text-center border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
+                            className="px-1.5 sm:px-2 lg:px-4 py-1.5 lg:py-2 text-center border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
                             style={selectionStyle}
                             onMouseDown={(e: any) => {
                               if (e.target.tagName === "INPUT") return;
@@ -186,7 +186,7 @@ const DataAbsensiPage = (props: any) => {
                               }}
                               onFocus={() => handleFocusCell(index, cIndex)}
                               onPaste={(e) => handlePaste(e, student.id, field)}
-                              className={`w-16 sm:w-20 p-2 text-center tabular-nums rounded-lg transition-all relative z-10 ${
+                              className={`w-14 sm:w-16 lg:w-20 p-1 sm:p-1.5 lg:p-2 text-center tabular-nums rounded-lg transition-all relative z-10 ${
                                 showTransparentInput
                                   ? "bg-white border-transparent shadow-none focus:outline-none focus:ring-0"
                                   : `bg-white border shadow-sm focus:ring-indigo-500 focus:border-indigo-500 ${
@@ -211,7 +211,7 @@ const DataAbsensiPage = (props: any) => {
                       <td
                         id={`cell-${index}-3`}
                         tabIndex={-1}
-                        className="px-3 sm:px-6 py-3 sm:py-4 text-center font-semibold tabular-nums text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
+                        className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-4 text-center font-semibold tabular-nums text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
                         style={getSelectionStyle(index, 3).selectionStyle}
                         onMouseDown={(e: any) => {
                           if (e.button !== 0) return;

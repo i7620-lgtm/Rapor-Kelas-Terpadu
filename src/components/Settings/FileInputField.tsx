@@ -52,18 +52,18 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
                 ),
                 React.createElement('div', { className: "text-center flex-1 space-y-2" },
                     imagePreview ? (
-                        React.createElement('div', { className: "flex justify-center items-center gap-4 sm:gap-6" },
-                            React.createElement('label', { htmlFor: String(id), className: "cursor-pointer p-2 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-full hover:bg-indigo-100 dark:hover:bg-indigo-900/60 hover:text-indigo-700 transition-colors tooltip", title: "Ubah Gambar" },
-                                React.createElement(Upload, { size: 18 }),
+                        React.createElement('div', { className: "flex justify-center items-center gap-3 sm:gap-4" },
+                            React.createElement('label', { htmlFor: String(id), className: "cursor-pointer p-1.5 lg:p-2 h-8 w-8 lg:w-auto lg:h-auto flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-full hover:bg-indigo-100 dark:hover:bg-indigo-900/60 hover:text-indigo-700 transition-colors tooltip", title: "Ubah Gambar" },
+                                React.createElement(Upload, { size: 16 }),
                                 React.createElement('input', { id: String(id), name: String(id), type: "file", className: "sr-only", onChange: handleFileChange, accept: "image/*" })
                             ),
-                            React.createElement('button', { onClick: handleRemove, className: "p-2 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 flex items-center justify-center bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 rounded-full hover:bg-red-100 dark:hover:bg-red-900/60 hover:text-red-700 transition-colors tooltip", title: "Hapus Gambar" },
-                                React.createElement(Trash2, { size: 18 })
+                            React.createElement('button', { onClick: handleRemove, className: "p-1.5 lg:p-2 h-8 w-8 lg:w-auto lg:h-auto flex items-center justify-center bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 rounded-full hover:bg-red-100 dark:hover:bg-red-900/60 hover:text-red-700 transition-colors tooltip", title: "Hapus Gambar" },
+                                React.createElement(Trash2, { size: 16 })
                             )
                         )
                     ) : (
-                        React.createElement('div', { className: "flex text-sm text-slate-600 dark:text-slate-400 justify-center" },
-                            React.createElement('label', { htmlFor: String(id), className: "relative cursor-pointer bg-white dark:bg-slate-800 px-3 py-1.5 min-h-[44px] lg:min-h-0 inline-flex items-center rounded-md font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 focus-within:outline-none border border-slate-200 dark:border-slate-700" },
+                        React.createElement('div', { className: "flex text-xs sm:text-sm text-slate-600 dark:text-slate-400 justify-center" },
+                            React.createElement('label', { htmlFor: String(id), className: "relative cursor-pointer bg-white dark:bg-slate-800 px-2.5 py-1 lg:px-3 lg:py-1.5 h-8 lg:h-auto inline-flex items-center rounded-md font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 focus-within:outline-none border border-slate-200 dark:border-slate-700" },
                                 React.createElement('span', null, "Unggah file"),
                                 React.createElement('input', { id: String(id), name: String(id), type: "file", className: "sr-only", onChange: handleFileChange, accept: "image/*" })
                             )
@@ -75,7 +75,7 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
             imagePreview && (
                 React.createElement('button', {
                     onClick: () => onMakeTransparent(id),
-                    className: "w-full text-center py-1.5 min-h-[44px] lg:min-h-0 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-md hover:bg-indigo-200 dark:hover:bg-indigo-900/70 transition-colors"
+                    className: "w-full text-center py-1 lg:py-1.5 h-8 lg:h-auto text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-md hover:bg-indigo-200 dark:hover:bg-indigo-900/70 transition-colors"
                 }, "Buat Transparan")
             )
         )

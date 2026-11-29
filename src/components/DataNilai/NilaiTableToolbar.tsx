@@ -29,10 +29,10 @@ export const NilaiTableToolbar: React.FC<NilaiTableToolbarProps> = ({
     : "Tidak ada perubahan untuk diulangi (Ctrl+Y)";
 
   const historyBtnClass =
-    "min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0 lg:h-7 lg:w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white dark:disabled:hover:bg-slate-800 disabled:hover:text-slate-700 dark:disabled:hover:text-slate-200 shrink-0";
+    "h-7 w-7 sm:h-8 sm:w-8 lg:h-7 lg:w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white dark:disabled:hover:bg-slate-800 disabled:hover:text-slate-700 dark:disabled:hover:text-slate-200 shrink-0";
 
   return (
-    <div className="px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+    <div className="px-2.5 sm:px-4 py-1.5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto scrollbar-hide w-full">
         <div className="flex items-center gap-1 shrink-0" role="group" aria-label="Riwayat perubahan nilai">
           <button
@@ -94,7 +94,7 @@ export const NilaiTableToolbar: React.FC<NilaiTableToolbarProps> = ({
           type="button"
           id="btn-rentang-nilai-pengolahan"
           onClick={onOpenSettings}
-          className="min-h-[44px] lg:min-h-0 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-colors"
+          className="h-8 lg:h-auto px-2.5 py-1 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-colors"
         >
           Rentang Nilai & Pengolahan
         </button>
@@ -102,7 +102,7 @@ export const NilaiTableToolbar: React.FC<NilaiTableToolbarProps> = ({
           type="button"
           id="btn-atur-lingkup-materi"
           onClick={onOpenManageSlm}
-          className="min-h-[44px] lg:min-h-0 px-3 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-200 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-colors"
+          className="h-8 lg:h-auto px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-200 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-colors"
         >
           Atur Lingkup Materi & TP
         </button>

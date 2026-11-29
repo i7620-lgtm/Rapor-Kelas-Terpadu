@@ -123,37 +123,37 @@ const PrintPiagamPage: React.FC<PrintPiagamPageProps> = ({
                 settings={settings}
                 onSaveLayout={handleUpdateLayout}
             />
-            <div className="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 mb-4 print-hidden">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="bg-white dark:bg-slate-900 p-2.5 sm:p-3 lg:p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 mb-3 print-hidden">
+                <div className="flex flex-wrap items-start justify-between gap-2.5">
                     <div>
-                        <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Cetak Piagam Penghargaan</h2>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Buat dan cetak piagam untuk siswa berprestasi.</p>
+                        <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Cetak Piagam Penghargaan</h2>
+                        <p className="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Buat dan cetak piagam untuk siswa berprestasi.</p>
                     </div>
-                    <div className="flex flex-wrap items-end gap-3 w-full lg:w-auto">
-                        <div className="w-full sm:w-auto">
-                            <label htmlFor="filterSelector" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-2 w-full lg:w-auto">
+                        <div className="sm:w-auto">
+                            <label htmlFor="filterSelector" className="block text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-300 mb-0.5">
                                 Tampilkan Peringkat
                             </label>
                             <select
                                 id="filterSelector"
                                 value={selectedFilter}
                                 onChange={(e) => setSelectedFilter(e.target.value)}
-                                className="w-full sm:w-56 py-1.5 px-2.5 min-h-[44px] lg:min-h-0 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
+                                className="w-full sm:w-44 h-8 lg:h-auto py-1 px-2 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500"
                             >
                                 <option value="all">Cetak Semua Peringkat</option>
                                 <option value="top3">Cetak Peringkat 1-3</option>
                                 <option value="top10">Cetak Peringkat 1-10</option>
                             </select>
                         </div>
-                        <div className="w-full sm:w-auto">
-                            <label htmlFor="paperSizeSelector" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        <div className="sm:w-auto">
+                            <label htmlFor="paperSizeSelector" className="block text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-300 mb-0.5">
                                 Ukuran Kertas
                             </label>
                             <select
                                 id="paperSizeSelector"
                                 value={paperSize}
                                 onChange={(e) => setPaperSize(e.target.value)}
-                                className="w-full sm:w-44 py-1.5 px-2.5 min-h-[44px] lg:min-h-0 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 tabular-nums"
+                                className="w-full sm:w-40 h-8 lg:h-auto py-1 px-2 text-xs bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 tabular-nums"
                             >
                                 {(Object.keys(PAPER_SIZES) as Array<keyof typeof PAPER_SIZES>).map((key) => (
                                     <option key={key} value={key}>
@@ -164,7 +164,7 @@ const PrintPiagamPage: React.FC<PrintPiagamPageProps> = ({
                         </div>
                         <button
                             onClick={() => setIsEditorOpen(true)}
-                            className="w-full sm:w-auto px-3 py-1.5 min-h-[44px] lg:min-h-0 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/70 whitespace-nowrap shrink-0"
+                            className="w-full sm:w-auto h-8 lg:h-auto px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/70 whitespace-nowrap shrink-0"
                         >
                             Desain Tata Letak Piagam
                         </button>
@@ -172,7 +172,7 @@ const PrintPiagamPage: React.FC<PrintPiagamPageProps> = ({
                             <button
                                 onClick={() => onPrintRequest(handleDownloadPDF)}
                                 disabled={isPrinting}
-                                className="w-full sm:w-auto px-3 py-1.5 min-h-[44px] lg:min-h-0 text-xs font-medium text-white bg-indigo-600 rounded-lg shadow-sm hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap shrink-0"
+                                className="w-full sm:w-auto h-8 lg:h-auto px-3 py-1 text-xs font-medium text-white bg-indigo-600 rounded-lg shadow-sm hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap shrink-0"
                             >
                                 {isPrinting ? 'Mempersiapkan...' : 'Unduh PDF'}
                             </button>
@@ -180,33 +180,33 @@ const PrintPiagamPage: React.FC<PrintPiagamPageProps> = ({
                             <button
                                 onClick={() => onPrintRequest(handlePrint)}
                                 disabled={isPrinting}
-                                className="w-full sm:w-auto px-3 py-1.5 min-h-[44px] lg:min-h-0 text-xs font-medium text-white bg-indigo-600 rounded-lg shadow-sm hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap shrink-0"
+                                className="w-full sm:w-auto h-8 lg:h-auto px-3 py-1 text-xs font-medium text-white bg-indigo-600 rounded-lg shadow-sm hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap shrink-0"
                             >
                                 {isPrinting ? 'Mempersiapkan...' : 'Cetak Piagam'}
                             </button>
                         )}
                     </div>
                 </div>
-                <div className="border-t border-slate-200 dark:border-slate-700 pt-3 mt-3">
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-0">Opsi Tanda Tangan:</p>
-                        <label className="flex items-center space-x-2 cursor-pointer min-h-[40px] lg:min-h-0">
+                <div className="border-t border-slate-200 dark:border-slate-700 pt-2 mt-2.5">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <p className="text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-300 mb-0">Opsi Tanda Tangan:</p>
+                        <label className="flex items-center space-x-1.5 cursor-pointer h-7 lg:h-auto">
                             <input
                                 type="checkbox"
                                 checked={Boolean(printOptions.showPrincipalSignature)}
                                 onChange={() => handlePrintOptionChange('showPrincipalSignature')}
-                                className="h-4 w-4 text-indigo-600 border-slate-300 dark:border-slate-600 rounded cursor-pointer"
+                                className="h-3.5 w-3.5 text-indigo-600 border-slate-300 dark:border-slate-600 rounded cursor-pointer"
                             />
-                            <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">TTD Kepala Sekolah</span>
+                            <span className="text-xs text-slate-700 dark:text-slate-200">TTD Kepala Sekolah</span>
                         </label>
-                        <label className="flex items-center space-x-2 cursor-pointer min-h-[40px] lg:min-h-0">
+                        <label className="flex items-center space-x-1.5 cursor-pointer h-7 lg:h-auto">
                             <input
                                 type="checkbox"
                                 checked={Boolean(printOptions.showTeacherSignature)}
                                 onChange={() => handlePrintOptionChange('showTeacherSignature')}
-                                className="h-4 w-4 text-indigo-600 border-slate-300 dark:border-slate-600 rounded cursor-pointer"
+                                className="h-3.5 w-3.5 text-indigo-600 border-slate-300 dark:border-slate-600 rounded cursor-pointer"
                             />
-                            <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">TTD Wali Kelas</span>
+                            <span className="text-xs text-slate-700 dark:text-slate-200">TTD Wali Kelas</span>
                         </label>
                     </div>
                 </div>

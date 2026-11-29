@@ -35,16 +35,16 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                         )
                     )
                 ),
-                React.createElement('div', { className: "bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 px-4 sm:px-6 py-3 flex flex-col-reverse sm:flex-row sm:justify-end rounded-b-xl gap-2 shrink-0" },
+                React.createElement('div', { className: "bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 px-4 sm:px-6 py-2.5 lg:py-3 flex flex-col-reverse sm:flex-row sm:justify-end rounded-b-xl gap-2 shrink-0" },
                     React.createElement('button', {
                         type: "button",
                         onClick: onClose,
-                        className: "w-full inline-flex justify-center items-center rounded-lg border border-slate-300 dark:border-slate-600 shadow-sm px-4 py-2 min-h-[44px] lg:min-h-0 bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 sm:w-auto"
+                        className: "w-full inline-flex justify-center items-center rounded-lg border border-slate-300 dark:border-slate-600 shadow-sm px-3.5 py-1.5 lg:px-4 lg:py-2 h-9 lg:h-auto bg-white dark:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 sm:w-auto"
                     }, "Batal"),
                     React.createElement('button', {
                         type: "button",
                         onClick: onConfirm,
-                        className: "w-full inline-flex justify-center items-center rounded-lg border border-transparent shadow-sm px-4 py-2 min-h-[44px] lg:min-h-0 bg-red-600 text-sm font-medium text-white hover:bg-red-700 sm:w-auto"
+                        className: "w-full inline-flex justify-center items-center rounded-lg border border-transparent shadow-sm px-3.5 py-1.5 lg:px-4 lg:py-2 h-9 lg:h-auto bg-red-600 text-xs sm:text-sm font-medium text-white hover:bg-red-700 sm:w-auto"
                     }, "Konfirmasi & Lanjutkan")
                 )
             )

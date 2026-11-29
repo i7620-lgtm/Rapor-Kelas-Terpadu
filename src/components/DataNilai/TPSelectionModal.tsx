@@ -204,23 +204,23 @@ export const TPSelectionModal: React.FC<TPSelectionModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3 sm:p-4 lg:p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
           <div className="flex-1">
             <div className="flex items-center gap-2">
               <span className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
                 <BookOpen className="w-4 h-4" />
               </span>
-              <h3 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 tracking-tight">
+              <h3 className="text-sm sm:text-base lg:text-lg font-bold text-slate-800 dark:text-slate-100 tracking-tight">
                 Pilih Tujuan Pembelajaran untuk {subject?.label || subject?.fullName || "Mata Pelajaran"}
               </h3>
             </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
               Kurikulum Merdeka Kemendikdasmen terbaru. Centang TP yang ingin dimasukkan ke dalam penilaian.
             </p>
           </div>
 
           {/* Grade Selector */}
-          <div className="flex items-center gap-2 bg-white dark:bg-slate-800 px-3 py-2 min-h-[44px] lg:min-h-0 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm shrink-0">
+          <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 px-2.5 py-1 lg:px-3 lg:py-2 h-8 lg:h-auto rounded-lg lg:rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm shrink-0">
             <Layers className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <label htmlFor="grade-select" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
               Jenjang:
@@ -264,7 +264,7 @@ export const TPSelectionModal: React.FC<TPSelectionModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedTPs([])}
-                className="text-xs text-rose-600 dark:text-rose-400 hover:underline px-2 py-1 min-h-[36px] lg:min-h-0"
+                className="text-xs text-rose-600 dark:text-rose-400 hover:underline px-2 py-0.5 h-7 lg:h-auto"
               >
                 Reset
               </button>
@@ -305,7 +305,7 @@ export const TPSelectionModal: React.FC<TPSelectionModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleToggleSelectAllInGroup(slmGroup.tp)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[38px] lg:min-h-0 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-md transition-colors shrink-0"
+                      className="inline-flex items-center gap-1.5 px-2 py-1 lg:px-2.5 lg:py-1.5 h-7 lg:h-auto text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-md transition-colors shrink-0"
                     >
                       {allInGroupSelected ? (
                         <>
@@ -377,11 +377,11 @@ export const TPSelectionModal: React.FC<TPSelectionModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3">
+        <div className="px-3.5 py-2.5 lg:p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm"
+            className="w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg lg:rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm"
           >
             Batal
           </button>
@@ -389,7 +389,7 @@ export const TPSelectionModal: React.FC<TPSelectionModalProps> = ({
             type="button"
             onClick={handleApply}
             disabled={selectedTPs.length === 0}
-            className="w-full sm:w-auto justify-center px-5 py-2 min-h-[44px] lg:min-h-0 text-xs font-bold text-white bg-indigo-600 rounded-xl shadow-md hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center gap-1.5 tabular-nums"
+            className="w-full sm:w-auto justify-center px-4 py-1.5 lg:px-5 lg:py-2 h-8 lg:h-auto text-xs font-bold text-white bg-indigo-600 rounded-lg lg:rounded-xl shadow-md hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center gap-1.5 tabular-nums"
           >
             <span>+ Tambahkan {selectedTPs.length > 0 ? `${selectedTPs.length} TP Terpilih` : "Pilihan"}</span>
           </button>

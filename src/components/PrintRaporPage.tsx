@@ -145,7 +145,7 @@ const PrintRaporPage: React.FC<PrintRaporPageProps> = ({ showToast, setActivePag
             </div>
             <button
               onClick={() => setShowIncompleteModal(true)}
-              className="px-3 py-1.5 min-h-[44px] lg:min-h-0 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 shadow-sm transition-colors"
+              className="h-8 lg:h-auto px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 shadow-sm transition-colors"
             >
               Lihat Rincian
             </button>

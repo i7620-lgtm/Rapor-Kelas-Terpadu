@@ -27,10 +27,10 @@ const DataEkstrakurikulerPage = (props: any) => {
   } = useDataEkstrakurikulerPageLogic(props);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2 lg:gap-3">
       <div className="flex-shrink-0">
-        <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Data Ekstrakurikuler</h2>
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Kelola kegiatan ekstrakurikuler yang diikuti oleh siswa.</p>
+        <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Data Ekstrakurikuler</h2>
+        <p className="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Kelola kegiatan ekstrakurikuler yang diikuti oleh siswa.</p>
       </div>
 
       {students.length === 0 ? (
@@ -42,7 +42,7 @@ const DataEkstrakurikulerPage = (props: any) => {
         />
       ) : (
         <div
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-11rem)] sm:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-7.25rem)] sm:max-h-[calc(100dvh-7.5rem)] lg:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
           onMouseLeave={() => {
             if (isSelecting) setIsSelecting(false);
           }}
@@ -128,7 +128,7 @@ const DataEkstrakurikulerPage = (props: any) => {
                       <td
                         id={`cell-${index}--2`}
                         tabIndex={-1}
-                        className="w-[40px] min-w-[40px] max-w-[40px] sm:w-[50px] sm:min-w-[50px] sm:max-w-[50px] px-1.5 sm:px-2 py-2 text-center tabular-nums border-b border-slate-200 dark:border-slate-700 sticky left-0 z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 relative cursor-default select-none"
+                        className="w-[36px] min-w-[36px] max-w-[36px] sm:w-[46px] sm:min-w-[46px] sm:max-w-[46px] lg:w-[50px] lg:min-w-[50px] lg:max-w-[50px] px-1 sm:px-1.5 lg:px-2 py-1.5 lg:py-2 text-center tabular-nums border-b border-slate-200 dark:border-slate-700 sticky left-0 z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 relative cursor-default select-none"
                         style={getSelectionStyle(index, -2).selectionStyle}
                         onMouseDown={(e: any) => {
                           if (e.button !== 0) return;
@@ -142,7 +142,7 @@ const DataEkstrakurikulerPage = (props: any) => {
                         id={`cell-${index}--1`}
                         tabIndex={-1}
                         scope="row"
-                        className="px-3 sm:px-6 py-3 sm:py-4 font-medium text-slate-900 dark:text-slate-100 whitespace-normal sm:whitespace-nowrap break-words text-left border-b border-slate-200 dark:border-slate-700 lg:sticky lg:left-[50px] lg:z-20 bg-white dark:bg-slate-900 lg:shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative cursor-default select-none group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70"
+                        className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-4 font-medium text-slate-900 dark:text-slate-100 whitespace-normal sm:whitespace-nowrap break-words text-left border-b border-slate-200 dark:border-slate-700 lg:sticky lg:left-[50px] lg:z-20 bg-white dark:bg-slate-900 lg:shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative cursor-default select-none group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70"
                         style={getSelectionStyle(index, -1).selectionStyle}
                         onMouseDown={(e: any) => {
                           if (e.button !== 0) return;
@@ -167,7 +167,7 @@ const DataEkstrakurikulerPage = (props: any) => {
                         return (
                           <React.Fragment key={i}>
                             <td
-                              className="px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
+                              className="px-2 sm:px-3 lg:px-4 py-1.5 lg:py-2 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
                               style={styleSelect}
                               onMouseDown={(e: any) => {
                                 if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
@@ -182,7 +182,7 @@ const DataEkstrakurikulerPage = (props: any) => {
                                 onChange={(e: any) => handleAssignmentChange(student.id, i, e.target.value)}
                                 onFocus={() => handleFocusCell(index, colSelectIdx)}
                                 onPaste={(e: any) => handlePasteActivity(e, student.id, i)}
-                                className={`w-full p-2 text-sm rounded-md transition-all relative z-10 ${
+                                className={`w-full p-1.5 lg:p-2 text-xs sm:text-sm rounded-md transition-all relative z-10 ${
                                   showTransSelect
                                     ? "bg-transparent border-transparent shadow-none outline-none focus:outline-none focus:ring-0"
                                     : `bg-white border shadow-sm focus:ring-indigo-500 focus:border-indigo-500 ${
@@ -207,7 +207,7 @@ const DataEkstrakurikulerPage = (props: any) => {
                               </select>
                             </td>
                             <td
-                              className="px-4 py-2 border-b border-slate-200 relative cursor-default select-none"
+                              className="px-2 sm:px-3 lg:px-4 py-1.5 lg:py-2 border-b border-slate-200 relative cursor-default select-none"
                               style={styleDesc}
                               onMouseDown={(e: any) => {
                                 if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
@@ -224,7 +224,7 @@ const DataEkstrakurikulerPage = (props: any) => {
                                   onFocus={() => handleFocusCell(index, colDescIdx)}
                                   onPaste={(e: any) => handlePasteDescription(e, student.id, i)}
                                   rows={2}
-                                  className={`w-full p-2 text-sm rounded-md transition-all relative z-10 ${
+                                  className={`w-full p-1.5 lg:p-2 text-xs sm:text-sm rounded-md transition-all relative z-10 ${
                                     showTransDesc
                                       ? "bg-transparent border-transparent shadow-none outline-none focus:outline-none focus:ring-0"
                                       : `bg-white border shadow-sm focus:ring-indigo-500 focus:border-indigo-500 ${

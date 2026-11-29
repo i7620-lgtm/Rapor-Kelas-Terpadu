@@ -65,7 +65,7 @@ export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
         <td
           id={`keseluruhan-cell-${rowIndex}-0`}
           tabIndex={-1}
-          className={`w-[42px] min-w-[42px] max-w-[42px] sm:w-[60px] sm:min-w-[60px] sm:max-w-[60px] p-1.5 sm:p-2 text-center font-medium tabular-nums sticky z-20 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none border-b border-r border-slate-200 dark:border-slate-700 box-border cursor-default select-none ${studentHighlightClass}`}
+          className={`w-[36px] min-w-[36px] max-w-[36px] sm:w-[50px] sm:min-w-[50px] sm:max-w-[50px] lg:w-[60px] lg:min-w-[60px] lg:max-w-[60px] p-1 sm:p-1.5 lg:p-2 text-center font-medium tabular-nums sticky z-20 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none border-b border-r border-slate-200 dark:border-slate-700 box-border cursor-default select-none ${studentHighlightClass}`}
           style={{
             left: 0,
             ...getSelectionStyle(rowIndex, 0).selectionStyle,
@@ -82,7 +82,7 @@ export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
         <th
           id={`keseluruhan-cell-${rowIndex}-1`}
           tabIndex={-1}
-          className={`p-1.5 sm:p-2 font-medium w-[135px] min-w-[130px] max-w-[160px] sm:w-[200px] sm:min-w-[200px] lg:w-[260px] lg:max-w-[300px] break-words whitespace-normal border-b border-r border-slate-200 dark:border-slate-700 static lg:sticky lg:left-[60px] lg:z-20 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] box-border ${studentHighlightClass} cursor-default select-none`}
+          className={`p-1 sm:p-1.5 lg:p-2 font-medium w-[130px] min-w-[125px] max-w-[155px] sm:w-[190px] sm:min-w-[190px] lg:w-[260px] lg:max-w-[300px] break-words whitespace-normal border-b border-r border-slate-200 dark:border-slate-700 static lg:sticky lg:left-[60px] lg:z-20 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] box-border ${studentHighlightClass} cursor-default select-none`}
           style={{
             ...getSelectionStyle(rowIndex, 1).selectionStyle,
           }}
@@ -139,7 +139,7 @@ export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
               key={subject.id}
               id={`keseluruhan-cell-${rowIndex}-${colIndex}`}
               tabIndex={-1}
-              className="px-1.5 sm:px-2 py-1 border-b border-slate-200 dark:border-slate-700 text-center cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
+              className="px-1 sm:px-1.5 lg:px-2 py-0.5 lg:py-1 border-b border-slate-200 dark:border-slate-700 text-center cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
               style={selectionStyle}
               onMouseDown={(e) => {
                 if (e.button !== 0) return;
@@ -149,7 +149,7 @@ export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
               onFocus={() => handleFocusCell(rowIndex, colIndex)}
             >
               <div
-                className={`w-12 sm:w-14 mx-auto py-1.5 text-center rounded-md border text-xs font-semibold tabular-nums ${highlightClass} ${
+                className={`w-11 sm:w-12 lg:w-14 mx-auto py-1 lg:py-1.5 text-center rounded-md border text-xs font-semibold tabular-nums ${highlightClass} ${
                   isBelowC ? "text-red-600 dark:text-red-300 font-extrabold" : ""
                 }`}
               >
@@ -162,7 +162,7 @@ export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
         <td
           id={`keseluruhan-cell-${rowIndex}-${2 + displaySubjects.length}`}
           tabIndex={-1}
-          className="px-2 py-2 text-center font-semibold tabular-nums text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
+          className="px-1.5 sm:px-2 py-1 lg:py-2 text-center font-semibold tabular-nums text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
           style={getSelectionStyle(rowIndex, 2 + displaySubjects.length).selectionStyle}
           onMouseDown={(e) => {
             if (e.button !== 0) return;
@@ -181,7 +181,7 @@ export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
         <td
           id={`keseluruhan-cell-${rowIndex}-${2 + displaySubjects.length + 1}`}
           tabIndex={-1}
-          className="px-2 py-2 text-center font-semibold tabular-nums text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
+          className="px-1.5 sm:px-2 py-1 lg:py-2 text-center font-semibold tabular-nums text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
           style={
             getSelectionStyle(rowIndex, 2 + displaySubjects.length + 1).selectionStyle
           }

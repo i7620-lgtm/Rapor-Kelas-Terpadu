@@ -43,8 +43,8 @@ export const BulkAddRowModal: React.FC<BulkAddRowModalProps> = ({ isOpen, onClos
                         />
                     </div>
                     <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
-                        <button type="button" onClick={onClose} className="w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-sm text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700">Batal</button>
-                        <button type="submit" className="w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Tambahkan</button>
+                        <button type="button" onClick={onClose} className="w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-9 lg:h-auto text-xs sm:text-sm text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700">Batal</button>
+                        <button type="submit" className="w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-9 lg:h-auto text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Tambahkan</button>
                     </div>
                 </form>
             </div>

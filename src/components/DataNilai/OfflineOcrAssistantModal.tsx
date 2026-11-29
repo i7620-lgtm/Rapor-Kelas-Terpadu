@@ -68,7 +68,7 @@ export const OfflineOcrAssistantModal = ({
           <button
             onClick={onClose}
             aria-label="Tutup"
-            className="text-slate-400 hover:text-white hover:bg-slate-800 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 flex items-center justify-center px-3 py-1.5 rounded-full transition-all text-xl font-bold cursor-pointer shrink-0"
+            className="text-slate-400 hover:text-white hover:bg-slate-800 w-8 h-8 lg:w-auto lg:h-auto flex items-center justify-center lg:px-3 lg:py-1.5 rounded-full transition-all text-xl font-bold cursor-pointer shrink-0"
           >
             ×
           </button>
@@ -144,16 +144,16 @@ export const OfflineOcrAssistantModal = ({
         </div>
 
         {/* Footer */}
-        <div className="p-3.5 sm:p-4 border-t border-slate-800 flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 bg-slate-950 rounded-b-xl flex-shrink-0">
+        <div className="px-3.5 py-2.5 lg:p-4 border-t border-slate-800 flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 bg-slate-950 rounded-b-xl flex-shrink-0">
           <button
             onClick={onClose}
-            className="w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition-colors cursor-pointer"
+            className="w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition-colors cursor-pointer"
           >
             Batal
           </button>
           <button
             onClick={handleSubmit}
-            className="w-full sm:w-auto px-5 py-2 min-h-[44px] lg:min-h-0 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-lg active:bg-indigo-700 transition-colors cursor-pointer"
+            className="w-full sm:w-auto px-4 py-1.5 lg:px-5 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-lg active:bg-indigo-700 transition-colors cursor-pointer"
           >
             Impor &amp; Masukkan ke Tabel
           </button>

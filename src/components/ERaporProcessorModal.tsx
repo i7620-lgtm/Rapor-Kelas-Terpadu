@@ -131,17 +131,17 @@ const ERaporProcessorModal: React.FC<ERaporProcessorModalProps> = ({
               </p>
             )}
           </div>
-          <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 rounded-b-xl">
+          <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 px-3.5 py-2.5 lg:p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 rounded-b-xl">
             <button
               onClick={handleClose}
-              className="w-full sm:w-auto bg-white dark:bg-slate-800 py-2 px-4 min-h-[44px] lg:min-h-0 border border-slate-300 dark:border-slate-700 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
+              className="w-full sm:w-auto bg-white dark:bg-slate-800 py-1.5 px-3.5 lg:py-2 lg:px-4 h-9 lg:h-auto border border-slate-300 dark:border-slate-700 rounded-lg text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
               Batal
             </button>
             <button
               onClick={handleProcessFile}
               disabled={!file || isLoading}
-              className="w-full sm:w-auto py-2 px-4 min-h-[44px] lg:min-h-0 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 dark:disabled:bg-indigo-900"
+              className="w-full sm:w-auto py-1.5 px-3.5 lg:py-2 lg:px-4 h-9 lg:h-auto border border-transparent rounded-lg shadow-sm text-xs sm:text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 dark:disabled:bg-indigo-900"
             >
               {isLoading ? (
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mx-auto" />

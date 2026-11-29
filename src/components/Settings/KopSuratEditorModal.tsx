@@ -57,35 +57,35 @@ export const KopSuratEditorModal: React.FC<KopSuratEditorModalProps> = ({
                 className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl w-full max-w-7xl h-[95dvh] flex flex-col overflow-hidden"
                 onClick={(e) => e.stopPropagation()}
             >
-                <div className="flex flex-wrap justify-between items-center gap-2 p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-t-xl shrink-0">
-                    <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100">Editor Visual Kop Surat</h2>
+                <div className="flex flex-wrap justify-between items-center gap-2 p-2.5 sm:p-3 lg:p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-t-xl shrink-0">
+                    <h2 className="text-base sm:text-lg lg:text-xl font-bold text-slate-800 dark:text-slate-100">Editor Visual Kop Surat</h2>
                     <div className="flex items-center gap-2">
                         <button
                             onClick={onClose}
-                            className="px-3 py-1.5 min-h-[44px] lg:min-h-0 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                            className="px-3 py-1 lg:py-1.5 h-8 lg:h-auto rounded-lg border border-slate-300 dark:border-slate-600 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                             Batal
                         </button>
                         <button
                             onClick={handleSave}
-                            className="px-4 py-2 min-h-[44px] lg:min-h-0 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
+                            className="px-3 py-1 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
                         >
                             Simpan Desain
                         </button>
                     </div>
                 </div>
                 <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
-                    <div className="w-full md:w-48 bg-white dark:bg-slate-900 p-3 sm:p-4 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-row md:flex-col gap-2 md:gap-4 overflow-x-auto flex-shrink-0 items-center md:items-stretch font-medium text-slate-700 dark:text-slate-200 text-sm">
+                    <div className="w-full md:w-48 bg-white dark:bg-slate-900 p-2 sm:p-3 lg:p-4 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-row md:flex-col gap-2 md:gap-4 overflow-x-auto flex-shrink-0 items-center md:items-stretch font-medium text-slate-700 dark:text-slate-200 text-xs sm:text-sm">
                         <h3 className="font-semibold hidden md:block text-slate-900 dark:text-slate-100">Alat</h3>
                         <button
                             onClick={() => addElement('text')}
-                            className="whitespace-nowrap text-center md:text-left px-3 py-2 min-h-[44px] lg:min-h-0 rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-700 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 shrink-0"
+                            className="whitespace-nowrap text-center md:text-left px-2.5 py-1 lg:px-3 lg:py-2 h-8 lg:h-auto rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-700 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 shrink-0"
                         >
                             Tambah Teks
                         </button>
                         <button
                             onClick={() => addElement('line')}
-                            className="whitespace-nowrap text-center md:text-left px-3 py-2 min-h-[44px] lg:min-h-0 rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-700 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 shrink-0"
+                            className="whitespace-nowrap text-center md:text-left px-2.5 py-1 lg:px-3 lg:py-2 h-8 lg:h-auto rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-700 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 shrink-0"
                         >
                             Tambah Garis
                         </button>
@@ -215,7 +215,7 @@ export const KopSuratEditorModal: React.FC<KopSuratEditorModalProps> = ({
                                             />
                                             <button
                                                 onClick={() => setTransliterationModalOpen(true)}
-                                                className="mt-2 text-xs w-full min-h-[44px] lg:min-h-0 text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 p-2 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 font-medium"
+                                                className="mt-2 text-xs w-full h-8 lg:h-auto text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 p-1.5 lg:p-2 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 font-medium"
                                             >
                                                 Alat Tulis Aksara Bali...
                                             </button>
@@ -320,7 +320,7 @@ export const KopSuratEditorModal: React.FC<KopSuratEditorModalProps> = ({
                                 )}
                                 <button
                                     onClick={deleteElement}
-                                    className="w-full text-left p-2 min-h-[44px] lg:min-h-0 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/50 font-medium"
+                                    className="w-full text-left p-1.5 lg:p-2 h-8 lg:h-auto rounded-lg text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/50 font-medium"
                                 >
                                     Hapus Elemen
                                 </button>

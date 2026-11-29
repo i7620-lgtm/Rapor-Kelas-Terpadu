@@ -103,11 +103,11 @@ export const PiagamEditorModal = ({ isOpen, onClose, settings, onSaveLayout }: a
     return (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4" onClick={handleDeselect}>
             <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl w-full max-w-7xl h-[95vh] h-[95dvh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
-                <div className="flex flex-wrap justify-between items-center gap-2 p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-t-xl shrink-0">
-                    <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100">Editor Visual Tata Letak Piagam</h2>
+                <div className="flex flex-wrap justify-between items-center gap-2 p-2.5 sm:p-3 lg:p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-t-xl shrink-0">
+                    <h2 className="text-base sm:text-lg lg:text-xl font-bold text-slate-800 dark:text-slate-100">Editor Visual Tata Letak Piagam</h2>
                     <div className="flex items-center gap-2">
-                        <button onClick={onClose} className="px-3 py-1.5 min-h-[44px] lg:min-h-0 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Batal</button>
-                        <button onClick={() => { onSaveLayout(elements); onClose(); }} className="px-4 py-2 min-h-[44px] lg:min-h-0 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Simpan Desain</button>
+                        <button onClick={onClose} className="px-3 py-1 lg:py-1.5 h-8 lg:h-auto rounded-lg border border-slate-300 dark:border-slate-600 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">Batal</button>
+                        <button onClick={() => { onSaveLayout(elements); onClose(); }} className="px-3 py-1 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Simpan Desain</button>
                     </div>
                 </div>
                 <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
@@ -170,7 +170,7 @@ export const PiagamEditorModal = ({ isOpen, onClose, settings, onSaveLayout }: a
                     </main>
                     <div className="w-full md:w-72 bg-white dark:bg-slate-900 p-4 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 overflow-y-auto max-h-[38vh] md:max-h-none flex-shrink-0 shadow-sm text-left text-slate-800 dark:text-slate-100">
                         <h3 className="font-semibold mb-2 text-slate-800 dark:text-slate-100">Alat</h3>
-                        <button onClick={addElement} className="w-full text-left px-3 py-2 min-h-[44px] lg:min-h-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-700 dark:hover:text-indigo-300 text-sm font-medium mb-4">Tambah Teks</button>
+                        <button onClick={addElement} className="w-full text-left px-2.5 py-1 lg:px-3 lg:py-2 h-8 lg:h-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs sm:text-sm font-medium mb-3 lg:mb-4">Tambah Teks</button>
                          {selectedElement ? (
                              <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                                 <h3 className="font-semibold text-slate-800 dark:text-slate-100">Properti Elemen</h3>
@@ -214,7 +214,7 @@ export const PiagamEditorModal = ({ isOpen, onClose, settings, onSaveLayout }: a
                                         </div>
                                      </>
                                 )}
-                                <button onClick={deleteElement} className="w-full text-left p-2 min-h-[44px] lg:min-h-0 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/50 font-medium mt-4">Hapus Elemen</button>
+                                <button onClick={deleteElement} className="w-full text-left p-1.5 lg:p-2 h-8 lg:h-auto rounded-lg text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/50 text-xs sm:text-sm font-medium mt-3 lg:mt-4">Hapus Elemen</button>
                              </div>
                          ) : <p className="text-sm text-slate-500 dark:text-slate-400 pt-4 border-t border-slate-200 dark:border-slate-700">Pilih sebuah elemen untuk melihat propertinya.</p>}
                     </div>

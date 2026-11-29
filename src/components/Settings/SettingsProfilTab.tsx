@@ -36,7 +36,7 @@ export const SettingsProfilTab: React.FC<SettingsProfilTabProps> = ({
                                                 setTimeout(() => resolvedOnSave && resolvedOnSave(), 50);
                                             }}
                                             title="Klik untuk mengaktifkan atau menonaktifkan tampilan Aksara Bali pada kop surat"
-                                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] lg:min-h-0 rounded-lg text-xs font-semibold border transition-all shadow-sm whitespace-nowrap shrink-0 ${
+                                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 lg:px-3 lg:py-1.5 h-8 lg:h-auto rounded-lg text-xs font-semibold border transition-all shadow-sm whitespace-nowrap shrink-0 ${
                                                 settings.show_aksara_bali !== false
                                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
                                                     : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
@@ -57,7 +57,7 @@ export const SettingsProfilTab: React.FC<SettingsProfilTabProps> = ({
                                         <button
                                             id="btn-design-kop"
                                             onClick={() => setIsEditorOpen(true)}
-                                            className="px-3 py-1.5 min-h-[44px] lg:min-h-0 text-xs font-medium text-white bg-indigo-600 border border-transparent rounded-lg shadow-sm hover:bg-indigo-700 transition whitespace-nowrap shrink-0"
+                                            className="px-2.5 py-1 lg:px-3 lg:py-1.5 h-8 lg:h-auto text-xs font-medium text-white bg-indigo-600 border border-transparent rounded-lg shadow-sm hover:bg-indigo-700 transition whitespace-nowrap shrink-0"
                                         >
                                             Desain Kop Surat
                                         </button>

@@ -26,7 +26,7 @@ export const OcrFullScanResults = ({
         "button",
         {
           onClick: runFullOcr,
-          className: "px-3 py-1.5 min-h-[38px] lg:min-h-0 bg-indigo-950/60 hover:bg-indigo-900 text-indigo-300 border border-indigo-800/60 rounded text-xs font-semibold transition-all cursor-pointer"
+          className: "px-2.5 py-1 lg:px-3 lg:py-1.5 h-7 lg:h-auto bg-indigo-950/60 hover:bg-indigo-900 text-indigo-300 border border-indigo-800/60 rounded text-xs font-semibold transition-all cursor-pointer"
         },
         "🔍 Pindai Seluruh Gambar Otomatis"
       )
@@ -49,7 +49,7 @@ export const OcrFullScanResults = ({
             {
               type: "button",
               onClick: runFullOcr,
-              className: "px-3 py-2 min-h-[40px] lg:min-h-0 text-xs bg-indigo-600 hover:bg-indigo-500 text-white rounded font-semibold transition-colors cursor-pointer"
+              className: "px-3 py-1 lg:py-2 h-8 lg:h-auto text-xs bg-indigo-600 hover:bg-indigo-500 text-white rounded font-semibold transition-colors cursor-pointer"
             },
             "🔍 Mulai Pindai Semua Otomatis"
           )
@@ -78,7 +78,7 @@ export const OcrFullScanResults = ({
                 "button",
                 {
                   onClick: () => setAsJudulBab(line),
-                  className: "px-2.5 py-1.5 min-h-[38px] lg:min-h-0 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
+                  className: "px-2 py-1 lg:px-2.5 lg:py-1.5 h-7 lg:h-auto bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
                 },
                 "🏷️ Bab"
               ),
@@ -86,7 +86,7 @@ export const OcrFullScanResults = ({
                 "button",
                 {
                   onClick: () => addAsTp(line),
-                  className: "px-2.5 py-1.5 min-h-[38px] lg:min-h-0 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
+                  className: "px-2 py-1 lg:px-2.5 lg:py-1.5 h-7 lg:h-auto bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
                 },
                 "🎯 TP"
               )

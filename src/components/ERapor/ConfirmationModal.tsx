@@ -113,11 +113,11 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             </div>
           </div>
         </div>
-        <div className="bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 px-5 sm:px-6 py-3 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 rounded-b-xl">
+        <div className="bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-2.5 lg:py-3 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3 rounded-b-xl">
           <button
             type="button"
             onClick={onClose}
-            className="w-full inline-flex justify-center items-center rounded-lg border border-slate-300 dark:border-slate-700 shadow-sm px-4 py-2 min-h-[44px] lg:min-h-0 bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 sm:w-auto"
+            className="w-full inline-flex justify-center items-center rounded-lg border border-slate-300 dark:border-slate-700 shadow-sm px-3.5 py-1.5 lg:px-4 lg:py-2 h-9 lg:h-auto bg-white dark:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 sm:w-auto"
           >
             Batal
           </button>
@@ -125,7 +125,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             type="button"
             onClick={handleConfirm}
             disabled={!selectedSubject}
-            className="w-full inline-flex justify-center items-center rounded-lg border border-transparent shadow-sm px-4 py-2 min-h-[44px] lg:min-h-0 bg-indigo-600 text-sm font-medium text-white hover:bg-indigo-700 sm:w-auto disabled:bg-indigo-300 dark:disabled:bg-indigo-900 disabled:cursor-not-allowed"
+            className="w-full inline-flex justify-center items-center rounded-lg border border-transparent shadow-sm px-3.5 py-1.5 lg:px-4 lg:py-2 h-9 lg:h-auto bg-indigo-600 text-xs sm:text-sm font-medium text-white hover:bg-indigo-700 sm:w-auto disabled:bg-indigo-300 dark:disabled:bg-indigo-900 disabled:cursor-not-allowed"
           >
             Lanjutkan & Isi File
           </button>

@@ -75,12 +75,12 @@ export const ExitConfirmationModal: React.FC<ExitConfirmationModalProps> = ({
           </div>
         </div>
 
-        <div className="px-5 py-4 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-700 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="px-4 py-3 lg:px-5 lg:py-4 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-700 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
           <button
             type="button"
             disabled={isProcessing}
             onClick={onClose}
-            className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] lg:min-h-0 text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2.5 h-9 lg:h-auto text-xs sm:text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer disabled:opacity-50"
           >
             Batal
           </button>
@@ -88,7 +88,7 @@ export const ExitConfirmationModal: React.FC<ExitConfirmationModalProps> = ({
             type="button"
             disabled={isProcessing}
             onClick={handleDirectExit}
-            className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] lg:min-h-0 text-sm font-semibold rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2.5 h-9 lg:h-auto text-xs sm:text-sm font-semibold rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer disabled:opacity-50"
           >
             Langsung Keluar
           </button>
@@ -96,7 +96,7 @@ export const ExitConfirmationModal: React.FC<ExitConfirmationModalProps> = ({
             type="button"
             disabled={isProcessing}
             onClick={handleDownloadAndExit}
-            className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] lg:min-h-0 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2.5 h-9 lg:h-auto text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

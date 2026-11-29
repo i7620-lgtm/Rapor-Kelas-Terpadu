@@ -26,8 +26,8 @@ export const HighlightControls: React.FC<HighlightControlsProps> = ({
   setSortBy,
 }) => {
   return (
-    <div className="px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center flex-shrink-0 flex-wrap gap-2">
-      <div className="flex items-center gap-2 sm:gap-3 text-xs font-semibold select-none flex-wrap">
+    <div className="px-2.5 sm:px-4 py-1.5 border-b border-slate-200 dark:border-slate-700 flex flex-col lg:flex-row lg:justify-between lg:items-center flex-shrink-0 gap-1.5">
+      <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold select-none flex-nowrap overflow-x-auto lg:flex-wrap scrollbar-hide w-full lg:w-auto">
         <button
           type="button"
           onClick={(e) => {
@@ -35,14 +35,14 @@ export const HighlightControls: React.FC<HighlightControlsProps> = ({
             e.stopPropagation();
             setShowIncompleteHighlight(!showIncompleteHighlight);
           }}
-          className={`min-h-[44px] lg:min-h-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer ${
+          className={`h-7 lg:h-auto whitespace-nowrap shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-md border transition-all cursor-pointer ${
             showIncompleteHighlight
               ? "bg-red-100 dark:bg-red-900/40 border-red-300 dark:border-red-700 text-red-700 dark:text-red-200"
               : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"
           }`}
         >
           <span
-            className={`w-2.5 h-2.5 rounded-full inline-block shadow-sm ${
+            className={`w-2 h-2 rounded-full inline-block shrink-0 ${
               showIncompleteHighlight ? "bg-red-500" : "bg-slate-300 dark:bg-slate-600"
             }`}
           />
@@ -58,14 +58,14 @@ export const HighlightControls: React.FC<HighlightControlsProps> = ({
               setShowBelowKkmHighlight(!showBelowKkmHighlight);
             }
           }}
-          className={`min-h-[44px] lg:min-h-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer ${
+          className={`h-7 lg:h-auto whitespace-nowrap shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-md border transition-all cursor-pointer ${
             showBelowKkmHighlight
               ? "bg-rose-50 dark:bg-rose-900/40 border-rose-200 dark:border-rose-700 text-rose-600 dark:text-rose-200"
               : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"
           }`}
         >
           <span
-            className={`w-2.5 h-2.5 rounded-full inline-block shadow-sm ${
+            className={`w-2 h-2 rounded-full inline-block shrink-0 ${
               showBelowKkmHighlight ? "bg-rose-500" : "bg-slate-300 dark:bg-slate-600"
             }`}
           />
@@ -79,14 +79,14 @@ export const HighlightControls: React.FC<HighlightControlsProps> = ({
             e.stopPropagation();
             setShowMaxHighlight(!showMaxHighlight);
           }}
-          className={`min-h-[44px] lg:min-h-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer ${
+          className={`h-7 lg:h-auto whitespace-nowrap shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-md border transition-all cursor-pointer ${
             showMaxHighlight
               ? "bg-blue-100 dark:bg-blue-900/40 border-blue-200 dark:border-blue-700 text-blue-700 dark:text-blue-200"
               : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"
           }`}
         >
           <span
-            className={`w-2.5 h-2.5 rounded-full inline-block shadow-sm ${
+            className={`w-2 h-2 rounded-full inline-block shrink-0 ${
               showMaxHighlight ? "bg-blue-500" : "bg-slate-300 dark:bg-slate-600"
             }`}
           />
@@ -100,14 +100,14 @@ export const HighlightControls: React.FC<HighlightControlsProps> = ({
             e.stopPropagation();
             setShowMinHighlight(!showMinHighlight);
           }}
-          className={`min-h-[44px] lg:min-h-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer ${
+          className={`h-7 lg:h-auto whitespace-nowrap shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-md border transition-all cursor-pointer ${
             showMinHighlight
               ? "bg-orange-100 dark:bg-orange-900/40 border-orange-200 dark:border-orange-700 text-orange-700 dark:text-orange-200"
               : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"
           }`}
         >
           <span
-            className={`w-2.5 h-2.5 rounded-full inline-block shadow-sm ${
+            className={`w-2 h-2 rounded-full inline-block shrink-0 ${
               showMinHighlight ? "bg-orange-500" : "bg-slate-300 dark:bg-slate-600"
             }`}
           />
@@ -115,34 +115,34 @@ export const HighlightControls: React.FC<HighlightControlsProps> = ({
         </button>
       </div>
 
-      <div className="flex items-center flex-wrap gap-2">
-        <span className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 mr-1 sm:mr-2">
+      <div className="flex items-center gap-2 shrink-0">
+        <span className="text-[11px] sm:text-xs font-medium text-slate-700 dark:text-slate-200">
           Urutkan:
         </span>
-        <div className="flex items-center gap-3 sm:gap-4">
-          <label className="min-h-[44px] lg:min-h-0 flex items-center cursor-pointer py-1">
+        <div className="flex items-center gap-3">
+          <label className="h-6 lg:h-auto flex items-center cursor-pointer">
             <input
               type="radio"
               name="sort"
               value="no"
               checked={sortBy === "no"}
               onChange={() => setSortBy("no")}
-              className="h-4 w-4 text-indigo-600 border-slate-300 dark:border-slate-600"
+              className="h-3.5 w-3.5 text-indigo-600 border-slate-300 dark:border-slate-600"
             />
-            <span className="ml-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            <span className="ml-1.5 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
               No. Absen
             </span>
           </label>
-          <label className="min-h-[44px] lg:min-h-0 flex items-center cursor-pointer py-1">
+          <label className="h-6 lg:h-auto flex items-center cursor-pointer">
             <input
               type="radio"
               name="sort"
               value="rank"
               checked={sortBy === "rank"}
               onChange={() => setSortBy("rank")}
-              className="h-4 w-4 text-indigo-600 border-slate-300 dark:border-slate-600"
+              className="h-3.5 w-3.5 text-indigo-600 border-slate-300 dark:border-slate-600"
             />
-            <span className="ml-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            <span className="ml-1.5 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
               Peringkat (Rank)
             </span>
           </label>

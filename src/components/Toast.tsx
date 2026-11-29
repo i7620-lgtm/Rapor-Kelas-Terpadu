@@ -43,7 +43,7 @@ const Toast = ({ message, type, onClose }) => {
         ),
         React.createElement('button', {
             type: "button",
-            className: "ml-2 -mx-1 -my-1 bg-white/80 dark:bg-slate-800/80 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl focus:ring-2 focus:ring-slate-300 p-1.5 hover:bg-white dark:hover:bg-slate-700 inline-flex items-center justify-center min-h-[36px] min-w-[36px] sm:h-8 sm:w-8 flex-shrink-0 cursor-pointer",
+            className: "ml-2 -mx-1 -my-1 bg-white/80 dark:bg-slate-800/80 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg focus:ring-2 focus:ring-slate-300 p-1 hover:bg-white dark:hover:bg-slate-700 inline-flex items-center justify-center h-7 w-7 sm:h-8 sm:w-8 flex-shrink-0 cursor-pointer",
             onClick: onClose,
             "aria-label": "Close"
         },

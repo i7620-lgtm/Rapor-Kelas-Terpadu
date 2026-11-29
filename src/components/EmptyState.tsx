@@ -30,11 +30,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         {description}
       </p>
       
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
         {onPrimaryAction && (
           <button
             onClick={onPrimaryAction}
-            className="w-full sm:w-auto min-h-[44px] lg:min-h-0 px-4 py-2 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 hover:shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto h-9 lg:h-auto px-3.5 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 hover:shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {primaryActionLabel}
           </button>
@@ -43,7 +43,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         {onSecondaryAction && (
           <button
             onClick={onSecondaryAction}
-            className="w-full sm:w-auto min-h-[44px] lg:min-h-0 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full sm:w-auto h-9 lg:h-auto px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
             {secondaryActionLabel}

@@ -35,7 +35,7 @@ export const ManageSlmItem: React.FC<ManageSlmItemProps> = ({
         <button
           onClick={() => onDeleteSlm(slm.id)}
           aria-label="Hapus Lingkup Materi"
-          className="text-red-500 hover:text-red-700 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-1 text-2xl leading-none flex-shrink-0 cursor-pointer rounded-md hover:bg-red-50 dark:hover:bg-red-950/30"
+          className="text-red-500 hover:text-red-700 w-7 h-7 lg:w-auto lg:h-auto flex items-center justify-center p-1 text-xl leading-none flex-shrink-0 cursor-pointer rounded-md hover:bg-red-50 dark:hover:bg-red-950/30"
         >
           &times;
         </button>
@@ -55,7 +55,7 @@ export const ManageSlmItem: React.FC<ManageSlmItemProps> = ({
             <button
               onClick={() => onDeleteTp(slm.id, index)}
               aria-label={`Hapus TP ${index + 1}`}
-              className="text-red-500 hover:text-red-700 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-1 text-xl leading-none flex-shrink-0 mt-0.5 cursor-pointer rounded-md hover:bg-red-50 dark:hover:bg-red-950/30"
+              className="text-red-500 hover:text-red-700 w-7 h-7 lg:w-auto lg:h-auto flex items-center justify-center p-1 text-lg leading-none flex-shrink-0 mt-0.5 cursor-pointer rounded-md hover:bg-red-50 dark:hover:bg-red-950/30"
             >
               &times;
             </button>
@@ -66,19 +66,19 @@ export const ManageSlmItem: React.FC<ManageSlmItemProps> = ({
             Belum ada Tujuan Pembelajaran.
           </p>
         )}
-        <div className="pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-row flex-wrap gap-2 justify-end items-center">
-          <div className="flex flex-wrap gap-2">
+        <div className="pt-2.5 lg:pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-row flex-wrap gap-2 justify-end items-center">
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => onAddManualTp(slm.id)}
-              className="px-3 py-1.5 min-h-[40px] lg:min-h-0 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-700 dark:hover:text-indigo-300 hover:border-indigo-200 transition-all cursor-pointer"
+              className="px-2.5 py-1 lg:px-3 lg:py-1.5 h-8 lg:h-auto text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-700 dark:hover:text-indigo-300 hover:border-indigo-200 transition-all cursor-pointer"
             >
               + Tambah TP Manual
             </button>
             <button
               type="button"
               onClick={() => onOpenTpSelection(slm.id)}
-              className="px-3 py-1.5 min-h-[40px] lg:min-h-0 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 cursor-pointer"
+              className="px-2.5 py-1 lg:px-3 lg:py-1.5 h-8 lg:h-auto text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 cursor-pointer"
             >
               Pilih TP dari Data
             </button>

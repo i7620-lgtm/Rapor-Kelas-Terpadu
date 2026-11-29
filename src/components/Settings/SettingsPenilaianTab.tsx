@@ -52,7 +52,7 @@ export const SettingsPenilaianTab: React.FC<SettingsPenilaianTabProps> = ({
                                                     'kuantitatif & kualitatif': 'Tampilan ringkas per lingkup materi, membuka jendela terpisah untuk input nilai.',
                                                 };
                                                 return (
-                                                    <label key={mode} className="flex items-start p-3 min-h-[44px] lg:min-h-0 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
+                                                    <label key={mode} className="flex items-start p-2.5 lg:p-3 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
                                                         <input 
                                                             type="radio" 
                                                             name="nilaiDisplayMode" 
@@ -128,12 +128,12 @@ export const SettingsPenilaianTab: React.FC<SettingsPenilaianTabProps> = ({
                                                 <tbody>
                                                     {subjects.filter((s: any) => s.active).map((sub: any) => (
                                                         <tr key={sub.id} className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60">
-                                                            <td className="px-4 py-3 sm:px-6 sm:py-4 font-medium text-slate-900 dark:text-slate-100 min-w-[150px]">{sub.fullName}</td>
-                                                            <td className="px-4 py-3 sm:px-6 sm:py-4">
+                                                            <td className="px-3 py-2 lg:px-6 lg:py-4 font-medium text-slate-900 dark:text-slate-100 min-w-[130px]">{sub.fullName}</td>
+                                                            <td className="px-3 py-2 lg:px-6 lg:py-4">
                                                                 <select
                                                                     value={settings.gradeCalculation?.[sub.id]?.method || 'rata-rata'}
                                                                     onChange={(e) => handleGradeMethodChange(sub.id, e.target.value)}
-                                                                    className="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 min-h-[44px] lg:min-h-0 min-w-[200px] outline-none"
+                                                                    className="bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 text-xs sm:text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block w-full px-2.5 py-1.5 h-9 lg:h-auto lg:p-2.5 min-w-[180px] outline-none"
                                                                 >
                                                                     <option value="rata-rata">Rata-rata (Standar)</option>
                                                                     <option value="pembobotan">Pembobotan (Bobot TP, STS, SAS)</option>
@@ -156,7 +156,7 @@ export const SettingsPenilaianTab: React.FC<SettingsPenilaianTabProps> = ({
                                                     Aktifkan pengolahan nilai otomatis dengan rumus persentase di halaman Data Nilai.
                                                 </p>
                                             </div>
-                                            <label className="relative inline-flex items-center cursor-pointer shrink-0 min-h-[44px] lg:min-h-0">
+                                            <label className="relative inline-flex items-center cursor-pointer shrink-0 h-7 lg:h-auto">
                                                 <input
                                                     type="checkbox"
                                                     className="sr-only peer"
@@ -173,7 +173,7 @@ export const SettingsPenilaianTab: React.FC<SettingsPenilaianTabProps> = ({
                                                     Tampilkan peringatan saat mencoba menutup tab/browser untuk mengingatkan Anda mengunduh (backup) data.
                                                 </p>
                                             </div>
-                                            <label className="relative inline-flex items-center cursor-pointer shrink-0 min-h-[44px] lg:min-h-0">
+                                            <label className="relative inline-flex items-center cursor-pointer shrink-0 h-7 lg:h-auto">
                                                 <input
                                                     type="checkbox"
                                                     className="sr-only peer"

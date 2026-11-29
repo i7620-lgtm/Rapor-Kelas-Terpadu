@@ -80,8 +80,8 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
         currentGrade={gradeNumber}
       />
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
-        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-6xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col border border-slate-200 dark:border-slate-800">
-          <div className="p-3.5 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex-shrink-0 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-3">
+        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-6xl max-h-[94dvh] sm:max-h-[92vh] flex flex-col border border-slate-200 dark:border-slate-800">
+          <div className="p-2.5 sm:p-3.5 lg:p-5 border-b border-slate-200 dark:border-slate-800 flex-shrink-0 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-2 lg:gap-3">
             {isSLM ? (
               <input
                 type="text"
@@ -110,11 +110,11 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
               </h3>
             )}
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 min-h-[44px] lg:min-h-0 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                className="px-3 py-1 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
               >
                 Batal
               </button>
@@ -122,7 +122,7 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
                 <button
                   type="button"
                   onClick={handleAddManualTp}
-                  className="px-3 py-2 min-h-[44px] lg:min-h-0 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-colors"
+                  className="px-2.5 py-1 lg:px-3 lg:py-2 h-8 lg:h-auto text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-colors"
                 >
                   Ketik TP Manual
                 </button>
@@ -131,7 +131,7 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
                 <button
                   type="button"
                   onClick={() => setIsTpSelectionModalOpen(true)}
-                  className="px-3 py-2 min-h-[44px] lg:min-h-0 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-colors"
+                  className="px-2.5 py-1 lg:px-3 lg:py-2 h-8 lg:h-auto text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-colors"
                 >
                   Pilih TP dari Data
                 </button>
@@ -139,7 +139,7 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
               <button
                 type="button"
                 onClick={handleSave}
-                className="px-4 py-2 min-h-[44px] lg:min-h-0 text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors"
+                className="px-3 py-1 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors"
               >
                 Simpan & Tutup
               </button>
@@ -148,17 +148,17 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
 
           <div className="flex-1 overflow-auto">
             {isSLM && (
-              <div className="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 space-y-2">
+              <div className="p-2.5 sm:p-3 lg:p-4 border-b border-slate-200 dark:border-slate-800 space-y-1.5 lg:space-y-2">
                 {localObjectives.map((tp: any, index: number) => (
-                  <div key={tp.id} className="flex items-start gap-2">
-                    <span className="font-bold text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-2 tabular-nums shrink-0">
+                  <div key={tp.id} className="flex items-start gap-1.5 sm:gap-2">
+                    <span className="font-bold text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-1.5 lg:pt-2 tabular-nums shrink-0">
                       {`TP ${index + 1}:`}
                     </span>
                     <AutoSizingTextarea
                       value={tp.text}
                       onChange={(e) => handleUpdateTpText(tp.id, e.target.value)}
                       placeholder="Deskripsi Tujuan Pembelajaran"
-                      className={`flex-grow p-2 border rounded-md text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 resize-none overflow-hidden ${
+                      className={`flex-grow p-1.5 lg:p-2 border rounded-md text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 resize-none overflow-hidden ${
                         tp.text && tp.text.trim() !== ""
                           ? "border-green-500 ring-1 ring-green-500"
                           : "border-red-500 ring-1 ring-red-500"
@@ -169,7 +169,7 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
                       type="button"
                       onClick={() => handleDeleteTp(tp.id, index)}
                       aria-label={`Hapus TP ${index + 1}`}
-                      className="text-red-500 hover:text-red-700 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-1 text-2xl leading-none flex-shrink-0 mt-0.5 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30"
+                      className="text-red-500 hover:text-red-700 w-7 h-7 lg:w-auto lg:h-auto flex items-center justify-center p-1 text-xl leading-none flex-shrink-0 mt-0.5 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30"
                     >
                       ×
                     </button>

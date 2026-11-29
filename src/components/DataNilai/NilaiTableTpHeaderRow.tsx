@@ -56,7 +56,7 @@ export const NilaiTableTpHeaderRow: React.FC<NilaiTableTpHeaderRowProps> = ({
               <button
                 onClick={() => handleAutoRegression(h.slmId, h.tpIndex)}
                 title="Olah Nilai Otomatis (Regresi)"
-                className="min-w-[32px] min-h-[32px] lg:min-w-0 lg:min-h-0 inline-flex items-center justify-center p-1 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded transition-colors cursor-pointer"
+                className="h-6 w-6 lg:h-auto lg:w-auto inline-flex items-center justify-center p-0.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded transition-colors cursor-pointer"
               >
                 <svg
                   className="w-3.5 h-3.5 lg:w-3 lg:h-3"

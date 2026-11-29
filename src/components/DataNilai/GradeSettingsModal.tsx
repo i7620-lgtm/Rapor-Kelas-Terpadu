@@ -116,7 +116,7 @@ export const GradeSettingsModal: React.FC<GradeSettingsModalProps> = ({
                 {
                   key: mode,
                   className:
-                    "flex items-center p-2.5 min-h-[44px] lg:min-h-0 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors",
+                    "flex items-center p-2 lg:p-2.5 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors",
                 },
                 React.createElement("input", {
                   type: "radio",
@@ -205,7 +205,7 @@ export const GradeSettingsModal: React.FC<GradeSettingsModalProps> = ({
                 {
                   key: method,
                   className:
-                    "flex items-center p-2.5 min-h-[44px] lg:min-h-0 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors",
+                    "flex items-center p-2 lg:p-2.5 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors",
                 },
                 React.createElement("input", {
                   type: "radio",
@@ -233,14 +233,14 @@ export const GradeSettingsModal: React.FC<GradeSettingsModalProps> = ({
         "div",
         {
           className:
-            "flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 p-3.5 sm:p-4 bg-slate-50 dark:bg-slate-900/80 rounded-b-xl border-t border-slate-200 dark:border-slate-800 flex-shrink-0",
+            "flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 px-3.5 py-2.5 lg:p-4 bg-slate-50 dark:bg-slate-900/80 rounded-b-xl border-t border-slate-200 dark:border-slate-800 flex-shrink-0",
         },
         React.createElement(
           "button",
           {
             onClick: onClose,
             className:
-              "w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700",
+              "w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700",
           },
           "Batal",
         ),
@@ -249,7 +249,7 @@ export const GradeSettingsModal: React.FC<GradeSettingsModalProps> = ({
           {
             onClick: handleSave,
             className:
-              "w-full sm:w-auto px-4 py-2 min-h-[44px] lg:min-h-0 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700",
+              "w-full sm:w-auto px-3.5 py-1.5 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700",
           },
           "Simpan Pengaturan",
         ),
