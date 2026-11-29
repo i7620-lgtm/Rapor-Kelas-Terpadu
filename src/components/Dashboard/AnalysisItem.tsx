@@ -54,7 +54,7 @@ export const AnalysisItem: React.FC<AnalysisItemProps> = ({
                       e.stopPropagation();
                       item.onClick();
                     }}
-                    className="min-h-[36px] lg:min-h-0 text-[11px] font-semibold px-2.5 lg:px-2 py-1 lg:py-0.5 bg-yellow-200 dark:bg-amber-800/60 text-yellow-800 dark:text-amber-100 rounded hover:bg-yellow-300 dark:hover:bg-amber-700/70 transition-colors shadow-sm"
+                    className="h-7 lg:h-auto text-[11px] font-semibold px-2 py-0.5 bg-yellow-200 dark:bg-amber-800/60 text-yellow-800 dark:text-amber-100 rounded hover:bg-yellow-300 dark:hover:bg-amber-700/70 transition-colors shadow-sm inline-flex items-center"
                   >
                     {item.label}
                   </button>
@@ -79,7 +79,7 @@ export const AnalysisItem: React.FC<AnalysisItemProps> = ({
             e.stopPropagation();
             onActionClick();
           }}
-          className="mt-2 min-h-[44px] lg:min-h-0 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 text-right self-end truncate max-w-full inline-flex items-center"
+          className="mt-1.5 h-7 lg:h-auto py-0.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 text-right self-end truncate max-w-full inline-flex items-center"
         >
           {actionText} →
         </button>

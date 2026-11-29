@@ -47,7 +47,7 @@ export const StatCard: React.FC<StatCardProps> = ({
             e.stopPropagation();
             onActionClick();
           }}
-          className={`mt-3 min-h-[44px] lg:min-h-0 px-3 lg:px-2.5 py-2 lg:py-1 text-xs font-medium rounded-md transition-colors text-left truncate w-fit inline-flex items-center ${buttonColorClass}`}
+          className={`mt-2.5 h-7 lg:h-auto px-2.5 py-1 text-xs font-medium rounded-md transition-colors text-left truncate w-fit inline-flex items-center ${buttonColorClass}`}
         >
           {displayActionText} →
         </button>
