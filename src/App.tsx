@@ -143,7 +143,7 @@ const App = () => {
           enableExitWarning={enableExitWarning}
           onRequestExit={() => setIsExitModalOpen(true)}
         />
-        <main ref={mainRef} className="flex-1 flex flex-col min-h-0 min-w-0 overflow-auto px-3 pb-4 sm:px-6 sm:pb-6 pt-3 sm:pt-4">
+        <main ref={mainRef} className="flex-1 flex flex-col min-h-0 min-w-0 overflow-auto px-2 pb-2.5 sm:px-4 sm:pb-4 lg:px-6 lg:pb-6 pt-2 sm:pt-2.5 lg:pt-4">
           {isLoading ? (
             <div className="flex-1 flex flex-col items-center justify-center py-16 gap-3 text-slate-500 dark:text-slate-400">
               <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
