@@ -40,7 +40,7 @@ export const IncompleteDataModal: React.FC<IncompleteDataModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Tutup"
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors rounded-full min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-1 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors rounded-full w-8 h-8 lg:w-auto lg:h-auto flex items-center justify-center p-1 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -63,7 +63,7 @@ export const IncompleteDataModal: React.FC<IncompleteDataModalProps> = ({
                     onClose();
                     check.onActionClick();
                   }}
-                  className="whitespace-nowrap inline-flex items-center justify-center rounded-lg text-xs font-semibold px-4 py-2 min-h-[44px] lg:min-h-0 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 shrink-0"
+                  className="whitespace-nowrap inline-flex items-center justify-center rounded-lg text-xs font-semibold px-3 py-1 lg:px-4 lg:py-2 h-8 lg:h-auto bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 shrink-0"
                 >
                   {check.actionText}
                 </button>
@@ -72,10 +72,10 @@ export const IncompleteDataModal: React.FC<IncompleteDataModalProps> = ({
           </div>
         </div>
 
-        <div className="p-3.5 sm:p-5 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 mt-auto">
+        <div className="px-3.5 py-2.5 lg:p-5 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 mt-auto">
           <button
             onClick={onClose}
-            className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] lg:min-h-0 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all shadow-sm"
+            className="w-full sm:w-auto px-4 py-1.5 lg:px-5 lg:py-2.5 h-9 lg:h-auto text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all shadow-sm"
           >
             Batal
           </button>
@@ -84,7 +84,7 @@ export const IncompleteDataModal: React.FC<IncompleteDataModalProps> = ({
               onClose();
               onContinue();
             }}
-            className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] lg:min-h-0 text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all shadow-sm"
+            className="w-full sm:w-auto px-4 py-1.5 lg:px-5 lg:py-2.5 h-9 lg:h-auto text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-all shadow-sm"
           >
             Lanjutkan Cetak
           </button>

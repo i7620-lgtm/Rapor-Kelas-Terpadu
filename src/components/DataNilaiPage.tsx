@@ -105,8 +105,8 @@ const DataNilaiPage = ({ activeTab = "keseluruhan", onTabChange, ...props }: any
   const activeSubjects = useMemo(() => subjects.filter((s: any) => s.active), [subjects]);
   const selectedSubject = useMemo(() => activeSubjects.find((s: any) => s.id === activeTab), [activeTab, activeSubjects]);
 
-  const inactiveButtonClass = "min-h-[44px] lg:min-h-0 whitespace-nowrap shrink-0 inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm hover:bg-indigo-50 dark:hover:bg-slate-700 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors cursor-pointer";
-  const activeButtonClass = "min-h-[44px] lg:min-h-0 whitespace-nowrap shrink-0 inline-flex items-center justify-center px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 border border-indigo-600 rounded-lg shadow-sm cursor-pointer";
+  const inactiveButtonClass = "h-8 lg:h-auto whitespace-nowrap shrink-0 inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xs hover:bg-indigo-50 dark:hover:bg-slate-700 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors cursor-pointer";
+  const activeButtonClass = "h-8 lg:h-auto whitespace-nowrap shrink-0 inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium text-white bg-indigo-600 border border-indigo-600 rounded-lg shadow-xs cursor-pointer";
 
   const renderSubjectView = () => {
     if (!selectedSubject) return null;
@@ -131,11 +131,11 @@ const DataNilaiPage = ({ activeTab = "keseluruhan", onTabChange, ...props }: any
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4 flex-shrink-0 mb-1 sm:mb-2">
-        <div>
-          <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Data Nilai</h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Kelola nilai sumatif per mata pelajaran.</p>
+    <div className="flex flex-col gap-1.5 lg:gap-3">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1 sm:gap-4 flex-shrink-0 lg:mb-2">
+        <div className="flex items-baseline gap-2 flex-wrap">
+          <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Data Nilai</h2>
+          <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Kelola nilai sumatif per mata pelajaran.</p>
         </div>
       </div>
 
@@ -148,7 +148,7 @@ const DataNilaiPage = ({ activeTab = "keseluruhan", onTabChange, ...props }: any
         />
       ) : (
         <div className="flex flex-col">
-          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap items-center gap-1.5 border-b border-slate-200 dark:border-slate-700 pb-2 flex-shrink-0 scrollbar-hide">
+          <div className="flex flex-nowrap overflow-x-auto lg:flex-wrap items-center gap-1.5 border-b border-slate-200 dark:border-slate-700 pb-1.5 lg:pb-2 flex-shrink-0 scrollbar-hide">
             <button
               onClick={() => handleTabSelect("keseluruhan")}
               className={activeTab === "keseluruhan" ? activeButtonClass : inactiveButtonClass}
@@ -165,7 +165,7 @@ const DataNilaiPage = ({ activeTab = "keseluruhan", onTabChange, ...props }: any
               </button>
             ))}
           </div>
-          <div className="pt-4">
+          <div className="pt-2 lg:pt-4">
             {activeTab === "keseluruhan" ? (
               <NilaiKeseluruhanView {...mergedProps} />
             ) : (

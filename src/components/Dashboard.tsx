@@ -53,7 +53,7 @@ const Dashboard: React.FC<DashboardProps> = (props) => {
             type="button"
             onClick={onUpdateApp}
             disabled={isUpdating}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] lg:min-h-0 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 h-8 lg:h-auto px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isUpdating ? 'animate-spin' : ''}`} />
             {isUpdating ? 'Memperbarui...' : 'Perbarui Sekarang'}

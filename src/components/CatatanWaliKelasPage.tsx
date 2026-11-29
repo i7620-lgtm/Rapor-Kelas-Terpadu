@@ -30,12 +30,12 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
   } = useCatatanWaliKelasPageLogic(props);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2 lg:gap-3">
       <div className="flex-shrink-0">
-        <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">
+        <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">
           Catatan Wali Kelas
         </h2>
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
           Berikan catatan atau umpan balik mengenai perkembangan siswa selama satu semester.
         </p>
       </div>
@@ -49,7 +49,7 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
         />
       ) : (
         <div
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-11rem)] sm:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-7.25rem)] sm:max-h-[calc(100dvh-7.5rem)] lg:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
           onMouseLeave={() => {
             if (isSelecting) setIsSelecting(false);
           }}
@@ -123,7 +123,7 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
                       <td
                         id={`cell-${index}--2`}
                         tabIndex={-1}
-                        className="w-[40px] min-w-[40px] max-w-[40px] sm:w-[50px] sm:min-w-[50px] sm:max-w-[50px] px-1.5 sm:px-2 py-3 sm:py-4 text-center tabular-nums sticky left-0 z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
+                        className="w-[36px] min-w-[36px] max-w-[36px] sm:w-[46px] sm:min-w-[46px] sm:max-w-[46px] lg:w-[50px] lg:min-w-[50px] lg:max-w-[50px] px-1 sm:px-1.5 lg:px-2 py-2 lg:py-4 text-center tabular-nums sticky left-0 z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
                         style={getSelectionStyle(index, -2).selectionStyle}
                         onMouseDown={(e) => {
                           if (e.button !== 0) return;
@@ -137,7 +137,7 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
                         id={`cell-${index}--1`}
                         tabIndex={-1}
                         scope="row"
-                        className="px-3 sm:px-6 py-3 sm:py-4 font-medium text-slate-900 dark:text-slate-100 whitespace-normal sm:whitespace-nowrap break-words border-b border-slate-200 dark:border-slate-700 lg:sticky lg:left-[50px] lg:z-20 bg-white dark:bg-slate-900 lg:shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative cursor-default select-none group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70"
+                        className="px-2 sm:px-3 lg:px-6 py-2 lg:py-4 font-medium text-slate-900 dark:text-slate-100 whitespace-normal sm:whitespace-nowrap break-words border-b border-slate-200 dark:border-slate-700 lg:sticky lg:left-[50px] lg:z-20 bg-white dark:bg-slate-900 lg:shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative cursor-default select-none group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70"
                         style={getSelectionStyle(index, -1).selectionStyle}
                         onMouseDown={(e) => {
                           if (e.button !== 0) return;
@@ -148,7 +148,7 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
                         {student.namaLengkap}
                       </th>
                       <td
-                        className="px-3 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
+                        className="px-2 sm:px-3 lg:px-6 py-2 lg:py-4 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
                         style={selectionStyle}
                         onMouseDown={(e) => {
                           const targetTag = (e.target as HTMLElement).tagName;
@@ -165,7 +165,7 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
                           onFocus={() => handleFocusCell(index, 0)}
                           onPaste={(e) => handlePaste(e, student.id)}
                           placeholder="Tulis catatan untuk siswa di sini..."
-                          className={`w-full p-2 text-sm rounded-lg transition-all relative z-10 ${
+                          className={`w-full p-1.5 sm:p-2 text-xs sm:text-sm rounded-lg transition-all relative z-10 ${
                             showTransparentInput
                               ? "bg-transparent border-transparent shadow-none outline-none focus:outline-none focus:ring-0"
                               : `bg-white border shadow-sm focus:ring-indigo-500 focus:border-indigo-500 ${
@@ -174,7 +174,7 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
                                     : "border-red-500 ring-1 ring-red-500"
                                 }`
                           }`}
-                          rows={4}
+                          rows={3}
                           aria-label={`Catatan wali kelas untuk ${student.namaLengkap}`}
                           onMouseDown={(e) => {
                             if (e.shiftKey) {
@@ -184,14 +184,14 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
                           }}
                         />
                         <div
-                          className={`flex justify-end mt-2 ${
+                          className={`flex justify-end mt-1.5 ${
                             showTransparentInput ? "opacity-0" : "opacity-100"
                           }`}
                         >
                           <button
                             type="button"
                             onClick={() => handleGenerateNote(student)}
-                            className="min-h-[44px] lg:min-h-0 px-3 py-1.5 lg:py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/60 rounded-full hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer inline-flex items-center"
+                            className="h-7 lg:h-auto px-2.5 py-1 text-xs font-semibold text-indigo-600 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/60 rounded-full hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer inline-flex items-center whitespace-nowrap"
                             title="Buat catatan cerdas berdasarkan peringkat dan nilai siswa"
                           >
                             Buat Catatan Otomatis

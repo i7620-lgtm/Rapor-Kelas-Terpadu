@@ -67,7 +67,7 @@ const DesktopNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor
                     handleNavClick(item.id);
                 }
             }}
-            className={`inline-flex items-center min-h-[44px] lg:min-h-0 px-3 lg:px-2.5 py-1 text-xs font-medium rounded-full transition-all duration-200 border ${
+            className={`inline-flex items-center min-h-[30px] lg:min-h-0 px-2.5 py-1 text-xs font-medium rounded-full transition-all duration-200 border ${
               activePage === item.id 
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' 
                 : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white shadow-sm'
@@ -118,7 +118,7 @@ const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor,
                           onRequestExit();
                         }}
                         title="Keluar & Cadangkan Data"
-                        className="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer"
+                        className="h-8 inline-flex items-center gap-1 px-2 text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors cursor-pointer"
                       >
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -129,7 +129,7 @@ const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor,
                     <button 
                         type="button"
                         aria-label={isMobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-                        className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                     >
                         <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             {isMobileMenuOpen 
@@ -152,8 +152,8 @@ const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor,
                             isMobileMenuOpen ? 'translate-y-0' : '-translate-y-full'
                         }`}
                     >
-                        <div className="p-4 w-full max-h-[calc(100dvh-3rem)] overflow-y-auto bg-white dark:bg-slate-900 shadow-md border-b border-slate-200 dark:border-slate-800">
-                            <div className="flex flex-wrap justify-center gap-2">
+                        <div className="p-3 w-full max-h-[calc(100dvh-3rem)] overflow-y-auto bg-white dark:bg-slate-900 shadow-md border-b border-slate-200 dark:border-slate-800">
+                            <div className="flex flex-wrap justify-center gap-1.5">
                                 {allNavItems.map(item => (
                                     <button
                                         key={item.id}
@@ -165,7 +165,7 @@ const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor,
                                                 handleDataAction(item.id);
                                             }
                                         }}
-                                        className={`min-h-[44px] px-3.5 py-2 text-xs font-medium rounded-xl shadow-sm transition-all duration-200 inline-flex items-center justify-center ${
+                                        className={`h-8 px-3 py-1 text-xs font-medium rounded-lg shadow-sm transition-all duration-200 inline-flex items-center justify-center ${
                                             activePage === item.id 
                                             ? 'bg-indigo-600 text-white' 
                                             : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700'
@@ -182,7 +182,7 @@ const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor,
                                         e.stopPropagation();
                                         setIsMobileMenuOpen(false);
                                     }}
-                                    className="min-h-[44px] px-3.5 py-2 text-xs font-medium rounded-xl shadow-sm transition-all duration-200 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700 inline-flex items-center justify-center"
+                                    className="h-8 px-3 py-1 text-xs font-medium rounded-lg shadow-sm transition-all duration-200 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700 inline-flex items-center justify-center"
                                 >
                                     Ketentuan Layanan
                                 </a>
@@ -194,7 +194,7 @@ const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor,
                                         e.stopPropagation();
                                         setIsMobileMenuOpen(false);
                                     }}
-                                    className="min-h-[44px] px-3.5 py-2 text-xs font-medium rounded-xl shadow-sm transition-all duration-200 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700 inline-flex items-center justify-center"
+                                    className="h-8 px-3 py-1 text-xs font-medium rounded-lg shadow-sm transition-all duration-200 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700 inline-flex items-center justify-center"
                                 >
                                     Kebijakan Privasi
                                 </a>

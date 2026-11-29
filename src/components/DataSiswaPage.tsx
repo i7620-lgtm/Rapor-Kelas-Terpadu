@@ -56,7 +56,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
     const isFilled = student[fieldDef.key] && String(student[fieldDef.key]).trim() !== '';
     const { selectionStyle, showTransparentInput } = getSelectionStyle(rowIndex, colIndex);
 
-    const commonInputClass = `w-full px-2 py-1.5 text-sm rounded-lg transition-all relative z-10 ${
+    const commonInputClass = `w-full px-1.5 sm:px-2 py-1 lg:py-1.5 text-xs sm:text-sm rounded-lg transition-all relative z-10 ${
       showTransparentInput
         ? "bg-transparent border-transparent shadow-none outline-none focus:outline-none focus:ring-0"
         : `bg-transparent border border-transparent focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800 ${
@@ -65,9 +65,9 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
     }`;
 
     const isNameField = fieldDef.key === "namaLengkap";
-    const wrapperClassName = `px-2 py-2 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none ${
+    const wrapperClassName = `px-1.5 sm:px-2 py-1 sm:py-1.5 lg:py-2 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none ${
       isNameField
-        ? 'lg:sticky lg:left-[50px] z-10 lg:z-20 bg-white dark:bg-slate-900 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] w-[135px] min-w-[135px] max-w-[165px] sm:w-auto sm:min-w-[200px] sm:max-w-[300px]'
+        ? 'lg:sticky lg:left-[50px] z-10 lg:z-20 bg-white dark:bg-slate-900 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] w-[130px] min-w-[125px] max-w-[160px] sm:w-auto sm:min-w-[190px] sm:max-w-[300px]'
         : ''
     } group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70`;
 
@@ -204,29 +204,29 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2 lg:gap-4">
       <BulkAddRowModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onAdd={handleBulkAdd}
       />
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4 flex-shrink-0 mb-1 sm:mb-2">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1.5 sm:gap-4 flex-shrink-0 lg:mb-2">
         <div>
-          <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Data Siswa</h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Data Siswa</h2>
+          <p className="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
             Kelola data identitas siswa di kelas {namaKelas || '(Nama Kelas Belum Diatur)'}. Perubahan disimpan otomatis.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          <label className="cursor-pointer min-h-[44px] lg:min-h-0 px-3 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-700 rounded-lg shadow-sm hover:bg-indigo-100 dark:hover:bg-indigo-900/60 flex items-center justify-center text-center">
+        <div className="flex flex-nowrap sm:flex-wrap gap-1.5 sm:gap-2 w-full sm:w-auto">
+          <label className="cursor-pointer h-8 lg:h-auto flex-1 sm:flex-none px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-700 rounded-lg shadow-xs hover:bg-indigo-100 dark:hover:bg-indigo-900/60 flex items-center justify-center text-center whitespace-nowrap">
             Upload Foto
             <input type="file" multiple accept="image/*" className="hidden" onChange={handleBulkPhotoUpload} />
           </label>
           <button
             type="button"
             onClick={handleAddNew}
-            className="min-h-[44px] lg:min-h-0 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 border border-transparent rounded-lg shadow-sm hover:bg-indigo-700 inline-flex items-center justify-center cursor-pointer"
+            className="h-8 lg:h-auto flex-1 sm:flex-none px-2.5 py-1 text-xs font-medium text-white bg-indigo-600 border border-transparent rounded-lg shadow-xs hover:bg-indigo-700 inline-flex items-center justify-center cursor-pointer whitespace-nowrap"
           >
             + Tambah Siswa Baru
           </button>
@@ -234,7 +234,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
       </div>
 
       <div
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-11rem)] sm:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-7.25rem)] sm:max-h-[calc(100dvh-7.5rem)] lg:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
         onMouseLeave={() => {
           if (isSelecting) setIsSelecting(false);
         }}
@@ -246,7 +246,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
                 <tr>
                   <th
                     scope="col"
-                    className="w-[42px] min-w-[42px] max-w-[42px] sm:w-[50px] sm:min-w-[50px] sm:max-w-[50px] px-2 py-3 text-center border-b border-slate-200 dark:border-slate-700 sticky top-0 left-0 z-40 bg-slate-100 dark:bg-slate-800 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none cursor-default select-none"
+                    className="w-[38px] min-w-[38px] max-w-[38px] sm:w-[46px] sm:min-w-[46px] sm:max-w-[46px] lg:w-[50px] lg:min-w-[50px] lg:max-w-[50px] px-1.5 sm:px-2 py-2 lg:py-3 text-center border-b border-slate-200 dark:border-slate-700 sticky top-0 left-0 z-40 bg-slate-100 dark:bg-slate-800 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none cursor-default select-none"
                     style={getSelectionStyle(-1, -1).selectionStyle}
                     onMouseDown={(e) => {
                       if (e.button !== 0) return;
@@ -258,7 +258,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
                   </th>
                   <th
                     scope="col"
-                    className="px-3 sm:px-4 py-3 text-left border-b border-slate-200 dark:border-slate-700 w-[135px] min-w-[135px] max-w-[165px] sm:w-auto sm:min-w-[200px] sm:max-w-[300px] sticky top-0 lg:left-[50px] z-30 lg:z-40 bg-slate-100 dark:bg-slate-800 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] cursor-default select-none"
+                    className="px-2 sm:px-3 lg:px-4 py-2 lg:py-3 text-left border-b border-slate-200 dark:border-slate-700 w-[130px] min-w-[125px] max-w-[160px] sm:w-auto sm:min-w-[190px] sm:max-w-[300px] sticky top-0 lg:left-[50px] z-30 lg:z-40 bg-slate-100 dark:bg-slate-800 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] cursor-default select-none"
                     style={getSelectionStyle(-1, 0).selectionStyle}
                     onMouseDown={(e) => {
                       if (e.button !== 0) return;
@@ -274,7 +274,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
                       <th
                         key={field.key}
                         scope="col"
-                        className="px-3 sm:px-4 py-3 border-b border-slate-200 dark:border-slate-700 min-w-[155px] sm:min-w-[180px] whitespace-nowrap text-center sticky top-0 bg-slate-100 dark:bg-slate-800 z-30 cursor-default select-none"
+                        className="px-2 sm:px-3 lg:px-4 py-2 lg:py-3 border-b border-slate-200 dark:border-slate-700 min-w-[140px] sm:min-w-[170px] whitespace-nowrap text-center sticky top-0 bg-slate-100 dark:bg-slate-800 z-30 cursor-default select-none"
                         style={getSelectionStyle(-1, colIndex).selectionStyle}
                         onMouseDown={(e) => {
                           if (e.button !== 0) return;
@@ -288,7 +288,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
                   })}
                   <th
                     scope="col"
-                    className="px-3 sm:px-4 py-3 text-center border-b border-slate-200 dark:border-slate-700 min-w-[80px] sm:min-w-[100px] sticky top-0 bg-slate-100 dark:bg-slate-800 z-30"
+                    className="px-2 sm:px-3 lg:px-4 py-2 lg:py-3 text-center border-b border-slate-200 dark:border-slate-700 min-w-[60px] sm:min-w-[76px] lg:min-w-[100px] sticky top-0 bg-slate-100 dark:bg-slate-800 z-30"
                   >
                     Aksi
                   </th>
