@@ -8,7 +8,10 @@
   },
   "scripts": {
     "dev": "tsx setup-tesseract.ts && tsx server.ts",
-    "build": "tsx setup-tesseract.ts && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "npm run typecheck && vitest run && tsx setup-tesseract.ts && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "start": "node dist/server.cjs",
     "lint": "eslint ."
   },
@@ -52,6 +55,7 @@
     "tsx": "^4.22.4",
     "typescript": "^6.0.3",
     "vite": "^5.2.0",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^3.2.4"
   }
 }
