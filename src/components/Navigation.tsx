@@ -1,6 +1,7 @@
 import React from 'react';
 import { NAV_ITEMS, DATA_ACTIONS } from '../constants';
 import { AppearanceControls } from './AppearanceControls';
+import { PWAInstallButton } from './PWAInstallButton';
 
 const DesktopNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor, currentPageName, enableExitWarning, onRequestExit }: any) => {
   const handleDataAction = (id: any) => {
@@ -20,7 +21,8 @@ const DesktopNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor
             <span className="mx-2.5 text-slate-300 dark:text-slate-600">/</span>
             <h2 className="text-sm font-medium text-slate-700 dark:text-slate-200">{currentPageName}</h2>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+            <PWAInstallButton />
             <AppearanceControls />
             {enableExitWarning && onRequestExit && (
               <button
@@ -108,6 +110,7 @@ const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor,
                     <h2 className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">{currentPageName}</h2>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
+                    <PWAInstallButton compact={true} />
                     <AppearanceControls compact={true} />
                     {enableExitWarning && onRequestExit && (
                       <button
