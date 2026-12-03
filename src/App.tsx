@@ -19,6 +19,7 @@ import { useExitWarning } from "./hooks/useExitWarning";
 import { useSettingsStore } from "./stores/useSettingsStore";
 import { flushAllPendingWrites } from "./stores/customPersistStorage";
 import { flushRegisteredInputs } from "./utils/dataIntegrity";
+import { handleGlobalFormKeyDown } from "./utils/keyboardNavigation";
 
 import Navigation from "./components/Navigation";
 import ActivePageRenderer from "./components/ActivePageRenderer";
@@ -83,6 +84,11 @@ const App = () => {
     enabled: enableExitWarning,
     isSessionClosed,
   });
+
+  useEffect(() => {
+    window.addEventListener("keydown", handleGlobalFormKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalFormKeyDown);
+  }, []);
 
   const handleDirectExit = useCallback(async () => {
     flushRegisteredInputs();
