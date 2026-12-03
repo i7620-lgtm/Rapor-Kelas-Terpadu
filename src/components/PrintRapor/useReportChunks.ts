@@ -14,7 +14,8 @@ export function useReportChunks({
     grades,
     attendance,
     notes,
-    cocurricularData
+    cocurricularData,
+    hideGradesForFaseA
 }: any) {
     const [academicPageChunks, setAcademicPageChunks] = useState<any[] | null>(null);
     const [compactLevel, setCompactLevel] = useState(0);
@@ -35,7 +36,7 @@ export function useReportChunks({
     useEffect(() => {
         setCompactLevel(0);
         setAcademicPageChunks(null);
-    }, [reportSubjects, paperSize, selectedPagesAcademic, studentId, shouldDisplayRank, printOptions, grades, attendance, notes, studentExtracurriculars, cocurricularData]);
+    }, [reportSubjects, paperSize, selectedPagesAcademic, studentId, shouldDisplayRank, printOptions, grades, attendance, notes, studentExtracurriculars, cocurricularData, hideGradesForFaseA]);
 
     useEffect(() => {
         if (!selectedPagesAcademic) {
@@ -172,7 +173,7 @@ export function useReportChunks({
         const timer = setTimeout(calculateChunks, 100);
         return () => clearTimeout(timer);
 
-    }, [reportSubjects, paperSize, selectedPagesAcademic, studentId, cmToPx, shouldDisplayRank, printOptions, compactLevel, currentSemester, extracurriculars, studentExtracurriculars]);
+    }, [reportSubjects, paperSize, selectedPagesAcademic, studentId, cmToPx, shouldDisplayRank, printOptions, compactLevel, currentSemester, extracurriculars, studentExtracurriculars, hideGradesForFaseA]);
 
     useEffect(() => {
         if (cmRef.current) {
