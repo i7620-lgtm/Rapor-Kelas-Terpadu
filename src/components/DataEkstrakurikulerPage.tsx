@@ -207,6 +207,8 @@ const DataEkstrakurikulerPage = (props: any) => {
                               </select>
                             </td>
                             <td
+                              id={!currentAssignedId ? `cell-${index}-${colDescIdx}` : undefined}
+                              tabIndex={!currentAssignedId ? -1 : undefined}
                               className="px-2 sm:px-3 lg:px-4 py-1.5 lg:py-2 border-b border-slate-200 relative cursor-default select-none"
                               style={styleDesc}
                               onMouseDown={(e: any) => {
