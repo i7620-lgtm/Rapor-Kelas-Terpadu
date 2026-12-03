@@ -2,8 +2,15 @@ import React from 'react';
 import { NAV_ITEMS, DATA_ACTIONS } from '../constants';
 import { AppearanceControls } from './AppearanceControls';
 import { PWAInstallButton } from './PWAInstallButton';
+import { useDragScroll } from '../hooks/useDragScroll';
 
 const DesktopNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor, currentPageName, enableExitWarning, onRequestExit }: any) => {
+  const { ref: navRef, isDragging } = useDragScroll<HTMLElement>({
+    dragThreshold: 4,
+    enableInertia: true,
+    enableWheelScroll: true,
+  });
+
   const handleDataAction = (id: any) => {
       if (id === 'EKSPORT') onExport();
       else if (id === 'IMPORT') onImport();
@@ -56,11 +63,17 @@ const DesktopNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor
         </div>
       </div>
       <div className="border-t border-slate-100 dark:border-slate-800"></div>
-      <nav className="flex-1 px-4 py-1.5 overflow-x-auto whitespace-nowrap scrollbar-hide flex gap-1.5 items-center no-scrollbar">
+      <nav 
+        ref={navRef}
+        className={`flex-1 px-4 py-1.5 overflow-x-auto whitespace-nowrap scrollbar-hide flex gap-1.5 items-center no-scrollbar transition-colors ${
+          isDragging ? 'cursor-grabbing select-none' : 'cursor-grab'
+        }`}
+      >
         {allNavItems.map((item: any) => (
           <a
             key={item.id}
             href="#"
+            draggable={false}
             onClick={(e) => { 
                 e.preventDefault(); 
                 if (DATA_ACTIONS.some(da => da.id === item.id)) {
@@ -69,7 +82,9 @@ const DesktopNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor
                     handleNavClick(item.id);
                 }
             }}
-            className={`inline-flex items-center min-h-[30px] lg:min-h-0 px-2.5 py-1 text-xs font-medium rounded-full transition-all duration-200 border ${
+            className={`inline-flex items-center min-h-[30px] lg:min-h-0 px-2.5 py-1 text-xs font-medium rounded-full transition-all duration-200 border select-none ${
+              isDragging ? 'cursor-grabbing' : 'cursor-pointer'
+            } ${
               activePage === item.id 
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' 
                 : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white shadow-sm'
