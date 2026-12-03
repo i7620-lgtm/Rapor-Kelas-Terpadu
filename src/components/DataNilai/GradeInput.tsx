@@ -124,7 +124,7 @@ export const GradeInput = React.memo<GradeInputProps>(
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key === "Enter") {
-        e.currentTarget.blur();
+        commitIfDirty();
       }
     };
 
