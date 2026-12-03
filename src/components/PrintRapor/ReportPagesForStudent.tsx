@@ -95,6 +95,7 @@ export const ReportPagesForStudent: React.FC<ReportPagesForStudentProps> = ({
         attendance,
         notes: notesForMeasurement,
         cocurricularData,
+        hideGradesForFaseA,
     });
 
     const parsedKkm = parseInt(settings?.predikats?.c || '70', 10);

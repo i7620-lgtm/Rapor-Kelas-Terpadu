@@ -26,7 +26,8 @@ const PrintRaporPage: React.FC<PrintRaporPageProps> = ({ showToast, setActivePag
     selectedStudentId,
     rankingOption,
     selectedPages,
-    
+    hideGradesForFaseA,
+    printOptions,
     printAreaRef,
     exportProgress,
     isFaseA,
@@ -196,8 +197,8 @@ const PrintRaporPage: React.FC<PrintRaporPageProps> = ({ showToast, setActivePag
                 paperSize={paperSize}
                 rank={rank}
                 rankingOption={rankingOption}
-                hideGradesForFaseA={isFaseA && settings.hideGradesForFaseA}
-                printOptions={settings.printOptions}
+                hideGradesForFaseA={isFaseA && Boolean(hideGradesForFaseA)}
+                printOptions={printOptions}
               />
             </ErrorBoundary>
           );

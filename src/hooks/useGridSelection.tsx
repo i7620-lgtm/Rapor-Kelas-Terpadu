@@ -1,12 +1,18 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import {
+  isBlockedByTopmostOverlay,
+  isElementVisible,
+  isGridCellElement,
+  parseGridCellCoords,
+} from "../utils/keyboardNavigation";
 
-const scrollCellIntoView = (el, containerClass) => {
+const scrollCellIntoView = (el: HTMLElement | null, containerClass: string) => {
     if (!el) return;
     el.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
     
     // Adjust scroll due to sticky headers/columns
     setTimeout(() => {
-        const container = el.closest(`.${containerClass}`) || el.closest('.overflow-auto') || el.closest('.overflow-y-auto') || el.closest('div[style*="overflow"]');
+        const container = (el.closest(`.${containerClass}`) || el.closest('.overflow-auto') || el.closest('.overflow-y-auto') || el.closest('div[style*="overflow"]')) as HTMLElement | null;
         if (!container) return;
         
         const containerRect = container.getBoundingClientRect();
@@ -57,6 +63,37 @@ const scrollCellIntoView = (el, containerClass) => {
     }, 10);
 };
 
+const findFocusableTargetInCell = (cellEl: HTMLElement): HTMLElement => {
+  const tag = cellEl.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+    return cellEl;
+  }
+
+  const formControls = Array.from(
+    cellEl.querySelectorAll(
+      'input:not([type="hidden"]):not([type="file"]):not([disabled]), textarea:not([disabled]), select:not([disabled])',
+    ),
+  ) as HTMLElement[];
+
+  for (let i = 0; i < formControls.length; i++) {
+    if (isElementVisible(formControls[i])) {
+      return formControls[i];
+    }
+  }
+
+  const interactiveControls = Array.from(
+    cellEl.querySelectorAll('button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+  ) as HTMLElement[];
+
+  for (let i = 0; i < interactiveControls.length; i++) {
+    if (isElementVisible(interactiveControls[i])) {
+      return interactiveControls[i];
+    }
+  }
+
+  return cellEl;
+};
+
 export interface GridSelectionBounds {
   minR: number;
   maxR: number;
@@ -88,11 +125,20 @@ export function useGridSelection({
   const selectionStartRef = useRef<{ r: number; c: number } | null>(null);
   const selectionEndRef = useRef<{ r: number; c: number } | null>(null);
   const isProgrammaticFocus = useRef(false);
+  const programmaticFocusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onEnsureRowVisibleRef = useRef(onEnsureRowVisible);
+  const rowsCountRef = useRef(rowsCount);
+  const colsCountRef = useRef(colsCount);
+  const minColIndexRef = useRef(minColIndex);
+  const onDeleteSelectionRef = useRef(onDeleteSelection);
 
   selectionStartRef.current = selectionStart;
   selectionEndRef.current = selectionEnd;
   onEnsureRowVisibleRef.current = onEnsureRowVisible;
+  rowsCountRef.current = rowsCount;
+  colsCountRef.current = colsCount;
+  minColIndexRef.current = minColIndex;
+  onDeleteSelectionRef.current = onDeleteSelection;
 
   const setIsSelecting = useCallback((val: boolean) => {
     isSelectingRef.current = val;
@@ -111,34 +157,90 @@ export function useGridSelection({
     };
   }, [selectionStart, selectionEnd]);
 
+  const selectionBoundsRef = useRef<GridSelectionBounds | null>(selectionBounds);
+  selectionBoundsRef.current = selectionBounds;
+
   const getSelectionBounds = useCallback(() => selectionBounds, [selectionBounds]);
 
   useEffect(() => {
     let focusRafId: number | null = null;
 
-    const focusAndScrollTargetCell = (newR: number, newC: number, shouldFocusInput: boolean, attempt = 0) => {
-      const input =
-        document.getElementById(`cell-${newR}-${newC}`) ||
-        (document.querySelector(`.${containerClass} [id$="cell-${newR}-${newC}"]`) as HTMLElement | null);
+    const clearProgrammaticFocusTimer = () => {
+      if (programmaticFocusTimerRef.current !== null) {
+        clearTimeout(programmaticFocusTimerRef.current);
+        programmaticFocusTimerRef.current = null;
+      }
+    };
 
-      if (input) {
+    const getActiveContainer = (): HTMLElement | null => {
+      const containers = Array.from(document.querySelectorAll(`.${containerClass}`)) as HTMLElement[];
+      if (containers.length === 0) return null;
+      for (let i = containers.length - 1; i >= 0; i--) {
+        if (!isBlockedByTopmostOverlay(containers[i])) {
+          return containers[i];
+        }
+      }
+      return null;
+    };
+
+    const findTargetCellElement = (containerEl: HTMLElement | null, r: number, c: number): HTMLElement | null => {
+      if (containerEl) {
+        const match =
+          containerEl.querySelector(`[id="cell-${r}-${c}"]`) ||
+          containerEl.querySelector(`[id="nilai-cell-${r}-${c}"]`) ||
+          containerEl.querySelector(`[id="cocurricular-cell-${r}-${c}"]`);
+        if (match) return match as HTMLElement;
+      }
+      return (
+        document.getElementById(`cell-${r}-${c}`) ||
+        document.getElementById(`nilai-cell-${r}-${c}`) ||
+        document.getElementById(`cocurricular-cell-${r}-${c}`)
+      );
+    };
+
+    const focusAndScrollTargetCell = (newR: number, newC: number, shouldFocusInput: boolean, attempt = 0) => {
+      const containerEl = getActiveContainer();
+      const cellEl = findTargetCellElement(containerEl, newR, newC);
+
+      if (cellEl) {
+        const focusTarget = findFocusableTargetInCell(cellEl);
+
         if (shouldFocusInput) {
+          clearProgrammaticFocusTimer();
           isProgrammaticFocus.current = true;
-          input.focus();
-          if (typeof (input as HTMLInputElement).select === 'function') {
-            (input as HTMLInputElement).select();
+          const prevActive = document.activeElement as HTMLElement | null;
+          focusTarget.focus({ preventScroll: true });
+          if (
+            focusTarget === cellEl &&
+            prevActive &&
+            prevActive !== cellEl &&
+            document.activeElement === prevActive &&
+            typeof prevActive.blur === "function"
+          ) {
+            prevActive.blur();
           }
-          scrollCellIntoView(input, containerClass);
-          setTimeout(() => {
+          if (focusTarget instanceof HTMLInputElement || focusTarget instanceof HTMLTextAreaElement) {
+            const type = focusTarget instanceof HTMLInputElement ? (focusTarget.type || "text").toLowerCase() : "";
+            if (type !== "date" && type !== "time" && typeof focusTarget.select === "function") {
+              try {
+                focusTarget.select();
+              } catch {
+                // Ignore selection error on unsupported input types
+              }
+            }
+          }
+          scrollCellIntoView(focusTarget, containerClass);
+          programmaticFocusTimerRef.current = setTimeout(() => {
             isProgrammaticFocus.current = false;
-          }, 10);
+            programmaticFocusTimerRef.current = null;
+          }, 20);
         } else {
-          scrollCellIntoView(input, containerClass);
+          scrollCellIntoView(cellEl, containerClass);
         }
         return;
       }
 
-      if (attempt < 4) {
+      if (attempt < 10) {
         focusRafId = requestAnimationFrame(() => {
           focusAndScrollTargetCell(newR, newC, shouldFocusInput, attempt + 1);
         });
@@ -152,105 +254,141 @@ export function useGridSelection({
       }
     };
     const handleMouseDownGlobal = (e: MouseEvent) => {
-      const isGridActive = document.querySelector(`.${containerClass}`)?.contains(e.target as Node);
+      const containerEl = getActiveContainer();
+      const isGridActive = containerEl?.contains(e.target as Node);
       if (!isGridActive) {
+        selectionStartRef.current = null;
+        selectionEndRef.current = null;
         setSelectionStart(null);
         setSelectionEnd(null);
         setIsSelecting(false);
       }
     };
     const handleKeyDownGlobal = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+
+      const containerEl = getActiveContainer();
+      if (!containerEl) return;
+
+      const currentRowsCount = rowsCountRef.current;
+      const currentColsCount = colsCountRef.current;
+      const currentMinCol = minColIndexRef.current;
+      const activeEl = document.activeElement as HTMLElement | null;
+      const isFormControl = Boolean(
+        activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.tagName === "SELECT"),
+      );
+      const isGridActive =
+        activeEl?.tagName === "BODY" ||
+        activeEl === containerEl ||
+        Boolean(activeEl && containerEl.contains(activeEl) && (!isFormControl || isGridCellElement(activeEl)));
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
-        const isGridActive =
-          document.activeElement?.tagName === "BODY" ||
-          document.querySelector(`.${containerClass}`)?.contains(document.activeElement);
-        
-        if (isGridActive && rowsCount > 0) {
+        if (isGridActive && currentRowsCount > 0 && currentColsCount > currentMinCol) {
           e.preventDefault();
           const sel = window.getSelection();
           if (sel) sel.removeAllRanges();
-          setSelectionStart({ r: -1, c: minColIndex });
-          setSelectionEnd({
-            r: rowsCount - 1,
-            c: colsCount - 1,
-          });
+          const nextStart = { r: -1, c: currentMinCol };
+          const nextEnd = { r: currentRowsCount - 1, c: currentColsCount - 1 };
+          selectionStartRef.current = nextStart;
+          selectionEndRef.current = nextEnd;
+          setSelectionStart(nextStart);
+          setSelectionEnd(nextEnd);
         }
       } else if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Tab"].includes(e.key)) {
-        const isGridActive =
-          document.activeElement?.tagName === "BODY" ||
-          document.querySelector(`.${containerClass}`)?.contains(document.activeElement);
-          
-        if (isGridActive) {
-          const isInputActive = document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA";
-          
-          if (!e.shiftKey && isInputActive && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-              const input = document.activeElement as HTMLInputElement;
-              const isFullySelected = input.selectionStart === 0 && input.selectionEnd === input.value.length;
-              const isAtStart = input.selectionStart === 0 && input.selectionEnd === 0;
-              const isAtEnd = input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
-              
-              if (!isFullySelected) {
-                  if (e.key === "ArrowLeft" && !isAtStart) return;
-                  if (e.key === "ArrowRight" && !isAtEnd) return;
-              }
-          }
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (currentRowsCount <= 0 || currentColsCount <= currentMinCol) return;
+        if (!isGridActive) return;
 
-          if (e.key === "Enter" && isInputActive && document.activeElement?.tagName === "TEXTAREA" && !e.ctrlKey && !e.metaKey) {
-              if (e.altKey) {
-                 return;
-              }
-          }
+        const prevEnd =
+          selectionEndRef.current ??
+          (activeEl && containerEl.contains(activeEl) ? parseGridCellCoords(activeEl) : null);
+        if (!prevEnd) return;
 
-          e.preventDefault();
-          const prevEnd = selectionEndRef.current;
-          if (!prevEnd) return;
+        const isInputActive = activeEl?.tagName === "INPUT" || activeEl?.tagName === "TEXTAREA";
 
-          let newR = prevEnd.r;
-          let newC = prevEnd.c;
-
-          if (e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey)) {
-            newR = Math.max(0, newR - 1);
+        if (activeEl instanceof HTMLInputElement && e.key !== "Enter" && e.key !== "Tab") {
+          const inputType = (activeEl.type || "text").toLowerCase();
+          if (["date", "time", "datetime-local", "month", "week"].includes(inputType)) {
+            return;
           }
-          if (e.key === "ArrowDown" || (e.key === "Enter" && !e.shiftKey)) {
-            newR = Math.min(rowsCount - 1, newR + 1);
-          }
-          if (e.key === "ArrowLeft" || (e.key === "Tab" && e.shiftKey)) {
-            newC = Math.max(minColIndex, newC - 1);
-          }
-          if (e.key === "ArrowRight" || (e.key === "Tab" && !e.shiftKey)) {
-            newC = Math.min(colsCount - 1, newC + 1);
-          }
-
-          const shouldResetStart = !e.shiftKey || e.key === "Enter" || e.key === "Tab";
-          if (shouldResetStart) {
-            setSelectionStart({ r: newR, c: newC });
-          }
-          setSelectionEnd({ r: newR, c: newC });
-
-          if (onEnsureRowVisibleRef.current) {
-            onEnsureRowVisibleRef.current(newR);
-          }
-
-          if (focusRafId !== null) {
-            cancelAnimationFrame(focusRafId);
-          }
-          focusRafId = requestAnimationFrame(() => {
-            focusAndScrollTargetCell(newR, newC, shouldResetStart, 0);
-          });
         }
-      } else if (e.key === "Backspace" || e.key === "Delete") {
-        if (!onDeleteSelection) return;
-        
-        const isGridActive =
-          document.activeElement?.tagName === "BODY" ||
-          document.querySelector(`.${containerClass}`)?.contains(document.activeElement);
-          
-        if (isGridActive && selectionBounds) {
-            const isMultiSelect = selectionBounds.maxR > selectionBounds.minR || selectionBounds.maxC > selectionBounds.minC;
-            if (isMultiSelect) {
-                e.preventDefault();
-                onDeleteSelection(selectionBounds);
+
+        if (!e.shiftKey && isInputActive && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+          const input = activeEl as HTMLInputElement | HTMLTextAreaElement;
+          if (input.selectionStart !== null && input.selectionEnd !== null) {
+            const isFullySelected = input.selectionStart === 0 && input.selectionEnd === input.value.length;
+            const isAtStart = input.selectionStart === 0 && input.selectionEnd === 0;
+            const isAtEnd = input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+
+            if (!isFullySelected) {
+              if (e.key === "ArrowLeft" && !isAtStart) return;
+              if (e.key === "ArrowRight" && !isAtEnd) return;
             }
+          }
+        }
+
+        if (!e.shiftKey && activeEl?.tagName === "TEXTAREA" && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+          const textarea = activeEl as HTMLTextAreaElement;
+          if (textarea.selectionStart !== null && textarea.selectionEnd !== null) {
+            const isFullySelected = textarea.selectionStart === 0 && textarea.selectionEnd === textarea.value.length;
+            if (!isFullySelected) {
+              if (e.key === "ArrowUp" && textarea.value.slice(0, textarea.selectionStart).includes("\n")) {
+                return;
+              }
+              if (e.key === "ArrowDown" && textarea.value.slice(textarea.selectionEnd).includes("\n")) {
+                return;
+              }
+            }
+          }
+        }
+
+        e.preventDefault();
+
+        let newR = prevEnd.r;
+        let newC = prevEnd.c;
+
+        if (e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey)) {
+          newR = Math.max(0, newR - 1);
+        }
+        if (e.key === "ArrowDown" || (e.key === "Enter" && !e.shiftKey)) {
+          newR = Math.min(currentRowsCount - 1, newR + 1);
+        }
+        if (e.key === "ArrowLeft" || (e.key === "Tab" && e.shiftKey)) {
+          newC = Math.max(currentMinCol, newC - 1);
+        }
+        if (e.key === "ArrowRight" || (e.key === "Tab" && !e.shiftKey)) {
+          newC = Math.min(currentColsCount - 1, newC + 1);
+        }
+
+        const shouldResetStart = !e.shiftKey || e.key === "Enter" || e.key === "Tab";
+        const nextCell = { r: newR, c: newC };
+        if (shouldResetStart) {
+          selectionStartRef.current = nextCell;
+          setSelectionStart(nextCell);
+        }
+        selectionEndRef.current = nextCell;
+        setSelectionEnd(nextCell);
+
+        if (onEnsureRowVisibleRef.current) {
+          onEnsureRowVisibleRef.current(newR);
+        }
+
+        if (focusRafId !== null) {
+          cancelAnimationFrame(focusRafId);
+          focusRafId = null;
+        }
+        focusAndScrollTargetCell(newR, newC, shouldResetStart, 0);
+      } else if (e.key === "Backspace" || e.key === "Delete") {
+        const currentDeleteHandler = onDeleteSelectionRef.current;
+        const currentBounds = selectionBoundsRef.current;
+        if (!currentDeleteHandler || !currentBounds) return;
+
+        if (isGridActive) {
+          const isMultiSelect = currentBounds.maxR > currentBounds.minR || currentBounds.maxC > currentBounds.minC;
+          if (isMultiSelect) {
+            e.preventDefault();
+            currentDeleteHandler(currentBounds);
+          }
         }
       }
     };
@@ -260,12 +398,13 @@ export function useGridSelection({
     window.addEventListener("keydown", handleKeyDownGlobal);
     return () => {
       if (focusRafId !== null) cancelAnimationFrame(focusRafId);
+      clearProgrammaticFocusTimer();
       window.removeEventListener("mousedown", handleMouseDownGlobal);
       window.removeEventListener("mouseup", handleMouseUpGlobal);
       window.removeEventListener("mousemove", handleMouseMoveGlobal);
       window.removeEventListener("keydown", handleKeyDownGlobal);
     };
-  }, [rowsCount, colsCount, minColIndex, containerClass, selectionBounds, onDeleteSelection, setIsSelecting]);
+  }, [containerClass, setIsSelecting]);
 
   const getSelectionStyle = useCallback(
     (r: number, c: number) => {
@@ -335,24 +474,48 @@ export function useGridSelection({
       e.preventDefault();
     }
     
+    const nextCoord = { r: rowIndex, c: colIndex };
     if (e.shiftKey && selectionStartRef.current) {
-      setSelectionEnd({ r: rowIndex, c: colIndex });
+      selectionEndRef.current = nextCoord;
+      setSelectionEnd(nextCoord);
     } else {
       setIsSelecting(true);
-      setSelectionStart({ r: rowIndex, c: colIndex });
-      setSelectionEnd({ r: rowIndex, c: colIndex });
+      selectionStartRef.current = nextCoord;
+      selectionEndRef.current = nextCoord;
+      setSelectionStart(nextCoord);
+      setSelectionEnd(nextCoord);
     }
 
     if (!isAlreadyActive) {
       setTimeout(() => {
-        const input = document.getElementById(`${inputIdPrefix}-${rowIndex}-${colIndex}`) as HTMLInputElement | null;
-        if (input) {
-          isProgrammaticFocus.current = true;
-          input.focus();
-          if (typeof input.select === 'function') {
-            input.select();
+        const cellEl =
+          document.getElementById(`${inputIdPrefix}-${rowIndex}-${colIndex}`) ||
+          document.getElementById(`nilai-cell-${rowIndex}-${colIndex}`) ||
+          document.getElementById(`cocurricular-cell-${rowIndex}-${colIndex}`);
+        if (cellEl) {
+          const input = findFocusableTargetInCell(cellEl);
+          if (programmaticFocusTimerRef.current !== null) {
+            clearTimeout(programmaticFocusTimerRef.current);
           }
-          setTimeout(() => (isProgrammaticFocus.current = false), 10);
+          isProgrammaticFocus.current = true;
+          input.focus({ preventScroll: true });
+          if (
+            (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) &&
+            typeof input.select === 'function'
+          ) {
+            const type = input instanceof HTMLInputElement ? (input.type || "text").toLowerCase() : "";
+            if (type !== "date" && type !== "time") {
+              try {
+                input.select();
+              } catch {
+                // Ignore selection errors
+              }
+            }
+          }
+          programmaticFocusTimerRef.current = setTimeout(() => {
+            isProgrammaticFocus.current = false;
+            programmaticFocusTimerRef.current = null;
+          }, 20);
         }
       }, 0);
     }
@@ -364,20 +527,25 @@ export function useGridSelection({
         setIsSelecting(false);
         return;
       }
-      setSelectionEnd({ r: rowIndex, c: colIndex });
+      const nextCoord = { r: rowIndex, c: colIndex };
+      selectionEndRef.current = nextCoord;
+      setSelectionEnd(nextCoord);
     }
   }, [setIsSelecting]);
 
   const handleFocusCell = useCallback((rowIndex: number, colIndex: number) => {
     if (isProgrammaticFocus.current) return;
     if (isSelectingRef.current) return;
+    const nextCoord = { r: rowIndex, c: colIndex };
+    selectionStartRef.current = nextCoord;
+    selectionEndRef.current = nextCoord;
     setSelectionStart((prevStart) => {
       if (prevStart?.r === rowIndex && prevStart?.c === colIndex) return prevStart;
-      return { r: rowIndex, c: colIndex };
+      return nextCoord;
     });
     setSelectionEnd((prevEnd) => {
       if (prevEnd?.r === rowIndex && prevEnd?.c === colIndex) return prevEnd;
-      return { r: rowIndex, c: colIndex };
+      return nextCoord;
     });
   }, []);
 
@@ -397,3 +565,4 @@ export function useGridSelection({
     handleFocusCell
   };
 }
+ 

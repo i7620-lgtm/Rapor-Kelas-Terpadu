@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { removeImageBackground } from '../../utils/TransliterationUtil';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useClassChangeCascade } from '../../hooks/useClassChangeCascade';
+import { moveFocusByFormNavigation } from '../../utils/keyboardNavigation';
 import {
     IMAGE_KEYS,
     dataURLToBlob,
@@ -189,14 +190,20 @@ export const useSettingsPageLogic = ({
     const handleClassNameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') {
             e.preventDefault();
-            (e.target as HTMLInputElement).blur();
+            const moved = moveFocusByFormNavigation(e.currentTarget, e.shiftKey ? 'prev' : 'next');
+            if (!moved) {
+                e.currentTarget.blur();
+            }
         }
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') {
             e.preventDefault();
-            (e.target as HTMLInputElement).blur();
+            const moved = moveFocusByFormNavigation(e.currentTarget, e.shiftKey ? 'prev' : 'next');
+            if (!moved) {
+                e.currentTarget.blur();
+            }
             showToast('Perubahan disimpan.', 'success');
         }
     };

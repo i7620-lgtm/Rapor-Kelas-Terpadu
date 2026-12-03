@@ -44,7 +44,6 @@ export const PengaturanEkstra = React.memo<PengaturanEkstraProps>(({
         if (e.key === 'Enter') {
             e.preventDefault();
             handleAdd();
-            (e.target as HTMLInputElement).blur();
         }
     };
 
