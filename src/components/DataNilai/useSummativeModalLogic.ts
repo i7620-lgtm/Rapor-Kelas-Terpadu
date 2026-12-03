@@ -123,7 +123,7 @@ export const useSummativeModalLogic = (props: any) => {
     handleFocusCell
   } = useGridSelection({
     rowsCount: relevantStudents.length,
-    colsCount: isSLM ? localObjectives.length * 2 : 1,
+    colsCount: isSLM ? localObjectives.length * 2 : 2,
     minColIndex: -2,
     containerClass: "nilai-table-container",
     onDeleteSelection: (bounds) => {
