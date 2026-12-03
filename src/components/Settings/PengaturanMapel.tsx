@@ -25,15 +25,15 @@ export const PengaturanMapel = React.memo<PengaturanMapelProps>(({
         onUpdateSubjects(subjects.map(s => s.id === subjectId ? { ...s, active: !s.active } : s));
     };
 
-    const handleAddSubject = () => {
+    const handleAddSubject = (): boolean => {
         if (!newSubjectName.trim() || !newSubjectLabel.trim()) {
             showToast("Nama mata pelajaran dan singkatan tidak boleh kosong.", 'error');
-            return;
+            return false;
         }
         const newId = newSubjectLabel.trim().toUpperCase().replace(/\s+/g, '');
         if (subjects.some(s => s.id === newId)) {
             showToast("Singkatan mata pelajaran sudah ada. Harap gunakan singkatan yang unik.", 'error');
-            return;
+            return false;
         }
 
         const newSubject = {
@@ -47,13 +47,27 @@ export const PengaturanMapel = React.memo<PengaturanMapelProps>(({
         setNewSubjectName('');
         setNewSubjectLabel('');
         showToast('Mata pelajaran baru berhasil ditambahkan.', 'success');
+        return true;
     };
 
     const handleKeyDownForAdd = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') {
             e.preventDefault();
-            handleAddSubject();
-            (e.target as HTMLInputElement).blur();
+            if (e.currentTarget.id === 'new-subject-name' && !newSubjectLabel.trim()) {
+                const labelInput = document.getElementById('new-subject-label') as HTMLInputElement | null;
+                if (labelInput) {
+                    labelInput.focus();
+                    labelInput.select();
+                }
+                return;
+            }
+            const added = handleAddSubject();
+            if (added) {
+                requestAnimationFrame(() => {
+                    const nameInput = document.getElementById('new-subject-name') as HTMLInputElement | null;
+                    nameInput?.focus();
+                });
+            }
         }
     };
     
