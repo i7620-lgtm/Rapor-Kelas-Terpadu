@@ -153,6 +153,8 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
 
       return (
         <td
+          id={`cell-${rowIndex}-${colIndex}`}
+          tabIndex={-1}
           className={wrapperClassName}
           style={{ ...selectionStyle }}
           onMouseDown={handleWrapperMouseDown}
