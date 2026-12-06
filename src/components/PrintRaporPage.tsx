@@ -36,7 +36,9 @@ const PrintRaporPage: React.FC<PrintRaporPageProps> = ({ showToast, setActivePag
     handleDownloadPDF,
     handlePrint,
     studentsToRender,
+    frameStyle,
     pageStyle,
+    unscaledPageStyle,
   } = usePrintRaporPageLogic({ showToast });
 
   const isAllStudents = selectedStudentId === 'all';
@@ -169,7 +171,7 @@ const PrintRaporPage: React.FC<PrintRaporPageProps> = ({ showToast, setActivePag
         incompleteChecks={combinedIncompleteItems}
       />
 
-      <div id="print-area" ref={printAreaRef} className="w-full overflow-x-auto pb-4 flex flex-col items-start md:items-center space-y-8 animate-fade-in">
+      <div id="print-area" ref={printAreaRef} className="w-full overflow-x-hidden pb-4 flex flex-col items-center space-y-4 sm:space-y-6 md:space-y-8 animate-fade-in">
         {!isBatchComplete && isAllStudents && (
           <div className="w-full max-w-xl mx-auto py-2.5 px-4 bg-indigo-50/90 dark:bg-slate-900/90 border border-indigo-200 dark:border-indigo-800 rounded-xl text-indigo-700 dark:text-indigo-300 text-xs sm:text-sm font-medium shadow-sm flex items-center justify-center gap-2.5 print-hidden">
             <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-ping shrink-0" />
@@ -192,7 +194,9 @@ const PrintRaporPage: React.FC<PrintRaporPageProps> = ({ showToast, setActivePag
               <ReportPagesForStudent
                 student={student}
                 settings={settings}
+                frameStyle={frameStyle}
                 pageStyle={pageStyle}
+                unscaledPageStyle={unscaledPageStyle}
                 selectedPages={selectedPages}
                 paperSize={paperSize}
                 rank={rank}
