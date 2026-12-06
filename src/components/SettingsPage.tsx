@@ -21,13 +21,15 @@ interface SettingsPageProps {
     onUpdateSubjects?: (subjects: any[]) => void;
     extracurriculars?: any[];
     onUpdateExtracurriculars?: (extracurriculars: any[]) => void;
-    showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
+    onExportAll?: () => Promise<boolean>;
+    showToast: (msg: string, type: 'success' | 'error' | 'info' | 'warning') => void;
 }
 
 const SettingsPage: React.FC<SettingsPageProps> = ({ 
     onSettingsChange: propOnSettingsChange, 
     onSave, 
     onUpdateKopLayout: propOnUpdateKopLayout,
+    onExportAll,
     showToast 
 }) => {
     const {
@@ -155,6 +157,8 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                                 resolvedOnSave={resolvedOnSave}
                                 handleKeyDown={handleKeyDown}
                                 subjects={subjects}
+                                onExportAll={onExportAll}
+                                showToast={showToast}
                             />
                         )}
                     </div>
