@@ -56,6 +56,7 @@ const PrintLegerPage: React.FC<PrintLegerPageProps> = (props) => {
     isMobileDevice,
     handleDownloadPDF,
     handlePrint,
+    frameStyle,
     pageStyle,
   } = usePrintLegerPageLogic(props);
 
@@ -230,39 +231,41 @@ const PrintLegerPage: React.FC<PrintLegerPageProps> = (props) => {
           incompleteChecks={combinedIncompleteItems}
         />
 
-        <div id="print-area" ref={printAreaRef} className="w-full overflow-x-auto pb-4 flex flex-col items-start md:items-center space-y-8">
+        <div id="print-area" ref={printAreaRef} className="w-full overflow-x-hidden pb-4 flex flex-col items-center space-y-4 sm:space-y-6 md:space-y-8">
           {students.length > 0 && (
-            <div 
-              ref={pageRef}
-              className="leger-page bg-white shadow-lg border relative"
-              style={{ ...pageStyle, visibility: isMeasuring ? 'hidden' : 'visible' }}
-            >
-              <LegerReportHeader settings={settings} />
-              
+            <div className="print-page-frame" style={frameStyle}>
               <div 
-                ref={contentRef}
-                className="absolute flex flex-col"
-                style={{
-                  top: `${HEADER_HEIGHT_CM}cm`,
-                  left: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
-                  right: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
-                }}
+                ref={pageRef}
+                className="leger-page bg-white shadow-lg border relative"
+                style={{ ...pageStyle, visibility: isMeasuring ? 'hidden' : 'visible' }}
               >
-                <LegerHeader settings={settings} isCompact={isCompact} />
+                <LegerReportHeader settings={settings} />
                 
-                <div> 
-                  <LegerTable 
-                    students={processedData} 
-                    displaySubjects={displaySubjects} 
-                    statistics={statistics} 
-                    isCompact={isCompact} 
-                    nameFontSize={nameFontSize != null ? String(nameFontSize) : undefined} 
-                    nameCellRefs={nameCellRefs}
-                    kkm={parseInt(settings?.predikats?.c || '70', 10)}
-                  />
+                <div 
+                  ref={contentRef}
+                  className="absolute flex flex-col"
+                  style={{
+                    top: `${HEADER_HEIGHT_CM}cm`,
+                    left: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
+                    right: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
+                  }}
+                >
+                  <LegerHeader settings={settings} isCompact={isCompact} />
+                  
+                  <div> 
+                    <LegerTable 
+                      students={processedData} 
+                      displaySubjects={displaySubjects} 
+                      statistics={statistics} 
+                      isCompact={isCompact} 
+                      nameFontSize={nameFontSize != null ? String(nameFontSize) : undefined} 
+                      nameCellRefs={nameCellRefs}
+                      kkm={parseInt(settings?.predikats?.c || '70', 10)}
+                    />
+                  </div>
+                  
+                  <LegerFooter settings={settings} isCompact={isCompact} printOptions={printOptions} />
                 </div>
-                
-                <LegerFooter settings={settings} isCompact={isCompact} printOptions={printOptions} />
               </div>
             </div>
           )}
