@@ -202,6 +202,10 @@ export async function runHybridPdfExportWithFallback(
   const totalPages = pages.length;
   const sessionId = `pdf_sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
+  if (typeof document !== 'undefined') {
+    document.documentElement.setAttribute('data-desktop-print-export', 'true');
+  }
+
   try {
     onProgress({
       current: 0,
@@ -248,32 +252,55 @@ export async function runHybridPdfExportWithFallback(
       const node = pages[i];
       const originalStyle = {
         transform: node.style.transform,
+        transformOrigin: node.style.transformOrigin,
         width: node.style.width,
         height: node.style.height,
+        maxWidth: node.style.maxWidth,
+        maxHeight: node.style.maxHeight,
+        margin: node.style.margin,
+        boxShadow: node.style.boxShadow,
+        border: node.style.border,
         position: node.style.position,
         left: node.style.left,
         top: node.style.top,
         zIndex: node.style.zIndex,
+        visibility: node.style.visibility,
       };
+
+      const targetWidthPx = Math.round(widthPx);
+      const targetHeightPx = Math.round(heightPx);
 
       let imageBuffer: ArrayBuffer;
       try {
         node.style.transform = 'none';
-        node.style.width = `${widthPx}px`;
-        node.style.height = `${heightPx}px`;
-        node.style.position = 'absolute';
+        node.style.transformOrigin = 'top left';
+        node.style.width = `${targetWidthPx}px`;
+        node.style.height = `${targetHeightPx}px`;
+        node.style.maxWidth = 'none';
+        node.style.maxHeight = 'none';
+        node.style.margin = '0px';
+        node.style.boxShadow = 'none';
+        node.style.border = 'none';
+        node.style.position = 'fixed';
         node.style.left = '0px';
         node.style.top = '0px';
         node.style.zIndex = '-9999';
+        node.style.visibility = 'visible';
 
         await waitTwoAnimationFrames();
 
         const canvas = await htmlToImage.toCanvas(node, {
           backgroundColor: '#ffffff',
           pixelRatio: 2,
+          width: targetWidthPx,
+          height: targetHeightPx,
           fontEmbedCSS: fontEmbedCSSStr,
           style: {
             margin: '0',
+            transform: 'none',
+            transformOrigin: 'top left',
+            width: `${targetWidthPx}px`,
+            height: `${targetHeightPx}px`,
           },
         });
 
@@ -285,12 +312,19 @@ export async function runHybridPdfExportWithFallback(
         }
       } finally {
         node.style.transform = originalStyle.transform;
+        node.style.transformOrigin = originalStyle.transformOrigin;
         node.style.width = originalStyle.width;
         node.style.height = originalStyle.height;
+        node.style.maxWidth = originalStyle.maxWidth;
+        node.style.maxHeight = originalStyle.maxHeight;
+        node.style.margin = originalStyle.margin;
+        node.style.boxShadow = originalStyle.boxShadow;
+        node.style.border = originalStyle.border;
         node.style.position = originalStyle.position;
         node.style.left = originalStyle.left;
         node.style.top = originalStyle.top;
         node.style.zIndex = originalStyle.zIndex;
+        node.style.visibility = originalStyle.visibility;
       }
 
       if (!checkMounted()) {
@@ -375,5 +409,9 @@ export async function runHybridPdfExportWithFallback(
 
     downloadBlobFile(vectorBlob, fileName);
     return { aborted: false, usedVectorFallback: true };
+  } finally {
+    if (typeof document !== 'undefined') {
+      document.documentElement.removeAttribute('data-desktop-print-export');
+    }
   }
 }
