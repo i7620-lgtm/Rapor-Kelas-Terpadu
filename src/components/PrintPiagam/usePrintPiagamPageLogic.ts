@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { getFontEmbedCSS, waitForDocumentFontsReady } from '../../utils/pdfFonts';
+import { usePrintPreviewScale } from '../../hooks/usePrintPreviewScale';
 import { generateInitialPiagamLayout, PAPER_SIZES } from './utils';
 import { useDashboardLogic } from '../Dashboard/useDashboardLogic';
 import { resolveImageForVectorPdf, runHybridPdfExportWithFallback } from '../../utils/pdfExportCoordinator';
@@ -62,13 +63,18 @@ export const usePrintPiagamPageLogic = ({
     useEffect(() => {
         isMountedRef.current = true;
         const beforePrint = () => setIsPrintingState(true);
-        const afterPrint = () => setIsPrintingState(false);
+        const afterPrint = () => {
+            setIsPrintingState(false);
+            setIsPrinting(false);
+            document.getElementById('print-piagam-style')?.remove();
+        };
         window.addEventListener('beforeprint', beforePrint);
         window.addEventListener('afterprint', afterPrint);
         return () => {
             isMountedRef.current = false;
             window.removeEventListener('beforeprint', beforePrint);
             window.removeEventListener('afterprint', afterPrint);
+            document.getElementById('print-piagam-style')?.remove();
         };
     }, []);
     
@@ -78,31 +84,14 @@ export const usePrintPiagamPageLogic = ({
         showTeacherSignature: true
     });
 
-    const [scale, setScale] = useState(1);
     const printAreaRef = useRef<HTMLDivElement | null>(null);
 
-    useEffect(() => {
-        const updateScale = () => {
-            if (printAreaRef.current && !isPrinting && !isPrintingState) {
-                const containerWidth = printAreaRef.current.clientWidth;
-                const paperWidthCm = parseFloat(PAPER_SIZES[paperSize].width);
-                const paperWidthPx = paperWidthCm * 37.7952755906;
-                const margin = 32; // 2rem margin
-                const availableWidth = containerWidth - margin;
-                if (availableWidth < paperWidthPx) {
-                    setScale(availableWidth / paperWidthPx);
-                } else {
-                    setScale(1);
-                }
-            } else {
-                setScale(1);
-            }
-        };
-
-        updateScale();
-        window.addEventListener('resize', updateScale);
-        return () => window.removeEventListener('resize', updateScale);
-    }, [paperSize, isPrinting, isPrintingState]);
+    const { scale, frameStyle, pageStyle } = usePrintPreviewScale({
+        containerRef: printAreaRef,
+        paper: PAPER_SIZES[paperSize],
+        isPrintingNative: isPrintingState,
+        reobserveKey: `${students.length}-${grades.length}-${paperSize}`,
+    });
 
     const studentRankings = useMemo(() => {
         const allActiveSubjects = subjects.filter(s => s.active);
@@ -310,6 +299,7 @@ export const usePrintPiagamPageLogic = ({
 
     const handlePrint = () => {
         setIsPrinting(true);
+        setIsPrintingState(true);
         showToast('Mempersiapkan pratinjau cetak...', 'success');
         
         const styleId = 'print-piagam-style';
@@ -343,18 +333,11 @@ export const usePrintPiagamPageLogic = ({
         waitForDocumentFontsReady().finally(() => {
             setTimeout(() => {
                 window.print();
+                setIsPrintingState(false);
                 setIsPrinting(false);
                 setTimeout(() => document.getElementById(styleId)?.remove(), 1000);
             }, 300);
         });
-    };
-
-    const pageStyle = {
-        width: PAPER_SIZES[paperSize].width,
-        height: PAPER_SIZES[paperSize].height,
-        transform: `scale(${scale})`,
-        transformOrigin: 'top center',
-        marginBottom: `calc(${PAPER_SIZES[paperSize].height} * ${scale - 1})`,
     };
 
     return {
@@ -378,6 +361,7 @@ export const usePrintPiagamPageLogic = ({
         handleDownloadPDF,
         handlePrint,
         studentsToRender,
+        frameStyle,
         pageStyle,
         studentRankings,
         exportProgress,
