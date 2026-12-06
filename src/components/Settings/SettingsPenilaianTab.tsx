@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { QualitativeGradingTable } from './QualitativeGradingTable';
 import { FormField } from './FormField';
+import { ClearDataModal } from './ClearDataModal';
 
 interface SettingsPenilaianTabProps {
     settings: any;
@@ -14,6 +15,8 @@ interface SettingsPenilaianTabProps {
     resolvedOnSave: () => void;
     handleKeyDown: (e: any) => void;
     subjects: any[];
+    onExportAll?: () => Promise<boolean>;
+    showToast: (msg: string, type: 'success' | 'error' | 'info' | 'warning') => void;
 }
 
 export const SettingsPenilaianTab: React.FC<SettingsPenilaianTabProps> = ({
@@ -27,8 +30,12 @@ export const SettingsPenilaianTab: React.FC<SettingsPenilaianTabProps> = ({
     handleClassNameKeyDown: _handleClassNameKeyDown,
     resolvedOnSave,
     handleKeyDown,
-    subjects
+    subjects,
+    onExportAll,
+    showToast
 }) => {
+    const [isClearDataModalOpen, setIsClearDataModalOpen] = useState(false);
+
     return (
         <section className="animate-fade-in space-y-8" id="section-penilaian">
                                 <div>
@@ -166,7 +173,7 @@ export const SettingsPenilaianTab: React.FC<SettingsPenilaianTabProps> = ({
                                                 <div className="w-11 h-6 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:relative after:inline-block after:mt-0.5 after:ml-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600" />
                                             </label>
                                         </div>
-                                        <div className="flex items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+                                        <div className="flex items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl mb-4">
                                             <div>
                                                 <h4 className="text-sm font-medium text-slate-900 dark:text-slate-100">Pengingat Keluar Aplikasi</h4>
                                                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md">
@@ -183,8 +190,32 @@ export const SettingsPenilaianTab: React.FC<SettingsPenilaianTabProps> = ({
                                                 <div className="w-11 h-6 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:relative after:inline-block after:mt-0.5 after:ml-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600" />
                                             </label>
                                         </div>
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl">
+                                            <div>
+                                                <h4 className="text-sm font-medium text-slate-900 dark:text-slate-100">Kosongkan Data Aplikasi</h4>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md">
+                                                    Hapus seluruh data atau pilih bagian tertentu saja yang ingin dikosongkan. Anda wajib mengunduh cadangan Excel terlebih dahulu sebelum data dihapus.
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsClearDataModalOpen(true)}
+                                                className="min-h-[40px] px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                            >
+                                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                </svg>
+                                                <span>Pilih &amp; Kosongkan Data</span>
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
+                                <ClearDataModal
+                                    isOpen={isClearDataModalOpen}
+                                    onClose={() => setIsClearDataModalOpen(false)}
+                                    onExportAll={onExportAll}
+                                    showToast={showToast}
+                                />
                             </section>
     );
 };
