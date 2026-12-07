@@ -162,6 +162,7 @@ const App = () => {
               activeNilaiTab={activeNilaiTab}
               setActiveNilaiTab={setActiveNilaiTab}
               showToast={showToast}
+              onExportAll={handleExportAll}
               isUpdateAvailable={isUpdateAvailable}
               isUpdating={isUpdating}
               onUpdateApp={updateAssets}

@@ -3,7 +3,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useStudentsStore } from '../../stores/useStudentsStore';
 import { useNilaiStore } from '../../stores/useNilaiStore';
-import { getFontEmbedCSS } from '../../utils/pdfFonts';
+import { getFontEmbedCSS, waitForDocumentFontsReady } from '../../utils/pdfFonts';
+import { usePrintPreviewScale } from '../../hooks/usePrintPreviewScale';
 import { resolveKopLayout } from '../../utils/TransliterationUtil';
 import { resolveImageForVectorPdf, runHybridPdfExportWithFallback } from '../../utils/pdfExportCoordinator';
 import type { VectorLegerPayload } from '../../types/pdfExport';
@@ -46,7 +47,6 @@ export const usePrintLegerPageLogic = (props: any) => {
     showTeacherSignature: true
   });
   const [cmToPx, setCmToPx] = useState(0);
-  const [scale, setScale] = useState(1);
 
   const nameCellRefs = useRef<any[]>([]);
   const pageRef = useRef<HTMLDivElement | null>(null);
@@ -58,13 +58,18 @@ export const usePrintLegerPageLogic = (props: any) => {
   useEffect(() => {
     isMountedRef.current = true;
     const beforePrint = () => setIsPrintingState(true);
-    const afterPrint = () => setIsPrintingState(false);
+    const afterPrint = () => {
+      setIsPrintingState(false);
+      setIsPrinting(false);
+      document.getElementById('print-leger-style')?.remove();
+    };
     window.addEventListener('beforeprint', beforePrint);
     window.addEventListener('afterprint', afterPrint);
     return () => {
       isMountedRef.current = false;
       window.removeEventListener('beforeprint', beforePrint);
       window.removeEventListener('afterprint', afterPrint);
+      document.getElementById('print-leger-style')?.remove();
     };
   }, []);
 
@@ -74,28 +79,12 @@ export const usePrintLegerPageLogic = (props: any) => {
     }
   }, []);
 
-  useEffect(() => {
-    const updateScale = () => {
-      if (printAreaRef.current && !isPrinting && !isPrintingState) {
-        const containerWidth = printAreaRef.current.clientWidth;
-        const paperWidthCm = parseFloat(PAPER_SIZES[paperSize].width);
-        const paperWidthPx = paperWidthCm * 37.7952755906;
-        const margin = 32; // 2rem margin
-        const availableWidth = containerWidth - margin;
-        if (availableWidth < paperWidthPx) {
-          setScale(availableWidth / paperWidthPx);
-        } else {
-          setScale(1);
-        }
-      } else {
-        setScale(1);
-      }
-    };
-
-    updateScale();
-    window.addEventListener('resize', updateScale);
-    return () => window.removeEventListener('resize', updateScale);
-  }, [paperSize, isPrinting, isPrintingState]);
+  const { scale, frameStyle, pageStyle } = usePrintPreviewScale({
+    containerRef: printAreaRef,
+    paper: PAPER_SIZES[paperSize],
+    isPrintingNative: isPrintingState,
+    reobserveKey: `${students.length}-${grades.length}-${paperSize}`,
+  });
 
   const activeSubjects = useMemo(() => (subjects || []).filter((s: any) => s.active), [subjects]);
 
@@ -422,7 +411,10 @@ export const usePrintLegerPageLogic = (props: any) => {
 
   const handlePrint = () => {
     setIsPrinting(true);
+    setIsPrintingState(true);
     showToast('Mempersiapkan pratinjau cetak...', 'success');
+
+    document.getElementById('print-leger-style')?.remove();
 
     const paperSizeCss = {
       A4: 'size: A4 portrait;',
@@ -441,19 +433,14 @@ export const usePrintLegerPageLogic = (props: any) => {
     `;
     document.head.appendChild(style);
 
-    setTimeout(() => {
-      window.print();
-      document.getElementById('print-leger-style')?.remove();
-      setIsPrinting(false);
-    }, 500);
-  };
-
-  const pageStyle = {
-    width: PAPER_SIZES[paperSize].width,
-    height: PAPER_SIZES[paperSize].height,
-    transform: `scale(${scale})`,
-    transformOrigin: 'top center',
-    marginBottom: `calc(${PAPER_SIZES[paperSize].height} * ${scale - 1})`,
+    waitForDocumentFontsReady().finally(() => {
+      setTimeout(() => {
+        window.print();
+        setIsPrintingState(false);
+        setIsPrinting(false);
+        setTimeout(() => document.getElementById('print-leger-style')?.remove(), 1000);
+      }, 300);
+    });
   };
 
   return {
@@ -484,6 +471,7 @@ export const usePrintLegerPageLogic = (props: any) => {
     isMobileDevice,
     handleDownloadPDF,
     handlePrint,
+    frameStyle,
     pageStyle,
   };
 };

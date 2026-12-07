@@ -33,6 +33,21 @@ body {
   textarea {
     font-size: 16px !important;
   }
+
+  #print-area input,
+  #print-area select,
+  #print-area textarea,
+  .report-page input,
+  .report-page select,
+  .report-page textarea,
+  .leger-page input,
+  .leger-page select,
+  .leger-page textarea,
+  .piagam-page input,
+  .piagam-page select,
+  .piagam-page textarea {
+    font-size: inherit !important;
+  }
 }
 
 /* Smooth Touch Momentum Scrolling and Containment for High-Density Data Tables */
@@ -349,7 +364,17 @@ html.dark textarea::placeholder {
   background-color: #ffffff !important;
 }
 
+html[data-desktop-print-export="true"] .print-page-frame {
+  overflow: visible !important;
+}
+
 @media print {
+  html, body, #root, main {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
   html, body {
     font-size: 16px !important;
     background-color: #fff !important;
@@ -391,6 +416,15 @@ html.dark textarea::placeholder {
   #print-area > * + * {
       margin-top: 0 !important;
   }
+
+  .print-page-frame {
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    overflow: visible !important;
+  }
   
   .report-page, .leger-page, .piagam-page {
     box-shadow: none !important;
@@ -402,6 +436,7 @@ html.dark textarea::placeholder {
     position: relative !important;
     box-sizing: border-box;
     transform: none !important;
+    transform-origin: top left !important;
   }
 
   /* Memastikan halaman terakhir tidak memiliki page break setelahnya */

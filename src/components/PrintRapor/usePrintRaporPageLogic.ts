@@ -1,7 +1,8 @@
 import { useMemo, useEffect, useRef, useState } from 'react';
 import { getGradeNumber } from '../../utils/nilaiHelpers';
 import { capitalize, generateDescription, PAPER_SIZES } from './raporUtils';
-import { getFontEmbedCSS } from '../../utils/pdfFonts';
+import { getFontEmbedCSS, waitForDocumentFontsReady } from '../../utils/pdfFonts';
+import { usePrintPreviewScale } from '../../hooks/usePrintPreviewScale';
 import { usePrintStore } from '../../stores/usePrintStore';
 import { useNilaiStore } from '../../stores/useNilaiStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
@@ -211,15 +212,26 @@ export const usePrintRaporPageLogic = ({ showToast }: UsePrintRaporPageLogicProp
 
   const printAreaRef = useRef<HTMLDivElement | null>(null);
   const isMountedRef = useRef(true);
+  const [isPrintingNative, setIsPrintingNative] = useState(false);
   const [exportProgress, setExportProgress] = useState<{ current: number; total: number; statusText: string } | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
+    const beforePrint = () => setIsPrintingNative(true);
+    const afterPrint = () => {
+      setIsPrintingNative(false);
+      setIsPrinting(false);
       document.getElementById('print-page-style')?.remove();
     };
-  }, []);
+    window.addEventListener('beforeprint', beforePrint);
+    window.addEventListener('afterprint', afterPrint);
+    return () => {
+      isMountedRef.current = false;
+      window.removeEventListener('beforeprint', beforePrint);
+      window.removeEventListener('afterprint', afterPrint);
+      document.getElementById('print-page-style')?.remove();
+    };
+  }, [setIsPrinting]);
 
   const gradeNumber = useMemo(() => getGradeNumber(settings.nama_kelas), [settings.nama_kelas]);
   const isFaseA = useMemo(() => gradeNumber === 1 || gradeNumber === 2, [gradeNumber]);
@@ -502,7 +514,10 @@ export const usePrintRaporPageLogic = ({ showToast }: UsePrintRaporPageLogicProp
 
   const handlePrint = () => {
     setIsPrinting(true);
+    setIsPrintingNative(true);
     showToast('Mempersiapkan pratinjau cetak...', 'success');
+
+    document.getElementById('print-page-style')?.remove();
 
     const paperSizeCss =
       ({
@@ -517,11 +532,14 @@ export const usePrintRaporPageLogic = ({ showToast }: UsePrintRaporPageLogicProp
     style.innerHTML = `@page { ${paperSizeCss} margin: 0 !important; }`;
     document.head.appendChild(style);
 
-    setTimeout(() => {
-      window.print();
-      document.getElementById('print-page-style')?.remove();
-      setIsPrinting(false);
-    }, 500);
+    waitForDocumentFontsReady().finally(() => {
+      setTimeout(() => {
+        window.print();
+        setIsPrintingNative(false);
+        setIsPrinting(false);
+        setTimeout(() => document.getElementById('print-page-style')?.remove(), 1000);
+      }, 300);
+    });
   };
 
   const studentsToRender = useMemo(() => {
@@ -531,37 +549,12 @@ export const usePrintRaporPageLogic = ({ showToast }: UsePrintRaporPageLogicProp
     return students.filter((s) => String(s.id) === selectedStudentId);
   }, [students, selectedStudentId]);
 
-  const [scale, setScale] = useState(1);
-  useEffect(() => {
-    const updateScale = () => {
-      if (printAreaRef.current && !isPrinting) {
-        const containerWidth = printAreaRef.current.clientWidth;
-        const paperWidthCm = parseFloat(PAPER_SIZES[paperSize].width);
-        const paperWidthPx = paperWidthCm * 37.7952755906;
-        const margin = 32;
-        const availableWidth = containerWidth - margin;
-        if (availableWidth < paperWidthPx) {
-          setScale(availableWidth / paperWidthPx);
-        } else {
-          setScale(1);
-        }
-      } else {
-        setScale(1);
-      }
-    };
-
-    updateScale();
-    window.addEventListener('resize', updateScale);
-    return () => window.removeEventListener('resize', updateScale);
-  }, [paperSize, isPrinting]);
-
-  const pageStyle = useMemo(() => ({
-    width: PAPER_SIZES[paperSize].width,
-    height: PAPER_SIZES[paperSize].height,
-    transform: `scale(${scale})`,
-    transformOrigin: 'top center',
-    marginBottom: `calc(${PAPER_SIZES[paperSize].height} * ${scale - 1})`,
-  }), [paperSize, scale]);
+  const { scale, frameStyle, pageStyle, unscaledPageStyle } = usePrintPreviewScale({
+    containerRef: printAreaRef,
+    paper: PAPER_SIZES[paperSize],
+    isPrintingNative,
+    reobserveKey: `${students.length}-${grades.length}-${paperSize}`,
+  });
 
   return {
     settings,
@@ -579,9 +572,12 @@ export const usePrintRaporPageLogic = ({ showToast }: UsePrintRaporPageLogicProp
     isFaseA,
     studentRanks,
     isMobileDevice,
+    scale,
     handleDownloadPDF,
     handlePrint,
     studentsToRender,
+    frameStyle,
     pageStyle,
+    unscaledPageStyle,
   };
 };

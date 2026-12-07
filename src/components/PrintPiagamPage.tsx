@@ -75,6 +75,7 @@ const PrintPiagamPage: React.FC<PrintPiagamPageProps> = ({
         handleDownloadPDF,
         handlePrint,
         studentsToRender,
+        frameStyle,
         pageStyle,
         studentRankings,
         exportProgress,
@@ -217,7 +218,7 @@ const PrintPiagamPage: React.FC<PrintPiagamPageProps> = ({
                 onContinue={handleContinuePrint}
                 incompleteChecks={incompleteItems}
             />
-            <div id="print-area" ref={printAreaRef} className="w-full overflow-x-auto pb-4 flex flex-col items-start md:items-center space-y-8">
+            <div id="print-area" ref={printAreaRef} className="w-full overflow-x-hidden pb-4 flex flex-col items-center space-y-4 sm:space-y-6 md:space-y-8">
                 {studentsToRender.length > 0 ? (
                     studentsToRender.map((student: any) => {
                         const studentData = studentRankings.get(student.id);
@@ -226,6 +227,7 @@ const PrintPiagamPage: React.FC<PrintPiagamPageProps> = ({
                                 key={student.id}
                                 student={student}
                                 settings={settings}
+                                frameStyle={frameStyle}
                                 pageStyle={pageStyle}
                                 rank={studentData?.rank}
                                 average={studentData?.average}

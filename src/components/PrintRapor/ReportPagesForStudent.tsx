@@ -20,7 +20,9 @@ import { useReportPagesForStudentLogic } from './useReportPagesForStudentLogic';
 interface ReportPagesForStudentProps {
     student: any;
     settings: any;
+    frameStyle?: React.CSSProperties;
     pageStyle: React.CSSProperties;
+    unscaledPageStyle?: React.CSSProperties;
     selectedPages: {
         cover: boolean;
         schoolIdentity: boolean;
@@ -38,7 +40,9 @@ interface ReportPagesForStudentProps {
 export const ReportPagesForStudent: React.FC<ReportPagesForStudentProps> = ({
     student,
     settings,
+    frameStyle,
     pageStyle,
+    unscaledPageStyle,
     selectedPages,
     paperSize,
     rank,
@@ -100,13 +104,18 @@ export const ReportPagesForStudent: React.FC<ReportPagesForStudentProps> = ({
 
     const parsedKkm = parseInt(settings?.predikats?.c || '70', 10);
 
+    const effectiveUnscaledStyle = unscaledPageStyle || {
+        width: pageStyle.width,
+        height: pageStyle.height,
+    };
+
     if (academicPageChunks === null && selectedPages.academic) {
         return (
             <>
                 <div ref={cmRef} style={{ height: '1cm', position: 'absolute', visibility: 'hidden', zIndex: -1 }} />
                 <div
                     className="report-page bg-white shadow-lg border box-border relative font-times"
-                    style={{ ...pageStyle, visibility: 'hidden', position: 'absolute', zIndex: -1 }}
+                    style={{ ...effectiveUnscaledStyle, visibility: 'hidden', position: 'absolute', zIndex: -1 }}
                 >
                     <div
                         className="absolute flex flex-col"
@@ -183,59 +192,65 @@ export const ReportPagesForStudent: React.FC<ReportPagesForStudentProps> = ({
         <>
             <div ref={cmRef} style={{ height: '1cm', position: 'absolute', visibility: 'hidden', zIndex: -1 }} />
             {selectedPages.cover && (
-                <div
-                    className="report-page bg-white shadow-lg border box-border relative font-times"
-                    data-student-id={String(student.id)}
-                    data-page-type="cover"
-                    style={pageStyle}
-                >
-                    <CoverPage student={student} settings={settings} onUpdateStudent={onUpdateStudent} />
+                <div className="print-page-frame" style={frameStyle}>
+                    <div
+                        className="report-page bg-white shadow-lg border box-border relative font-times"
+                        data-student-id={String(student.id)}
+                        data-page-type="cover"
+                        style={pageStyle}
+                    >
+                        <CoverPage student={student} settings={settings} onUpdateStudent={onUpdateStudent} />
+                    </div>
                 </div>
             )}
             {selectedPages.schoolIdentity && (
-                <div
-                    className="report-page bg-white shadow-lg border box-border relative font-times"
-                    data-student-id={String(student.id)}
-                    data-page-type="schoolIdentity"
-                    style={pageStyle}
-                >
-                    <ReportHeader settings={settings} />
+                <div className="print-page-frame" style={frameStyle}>
                     <div
-                        style={{
-                            position: 'absolute',
-                            top: `${HEADER_HEIGHT_CM}cm`,
-                            left: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
-                            right: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
-                            bottom: `${PAGE_BOTTOM_MARGIN_CM}cm`,
-                        }}
+                        className="report-page bg-white shadow-lg border box-border relative font-times"
+                        data-student-id={String(student.id)}
+                        data-page-type="schoolIdentity"
+                        style={pageStyle}
                     >
-                        <SchoolIdentityPage settings={settings} onUpdateSettings={onUpdateSettings} />
+                        <ReportHeader settings={settings} />
+                        <div
+                            style={{
+                                position: 'absolute',
+                                top: `${HEADER_HEIGHT_CM}cm`,
+                                left: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
+                                right: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
+                                bottom: `${PAGE_BOTTOM_MARGIN_CM}cm`,
+                            }}
+                        >
+                            <SchoolIdentityPage settings={settings} onUpdateSettings={onUpdateSettings} />
+                        </div>
                     </div>
                 </div>
             )}
             {selectedPages.studentIdentity && (
-                <div
-                    className="report-page bg-white shadow-lg border box-border relative font-times"
-                    data-student-id={String(student.id)}
-                    data-page-type="studentIdentity"
-                    style={pageStyle}
-                >
-                    <ReportHeader settings={settings} />
+                <div className="print-page-frame" style={frameStyle}>
                     <div
-                        style={{
-                            position: 'absolute',
-                            top: `${HEADER_HEIGHT_CM}cm`,
-                            left: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
-                            right: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
-                            bottom: `${PAGE_BOTTOM_MARGIN_CM}cm`,
-                        }}
+                        className="report-page bg-white shadow-lg border box-border relative font-times"
+                        data-student-id={String(student.id)}
+                        data-page-type="studentIdentity"
+                        style={pageStyle}
                     >
-                        <StudentIdentityPage
-                            student={student}
-                            settings={settings}
-                            onUpdateStudent={onUpdateStudent}
-                            onUpdateSettings={onUpdateSettings}
-                        />
+                        <ReportHeader settings={settings} />
+                        <div
+                            style={{
+                                position: 'absolute',
+                                top: `${HEADER_HEIGHT_CM}cm`,
+                                left: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
+                                right: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
+                                bottom: `${PAGE_BOTTOM_MARGIN_CM}cm`,
+                            }}
+                        >
+                            <StudentIdentityPage
+                                student={student}
+                                settings={settings}
+                                onUpdateStudent={onUpdateStudent}
+                                onUpdateSettings={onUpdateSettings}
+                            />
+                        </div>
                     </div>
                 </div>
             )}
@@ -263,11 +278,15 @@ export const ReportPagesForStudent: React.FC<ReportPagesForStudentProps> = ({
                     return (
                         <div
                             key={`academic-${student.id}-${pageIndex}`}
-                            className="report-page bg-white shadow-lg border box-border relative font-times"
-                            data-student-id={String(student.id)}
-                            data-page-type="academic"
-                            style={pageStyle}
+                            className="print-page-frame"
+                            style={frameStyle}
                         >
+                            <div
+                                className="report-page bg-white shadow-lg border box-border relative font-times"
+                                data-student-id={String(student.id)}
+                                data-page-type="academic"
+                                style={pageStyle}
+                            >
                             {isFirstAcademicPage && <ReportHeader settings={settings} />}
 
                             <div
@@ -328,7 +347,8 @@ export const ReportPagesForStudent: React.FC<ReportPagesForStudentProps> = ({
                                 />
                             </div>
 
-                            <PageFooter student={student} settings={settings} currentPage={academicPageCounter} />
+                                <PageFooter student={student} settings={settings} currentPage={academicPageCounter} />
+                            </div>
                         </div>
                     );
                 })}

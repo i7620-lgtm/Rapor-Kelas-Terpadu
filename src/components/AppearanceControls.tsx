@@ -1,12 +1,28 @@
 import React from 'react';
-import { useAppearanceStore } from '../stores/useAppearanceStore';
+import {
+  MAX_FONT_SCALE_LEVEL,
+  MIN_FONT_SCALE_LEVEL,
+  getFontSizePx,
+  useAppearanceStore,
+} from '../stores/useAppearanceStore';
 
 interface AppearanceControlsProps {
   compact?: boolean;
 }
 
 export const AppearanceControls: React.FC<AppearanceControlsProps> = ({ compact = false }) => {
-  const { theme, toggleTheme, fontSize, setFontSize } = useAppearanceStore();
+  const {
+    theme,
+    toggleTheme,
+    fontScaleLevel,
+    increaseFontSize,
+    decreaseFontSize,
+    resetFontSize,
+  } = useAppearanceStore();
+
+  const currentPx = getFontSizePx(fontScaleLevel);
+  const isAtMin = fontScaleLevel <= MIN_FONT_SCALE_LEVEL;
+  const isAtMax = fontScaleLevel >= MAX_FONT_SCALE_LEVEL;
 
   return (
     <div className="flex items-center gap-1.5 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -18,12 +34,17 @@ export const AppearanceControls: React.FC<AppearanceControlsProps> = ({ compact 
       >
         <button
           type="button"
-          onClick={() => setFontSize('small')}
-          title="Perkecil ukuran font (A-)"
+          onClick={decreaseFontSize}
+          disabled={isAtMin}
+          title={
+            isAtMin
+              ? `Ukuran font sudah minimal (${currentPx}px)`
+              : `Perkecil ukuran font (saat ini ${currentPx}px)`
+          }
           aria-label="Perkecil ukuran font"
-          aria-pressed={fontSize === 'small'}
-          className={`h-7 min-w-[28px] lg:h-auto lg:min-w-0 px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center ${
-            fontSize === 'small'
+          aria-pressed={fontScaleLevel < 0}
+          className={`h-7 min-w-[28px] lg:h-auto lg:min-w-0 px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:opacity-40 disabled:cursor-not-allowed ${
+            fontScaleLevel < 0
               ? 'bg-indigo-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700'
           }`}
@@ -32,12 +53,16 @@ export const AppearanceControls: React.FC<AppearanceControlsProps> = ({ compact 
         </button>
         <button
           type="button"
-          onClick={() => setFontSize('normal')}
-          title="Ukuran font normal (A)"
-          aria-label="Ukuran font normal"
-          aria-pressed={fontSize === 'normal'}
-          className={`h-7 min-w-[28px] lg:h-auto lg:min-w-0 px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center ${
-            fontSize === 'normal'
+          onClick={resetFontSize}
+          title={
+            fontScaleLevel === 0
+              ? `Ukuran font normal (${currentPx}px)`
+              : `Kembalikan ke ukuran font normal (16px, saat ini ${currentPx}px)`
+          }
+          aria-label="Kembalikan ukuran font normal"
+          aria-pressed={fontScaleLevel === 0}
+          className={`h-7 min-w-[28px] lg:h-auto lg:min-w-0 px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+            fontScaleLevel === 0
               ? 'bg-indigo-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700'
           }`}
@@ -46,12 +71,17 @@ export const AppearanceControls: React.FC<AppearanceControlsProps> = ({ compact 
         </button>
         <button
           type="button"
-          onClick={() => setFontSize('large')}
-          title="Perbesar ukuran font (A+)"
+          onClick={increaseFontSize}
+          disabled={isAtMax}
+          title={
+            isAtMax
+              ? `Ukuran font sudah maksimal (${currentPx}px)`
+              : `Perbesar ukuran font (saat ini ${currentPx}px)`
+          }
           aria-label="Perbesar ukuran font"
-          aria-pressed={fontSize === 'large'}
-          className={`h-7 min-w-[28px] lg:h-auto lg:min-w-0 px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center ${
-            fontSize === 'large'
+          aria-pressed={fontScaleLevel > 0}
+          className={`h-7 min-w-[28px] lg:h-auto lg:min-w-0 px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:opacity-40 disabled:cursor-not-allowed ${
+            fontScaleLevel > 0
               ? 'bg-indigo-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700'
           }`}

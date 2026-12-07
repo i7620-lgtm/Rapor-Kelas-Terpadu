@@ -28,6 +28,7 @@ const ActivePageRenderer = ({
   activeNilaiTab,
   setActiveNilaiTab,
   showToast,
+  onExportAll,
   isUpdateAvailable,
   isUpdating,
   onUpdateApp,
@@ -65,7 +66,7 @@ const ActivePageRenderer = ({
   } else if (activePage === "DATA_KOKURIKULER") {
     pageElement = <DataKokurikulerPage setActivePage={handleNavigate} showToast={showToast} />;
   } else if (activePage === "PENGATURAN") {
-    pageElement = <SettingsPage onSave={() => {}} showToast={showToast} />;
+    pageElement = <SettingsPage onSave={() => {}} showToast={showToast} onExportAll={onExportAll} />;
   } else if (activePage === "DATA_ABSENSI") {
     pageElement = <DataAbsensiPage setActivePage={handleNavigate} showToast={showToast} />;
   } else if (activePage === "CATATAN_WALI_KELAS") {

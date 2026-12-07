@@ -4,7 +4,7 @@ import { generateInitialPiagamLayout, toRoman, getTextWidth, PIAGAM_WIDTH, PIAGA
 import { getTanggalRaporValue, getContextualValue } from '../../constants';
 import { resolvePiagamFontFamily } from '../../utils/fontStacks';
 
-export const PiagamPage = ({ student, settings, pageStyle, rank, average, printOptions }: any) => {
+export const PiagamPage = ({ student, settings, frameStyle, pageStyle, rank, average, printOptions }: any) => {
     let rawLayout = settings?.piagam_layout ?? settings?.piagam_layout_Genap;
     if (typeof rawLayout === 'string') {
         try {
@@ -108,7 +108,8 @@ export const PiagamPage = ({ student, settings, pageStyle, rank, average, printO
     };
 
     return (
-        <div className="report-page bg-white shadow-lg border box-border relative font-times" style={pageStyle}>
+        <div className="print-page-frame" style={frameStyle}>
+            <div className="report-page piagam-page bg-white shadow-lg border box-border relative font-times" style={pageStyle}>
             {settings.piagam_background && <img 
                 src={settings.piagam_background} 
                 alt="Piagam Background" 
@@ -236,6 +237,7 @@ export const PiagamPage = ({ student, settings, pageStyle, rank, average, printO
                         return <g key={currentEl.id}>{elementsToRender}</g>;
                     })}
                 </svg>
+            </div>
             </div>
         </div>
     );
