@@ -406,7 +406,10 @@ export const validateAndSanitizeImportedData = (
               ? descPrimary
               : hasDescText(descGenap)
                 ? descGenap
-                : {};
+                : descPrimary;
+
+        const isManualFlag = (val: any) =>
+          val === true || String(val).trim().toLowerCase() === "true";
 
         detailedGrades[subjectId] = {
           slm: cleanSlm,
@@ -415,6 +418,8 @@ export const validateAndSanitizeImportedData = (
           descriptions: {
             highest: safeString(chosenDesc.highest),
             lowest: safeString(chosenDesc.lowest),
+            manualHighest: isManualFlag(chosenDesc.manualHighest),
+            manualLowest: isManualFlag(chosenDesc.manualLowest),
           },
         };
       });
