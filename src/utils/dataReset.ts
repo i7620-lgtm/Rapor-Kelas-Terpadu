@@ -240,9 +240,15 @@ export const getClearDataSummaries = (): Record<ClearDataCategoryKey, ClearCateg
   const cocurricularCount = Object.values(cocurricularData).filter((item: any) => {
     if (!item || typeof item !== 'object') return false;
     const ratings = item.dimensionRatings || {};
-    const hasRating = Object.values(ratings).some((v) => Boolean(v));
+    const hasRating = Object.entries(ratings).some(([key, v]) => {
+      if (key === 'manualDescription') {
+        return typeof v === 'string' && v.trim() !== '';
+      }
+      return typeof v === 'string' ? v.trim() !== '' && v.trim() !== '-' : Boolean(v);
+    });
+    const hasManual = typeof item.manualDescription === 'string' && item.manualDescription.trim() !== '';
     const hasCustom = typeof item.customDescription === 'string' && item.customDescription.trim() !== '';
-    return hasRating || hasCustom;
+    return hasRating || hasManual || hasCustom;
   }).length;
 
   const extraCount = studentExtracurriculars.filter((se: any) => {
