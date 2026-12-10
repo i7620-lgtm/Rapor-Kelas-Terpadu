@@ -30,6 +30,7 @@ import { useFormativeStore } from "../stores/useFormativeStore";
 import { useCurriculumStore } from "../stores/useCurriculumStore";
 import { useSummaryStore } from "../stores/useSummaryStore";
 import { useNilaiHistoryStore } from "../stores/useNilaiHistoryStore";
+import { useTableHistoryStore } from "../stores/useTableHistoryStore";
 
 interface UseExcelManagerProps {
   setIsLoading: (loading: boolean) => void;
@@ -144,6 +145,7 @@ export const useExcelManager = ({ setIsLoading, showToast }: UseExcelManagerProp
       useFormativeStore.getState().setFormativeJournal(sanitized.formativeJournal);
 
       useNilaiHistoryStore.getState().clearAllHistory();
+      useTableHistoryStore.getState().clearAllHistory();
       useSummaryStore.getState().recomputeSummary();
 
       if (report.repairedCount > 0 || report.skippedOrphanedCount > 0) {
