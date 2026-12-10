@@ -4,6 +4,7 @@ import { TPSelectionModal } from "./TPSelectionModal";
 import { SummativeTableHeader } from "./SummativeTableHeader";
 import { SummativeTableRow } from "./SummativeTableRow";
 import { useSummativeModalLogic } from "./useSummativeModalLogic";
+import { AppModalShell } from "../ui/AppModalShell";
 
 export interface SummativeModalProps {
   isOpen: boolean;
@@ -32,6 +33,7 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
   const logic = useSummativeModalLogic(props);
 
   if (!isOpen) return null;
+
   const {
     isSLM,
     type,
@@ -79,154 +81,165 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
         isLoading={!predefinedCurriculum}
         currentGrade={gradeNumber}
       />
-      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
-        <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-6xl max-h-[94dvh] sm:max-h-[92vh] flex flex-col border border-slate-200 dark:border-slate-800">
-          <div className="p-2.5 sm:p-3.5 lg:p-5 border-b border-slate-200 dark:border-slate-800 flex-shrink-0 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-2 lg:gap-3">
-            {isSLM ? (
-              <input
-                type="text"
-                value={slmName}
-                onChange={(e) => setSlmName(e.target.value)}
-                placeholder="Nama Lingkup Materi"
-                className={`text-base sm:text-xl font-bold text-slate-800 dark:text-slate-100 border-b-2 outline-none flex-grow bg-transparent py-1 ${
-                  slmName && slmName.trim() !== ""
-                    ? "border-green-500"
-                    : "border-red-500"
-                }`}
-              />
-            ) : (
-              <h3 className="text-base sm:text-xl font-bold text-slate-800 dark:text-slate-100">
-                {type === "sts"
+
+      <AppModalShell
+        isOpen={isOpen}
+        onClose={onClose}
+        zIndexClass="z-50"
+        maxWidthClass="max-w-6xl"
+        cardClassName="max-h-[94dvh] sm:max-h-[92vh]"
+        ariaLabelledBy={!isSLM ? "summative-modal-title" : undefined}
+      >
+        <div className="p-2.5 sm:p-3.5 lg:p-5 border-b border-slate-200 dark:border-slate-800 flex-shrink-0 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-2 lg:gap-3">
+          {isSLM ? (
+            <input
+              type="text"
+              data-modal-autofocus
+              value={slmName}
+              onChange={(e) => setSlmName(e.target.value)}
+              placeholder="Nama Lingkup Materi"
+              aria-label="Nama Lingkup Materi"
+              className={`text-base sm:text-xl font-bold text-slate-800 dark:text-slate-100 border-b-2 outline-none flex-grow bg-transparent py-1 ${
+                slmName && slmName.trim() !== ""
+                  ? "border-green-500"
+                  : "border-red-500"
+              }`}
+            />
+          ) : (
+            <h3
+              id="summative-modal-title"
+              className="text-base sm:text-xl font-bold text-slate-800 dark:text-slate-100"
+            >
+              {type === "sts"
+                ? settings?.semester === "Genap"
+                  ? "Input Nilai STS II"
+                  : "Input Nilai STS I"
+                : type === "sas"
                   ? settings?.semester === "Genap"
-                    ? "Input Nilai STS II"
-                    : "Input Nilai STS I"
-                  : type === "sas"
-                    ? settings?.semester === "Genap"
-                      ? gradeNumber === 6
-                        ? "Input Nilai US"
-                        : "Input Nilai SAS II"
-                      : "Input Nilai SAS I"
-                    : `Input Nilai ${type.toUpperCase()}`}
-              </h3>
-            )}
+                    ? gradeNumber === 6
+                      ? "Input Nilai US"
+                      : "Input Nilai SAS II"
+                    : "Input Nilai SAS I"
+                  : `Input Nilai ${type.toUpperCase()}`}
+            </h3>
+          )}
 
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-3 py-1 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
-              >
-                Batal
-              </button>
-              {isSLM && (
-                <button
-                  type="button"
-                  onClick={handleAddManualTp}
-                  className="px-2.5 py-1 lg:px-3 lg:py-2 h-8 lg:h-auto text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-colors"
-                >
-                  Ketik TP Manual
-                </button>
-              )}
-              {isSLM && (
-                <button
-                  type="button"
-                  onClick={() => setIsTpSelectionModalOpen(true)}
-                  className="px-2.5 py-1 lg:px-3 lg:py-2 h-8 lg:h-auto text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-colors"
-                >
-                  Pilih TP dari Data
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handleSave}
-                className="px-3 py-1 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors"
-              >
-                Simpan & Tutup
-              </button>
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-auto">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 py-1 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            >
+              Batal
+            </button>
             {isSLM && (
-              <div className="p-2.5 sm:p-3 lg:p-4 border-b border-slate-200 dark:border-slate-800 space-y-1.5 lg:space-y-2">
-                {localObjectives.map((tp: any, index: number) => (
-                  <div key={tp.id} className="flex items-start gap-1.5 sm:gap-2">
-                    <span className="font-bold text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-1.5 lg:pt-2 tabular-nums shrink-0">
-                      {`TP ${index + 1}:`}
-                    </span>
-                    <AutoSizingTextarea
-                      value={tp.text}
-                      onChange={(e) => handleUpdateTpText(tp.id, e.target.value)}
-                      placeholder="Deskripsi Tujuan Pembelajaran"
-                      className={`flex-grow p-1.5 lg:p-2 border rounded-md text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 resize-none overflow-hidden ${
-                        tp.text && tp.text.trim() !== ""
-                          ? "border-green-500 ring-1 ring-green-500"
-                          : "border-red-500 ring-1 ring-red-500"
-                      }`}
-                      rows={1}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteTp(tp.id, index)}
-                      aria-label={`Hapus TP ${index + 1}`}
-                      className="text-red-500 hover:text-red-700 w-7 h-7 lg:w-auto lg:h-auto flex items-center justify-center p-1 text-xl leading-none flex-shrink-0 mt-0.5 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={handleAddManualTp}
+                className="px-2.5 py-1 lg:px-3 lg:py-2 h-8 lg:h-auto text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer"
+              >
+                Ketik TP Manual
+              </button>
             )}
-
-            <div className="overflow-x-auto nilai-table-container focus:outline-none">
-              <table className="w-full text-sm text-left">
-                <SummativeTableHeader
-                  isSLM={isSLM}
-                  isWeighting={isWeighting}
-                  headerRowSpan={headerRowSpan}
-                  getSelectionStyle={getSelectionStyle}
-                  handleMouseDownCell={handleMouseDownCell}
-                  handleMouseEnterCell={handleMouseEnterCell}
-                  localObjectives={localObjectives}
-                  type={type}
-                  weights={weights}
-                  item={item}
-                  handleWeightChange={handleWeightChange}
-                  handleBulkGenerateDescriptions={handleBulkGenerateDescriptions}
-                />
-                <tbody>
-                  {relevantStudents.map((student: any, index: number) => {
-                    const studentGrade = localGrades[student.id] || {};
-                    return (
-                      <SummativeTableRow
-                        key={student.id}
-                        student={student}
-                        index={index}
-                        studentGrade={studentGrade}
-                        currentObjectives={currentObjectives}
-                        settings={settings}
-                        subject={subject}
-                        isSLM={isSLM}
-                        item={item}
-                        type={type}
-                        qualitativeGradingMap={qualitativeGradingMap}
-                        activeInput={activeInput}
-                        getSelectionStyle={getSelectionStyle}
-                        handleMouseDownCell={handleMouseDownCell}
-                        handleMouseEnterCell={handleMouseEnterCell}
-                        handleFocusCell={handleFocusCell}
-                        handlePaste={handlePaste}
-                        handleLocalGradeChange={handleLocalGradeChange}
-                        handleLocalDescriptionChange={handleLocalDescriptionChange}
-                      />
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            {isSLM && (
+              <button
+                type="button"
+                onClick={() => setIsTpSelectionModalOpen(true)}
+                className="px-2.5 py-1 lg:px-3 lg:py-2 h-8 lg:h-auto text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer"
+              >
+                Pilih TP dari Data
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleSave}
+              className="px-3 py-1 lg:px-4 lg:py-2 h-8 lg:h-auto text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors cursor-pointer"
+            >
+              Simpan &amp; Tutup
+            </button>
           </div>
         </div>
-      </div>
+
+        <div className="flex-1 overflow-auto">
+          {isSLM && (
+            <div className="p-2.5 sm:p-3 lg:p-4 border-b border-slate-200 dark:border-slate-800 space-y-1.5 lg:space-y-2">
+              {localObjectives.map((tp: any, index: number) => (
+                <div key={tp.id} className="flex items-start gap-1.5 sm:gap-2">
+                  <span className="font-bold text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-1.5 lg:pt-2 tabular-nums shrink-0">
+                    {`TP ${index + 1}:`}
+                  </span>
+                  <AutoSizingTextarea
+                    value={tp.text}
+                    onChange={(e) => handleUpdateTpText(tp.id, e.target.value)}
+                    placeholder="Deskripsi Tujuan Pembelajaran"
+                    className={`flex-grow p-1.5 lg:p-2 border rounded-md text-xs sm:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 resize-none overflow-hidden ${
+                      tp.text && tp.text.trim() !== ""
+                        ? "border-green-500 ring-1 ring-green-500"
+                        : "border-red-500 ring-1 ring-red-500"
+                    }`}
+                    rows={1}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteTp(tp.id, index)}
+                    aria-label={`Hapus TP ${index + 1}`}
+                    className="text-red-500 hover:text-red-700 w-7 h-7 lg:w-auto lg:h-auto flex items-center justify-center p-1 text-xl leading-none flex-shrink-0 mt-0.5 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="overflow-x-auto nilai-table-container focus:outline-none">
+            <table className="w-full text-sm text-left">
+              <SummativeTableHeader
+                isSLM={isSLM}
+                isWeighting={isWeighting}
+                headerRowSpan={headerRowSpan}
+                getSelectionStyle={getSelectionStyle}
+                handleMouseDownCell={handleMouseDownCell}
+                handleMouseEnterCell={handleMouseEnterCell}
+                localObjectives={localObjectives}
+                type={type}
+                weights={weights}
+                item={item}
+                handleWeightChange={handleWeightChange}
+                handleBulkGenerateDescriptions={handleBulkGenerateDescriptions}
+              />
+              <tbody>
+                {relevantStudents.map((student: any, index: number) => {
+                  const studentGrade = localGrades[student.id] || {};
+                  return (
+                    <SummativeTableRow
+                      key={student.id}
+                      student={student}
+                      index={index}
+                      studentGrade={studentGrade}
+                      currentObjectives={currentObjectives}
+                      settings={settings}
+                      subject={subject}
+                      isSLM={isSLM}
+                      item={item}
+                      type={type}
+                      qualitativeGradingMap={qualitativeGradingMap}
+                      activeInput={activeInput}
+                      getSelectionStyle={getSelectionStyle}
+                      handleMouseDownCell={handleMouseDownCell}
+                      handleMouseEnterCell={handleMouseEnterCell}
+                      handleFocusCell={handleFocusCell}
+                      handlePaste={handlePaste}
+                      handleLocalGradeChange={handleLocalGradeChange}
+                      handleLocalDescriptionChange={handleLocalDescriptionChange}
+                    />
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </AppModalShell>
     </>
   );
 };

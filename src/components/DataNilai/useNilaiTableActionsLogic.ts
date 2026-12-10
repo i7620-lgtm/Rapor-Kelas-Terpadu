@@ -1,7 +1,10 @@
-import { generateSubjectDescription } from "../../utils/nilaiHelpers";
+import {
+  generateSubjectDescription,
+  splitRowIntoColumns,
+  syncDetailedSubjectDescriptions,
+} from "../../utils/nilaiHelpers";
 import { getClipboardText } from "../../utils/clipboard";
 import { QUALITATIVE_DESCRIPTORS } from "../../constants";
-import { splitRowIntoColumns } from "../../utils/nilaiHelpers";
 import { useNilaiStore } from "../../stores/useNilaiStore";
 import {
   areDetailedGradesEqual,
@@ -17,10 +20,11 @@ export const useNilaiTableActionsLogic = ({
   settings,
   allSlms,
   objectivesForSubject,
+  activeSlmIds,
   onBulkUpdateGrades,
   showToast,
   columnKeys,
-}) => {
+}: any) => {
   const getStudentDetailedGrade = (studentId: string) => {
     const nilaiState = useNilaiStore.getState();
     const studentGrade =
@@ -28,6 +32,8 @@ export const useNilaiTableActionsLogic = ({
       nilaiState.grades.find((g: any) => g.studentId === studentId);
     return studentGrade?.detailedGrades?.[subject.id];
   };
+
+  const resolvedActiveSlmIds = activeSlmIds ?? settings?.slmVisibility?.[subject.id];
 
   const handleBulkGenerateDescriptions = () => {
     const updates: any[] = [];
@@ -49,14 +55,16 @@ export const useNilaiTableActionsLogic = ({
         detailedGrade,
         objectivesForSubject,
         settings,
-        settings.slmVisibility?.[subject.id]
+        resolvedActiveSlmIds
       );
 
-      if (!detailedGrade.descriptions)
-        detailedGrade.descriptions = { highest: "", lowest: "" };
-
-      detailedGrade.descriptions.highest = generated.highest;
-      detailedGrade.descriptions.lowest = generated.lowest;
+      detailedGrade.descriptions = {
+        ...(detailedGrade.descriptions || {}),
+        highest: generated.highest,
+        lowest: generated.lowest,
+        manualHighest: false,
+        manualLowest: false,
+      };
 
       if (!areDetailedGradesEqual(before, detailedGrade)) {
         updates.push({
@@ -155,6 +163,17 @@ export const useNilaiTableActionsLogic = ({
           oldScore + ((100 - oldScore) * (kkm - minScore)) / (100 - minScore);
         slmToUpdate.scores[tpIndex] = Math.round(newScore);
       }
+
+      if (slmToUpdate && slmToUpdate.scores) {
+        // synced below
+      }
+      syncDetailedSubjectDescriptions({
+        student,
+        detailedGrade,
+        objectivesForSubject,
+        settings,
+        activeSlmIds: resolvedActiveSlmIds,
+      });
 
       if (!areDetailedGradesEqual(before, detailedGrade)) {
         updates.push({
@@ -364,6 +383,16 @@ export const useNilaiTableActionsLogic = ({
           }
         }
       });
+
+      if (hasChanged) {
+        syncDetailedSubjectDescriptions({
+          student,
+          detailedGrade,
+          objectivesForSubject,
+          settings,
+          activeSlmIds: resolvedActiveSlmIds,
+        });
+      }
 
       if (hasChanged && !areDetailedGradesEqual(before, detailedGrade)) {
         updates.push({

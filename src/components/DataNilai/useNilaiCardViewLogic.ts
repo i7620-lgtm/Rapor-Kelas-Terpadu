@@ -1,5 +1,11 @@
-import { useState, useMemo, useCallback, useRef } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { getGradeNumber } from "../../utils/nilaiHelpers";
+import { useAllSlms } from "./useAllSlms";
+import {
+  getObjectivesForSubjectFromStore,
+  getPredefinedSlmsForSubject,
+  getRegisteredSlmsForSubject,
+} from "../../utils/slmResolver";
 
 export const useNilaiCardViewLogic = ({
   subject,
@@ -19,110 +25,28 @@ export const useNilaiCardViewLogic = ({
     [settings.nama_kelas],
   );
 
-  const objectivesForSubject = useMemo(() => {
-    const gradeKey = `Kelas ${gradeNumber || 6}`;
-    const curriculumKey = subject.curriculumKey || subject.fullName;
-    return (
-      (learningObjectives &&
-        learningObjectives[gradeKey] &&
-        learningObjectives[gradeKey][curriculumKey]) ||
-      []
-    );
-  }, [
-    learningObjectives,
-    gradeNumber,
-    subject.curriculumKey,
-    subject.fullName,
-  ]);
+  const objectivesForSubject = useMemo(
+    () => getObjectivesForSubjectFromStore(learningObjectives, gradeNumber, subject),
+    [learningObjectives, gradeNumber, subject],
+  );
 
-  const predefinedSlms = useMemo(() => {
-    if (!predefinedCurriculum) return [];
-    const curriculumKey = subject.curriculumKey || subject.fullName;
-    return predefinedCurriculum[curriculumKey] || [];
-  }, [predefinedCurriculum, subject]);
+  const predefinedSlms = useMemo(
+    () => getPredefinedSlmsForSubject(predefinedCurriculum, subject),
+    [predefinedCurriculum, subject],
+  );
 
-  const prevSlmsRef = useRef<any[]>([]);
+  const registeredSlms = useMemo(
+    () => getRegisteredSlmsForSubject(settings, gradeNumber, subject.id),
+    [settings, gradeNumber, subject.id],
+  );
 
-  const allSlms = useMemo(() => {
-    const slmMap = new Map();
-
-    predefinedSlms.forEach((pSlm, index) => {
-      const slmId = `slm_predefined_${subject.id}_${index}`;
-      slmMap.set(slmId, {
-        id: slmId,
-        name: pSlm.slm,
-        tps: pSlm.tp.map((tpText) => ({ text: tpText, isEdited: false })),
-      });
-    });
-
-    const userObjectivesBySlm = objectivesForSubject.reduce((acc, tp) => {
-      if (!acc[tp.slmId]) acc[tp.slmId] = [];
-      acc[tp.slmId].push({ text: tp.text, isEdited: tp.isEdited === true });
-      return acc;
-    }, {});
-
-    Object.entries(userObjectivesBySlm).forEach(([slmId, tps]) => {
-      if (slmMap.has(slmId)) {
-        const existingSlm = slmMap.get(slmId);
-        slmMap.set(slmId, { ...existingSlm, tps });
-      } else {
-        const slmNameFromGrades =
-          grades.length > 0
-            ? (grades[0].detailedGrades?.[subject.id]?.slm || []).find(
-                (s) => s.id === slmId,
-              )?.name
-            : null;
-        slmMap.set(slmId, {
-          id: slmId,
-          name: slmNameFromGrades || "Lingkup Materi Kustom",
-          tps,
-        });
-      }
-    });
-
-    grades.forEach((grade) => {
-      const subjectGrades = grade.detailedGrades?.[subject.id];
-      if (subjectGrades && subjectGrades.slm) {
-        subjectGrades.slm.forEach((slmGrade) => {
-          if (!slmMap.has(slmGrade.id)) {
-            slmMap.set(slmGrade.id, {
-              id: slmGrade.id,
-              name: slmGrade.name,
-              tps: slmGrade.tps || [],
-            });
-          }
-        });
-      }
-    });
-
-    const nextList = Array.from(slmMap.values());
-    const prevList = prevSlmsRef.current;
-    let isEqual = prevList.length === nextList.length;
-    if (isEqual) {
-      for (let i = 0; i < nextList.length; i++) {
-        const a = prevList[i];
-        const b = nextList[i];
-        const tpsA = a.tps || [];
-        const tpsB = b.tps || [];
-        if (a.id !== b.id || a.name !== b.name || tpsA.length !== tpsB.length) {
-          isEqual = false;
-          break;
-        }
-        for (let j = 0; j < tpsA.length; j++) {
-          if (tpsA[j]?.text !== tpsB[j]?.text || tpsA[j]?.isEdited !== tpsB[j]?.isEdited) {
-            isEqual = false;
-            break;
-          }
-        }
-        if (!isEqual) break;
-      }
-    }
-    if (isEqual) {
-      return prevList;
-    }
-    prevSlmsRef.current = nextList;
-    return nextList;
-  }, [predefinedSlms, objectivesForSubject, subject.id, grades]);
+  const allSlms = useAllSlms({
+    predefinedSlms,
+    subjectId: subject.id,
+    objectivesForSubject,
+    grades,
+    registeredSlms,
+  });
 
   const activeSlmIds = useMemo(() => {
     const savedVisibility = settings.slmVisibility?.[subject.id];

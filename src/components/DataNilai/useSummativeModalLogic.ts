@@ -2,11 +2,21 @@ import { useSummativeModalActionsLogic } from "./useSummativeModalActionsLogic";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useGridSelection } from "../../hooks/useGridSelection";
 import { cloneDetailedGrade } from "../../stores/useNilaiHistoryStore";
+import { useSettingsStore } from "../../stores/useSettingsStore";
 import {
   getNumericValue,
   getQualitativeCode,
-  generateSubjectDescription
+  generateSubjectDescription,
+  syncDetailedSubjectDescriptions,
 } from "../../utils/nilaiHelpers";
+import {
+  buildUpdatedSlmRegistry,
+  flattenSlmsToObjectives,
+  getObjectivesForSubjectFromStore,
+  getPredefinedSlmsForSubject,
+  getRegisteredSlmsForSubject,
+  resolveSubjectSlms,
+} from "../../utils/slmResolver";
 
 const cloneGradesMap = (gradesMap: Record<string, any>): Record<string, any> => {
   const copy: Record<string, any> = {};
@@ -50,12 +60,12 @@ export const useSummativeModalLogic = (props: any) => {
 
   const { type = "", item = null } = modalData || {};
   const isSLM = type === "slm";
-  
+
   const calculationConfig = useMemo(
     () => settings?.gradeCalculation?.[subject?.id] || { method: "rata-rata" },
     [settings?.gradeCalculation, subject?.id],
   );
-  
+
   const isWeighting = calculationConfig.method === "pembobotan";
   const weights = useMemo(
     () => calculationConfig.weights || {},
@@ -63,11 +73,34 @@ export const useSummativeModalLogic = (props: any) => {
   );
   const { qualitativeGradingMap = {} } = settings || {};
 
-  const objectivesForSubject = useMemo(() => {
-    const gradeKey = `Kelas ${gradeNumber || 6}`;
-    const curriculumKey = subject?.curriculumKey || subject?.fullName || "";
-    return objectives?.[gradeKey]?.[curriculumKey] || [];
-  }, [objectives, gradeNumber, subject]);
+  const resolvedGradeNumber = gradeNumber || 6;
+
+  const objectivesForSubject = useMemo(
+    () => getObjectivesForSubjectFromStore(objectives, resolvedGradeNumber, subject),
+    [objectives, resolvedGradeNumber, subject],
+  );
+
+  const predefinedSlms = useMemo(
+    () => getPredefinedSlmsForSubject(predefinedCurriculum, subject),
+    [predefinedCurriculum, subject],
+  );
+
+  const registeredSlms = useMemo(
+    () => getRegisteredSlmsForSubject(settings, resolvedGradeNumber, subject?.id),
+    [settings, resolvedGradeNumber, subject?.id],
+  );
+
+  const allSlms = useMemo(
+    () =>
+      resolveSubjectSlms({
+        predefinedSlms,
+        subjectId: subject?.id,
+        objectivesForSubject,
+        registeredSlms,
+        grades,
+      }),
+    [predefinedSlms, subject?.id, objectivesForSubject, registeredSlms, grades],
+  );
 
   const [slmName, setSlmName] = useState(isSLM ? item?.name || "" : "");
   const [localObjectives, setLocalObjectives] = useState<any[]>([]);
@@ -75,20 +108,50 @@ export const useSummativeModalLogic = (props: any) => {
   const [localGrades, setLocalGrades] = useState<Record<string, any>>({});
   const [activeInput, setActiveInput] = useState<Record<string, any>>({});
 
-  const currentObjectives = useMemo(() => {
-    if (isSLM) {
-      const otherObjectives = objectivesForSubject.filter(
-        (o: any) => o.slmId !== item?.id,
-      );
-      const thisSlmObjectives = localObjectives.map((tp) => ({
-        slmId: item?.id,
+  const buildMergedSlms = useCallback(
+    (nextLocalObjectives = localObjectives, nextSlmName = slmName) => {
+      if (!isSLM || !item?.id) return allSlms;
+      const mappedTps = (nextLocalObjectives || []).map((tp) => ({
         text: tp.text,
-        isEdited: tp.isEdited,
+        isEdited: Boolean(tp.isEdited),
       }));
-      return [...otherObjectives, ...thisSlmObjectives];
+      const existsInAll = allSlms.some((s) => s.id === item.id);
+      if (existsInAll) {
+        return allSlms.map((s) =>
+          s.id === item.id
+            ? { ...s, name: nextSlmName || s.name, tps: mappedTps }
+            : s,
+        );
+      }
+      return [
+        ...allSlms,
+        { id: item.id, name: nextSlmName || item.name || "Lingkup Materi", tps: mappedTps },
+      ];
+    },
+    [isSLM, item, allSlms, localObjectives, slmName],
+  );
+
+  const currentObjectives = useMemo(
+    () => flattenSlmsToObjectives(buildMergedSlms()),
+    [buildMergedSlms],
+  );
+
+  const activeSlmIds = useMemo(() => {
+    const savedVisibility = settings?.slmVisibility?.[subject?.id];
+    const allIds = allSlms.map((s) => s.id);
+    if (Array.isArray(savedVisibility)) {
+      return savedVisibility.filter((id) => allIds.includes(id));
     }
-    return objectivesForSubject;
-  }, [isSLM, item?.id, objectivesForSubject, localObjectives]);
+    return allIds;
+  }, [settings?.slmVisibility, subject?.id, allSlms]);
+
+  const studentByIdMap = useMemo(() => {
+    const map = new Map<string, any>();
+    (students || []).forEach((s: any) => {
+      if (s?.id) map.set(String(s.id), s);
+    });
+    return map;
+  }, [students]);
 
   const relevantStudents = useMemo(() => {
     const curriculumKey = subject?.curriculumKey || subject?.fullName || "";
@@ -96,7 +159,7 @@ export const useSummativeModalLogic = (props: any) => {
       subject?.id === "PAKTTMYME" ||
       curriculumKey.toLowerCase().includes("kepercayaan terhadap tuhan")
     ) {
-      return students.filter(
+      return (students || []).filter(
         (s: any) =>
           String(s.agama || "")
             .trim()
@@ -104,10 +167,10 @@ export const useSummativeModalLogic = (props: any) => {
       );
     }
     if (curriculumKey.toLowerCase().startsWith("pendidikan agama")) {
-      const religionMatch = curriculumKey.match(/\\(([^)]+)\\)/);
+      const religionMatch = curriculumKey.match(/\(([^)]+)\)/);
       if (religionMatch) {
         const religion = religionMatch[1].trim().toLowerCase();
-        return students.filter(
+        return (students || []).filter(
           (s: any) => String(s.agama || "").toLowerCase() === religion,
         );
       }
@@ -128,6 +191,7 @@ export const useSummativeModalLogic = (props: any) => {
     containerClass: "nilai-table-container",
     onDeleteSelection: (bounds) => {
       let updatedCount = 0;
+      const touchedStudentIds = new Set<string>();
       setLocalGrades((prevGrades) => {
         const newGrades = cloneGradesMap(prevGrades);
         for (let r = bounds.minR; r <= bounds.maxR; r++) {
@@ -144,12 +208,14 @@ export const useSummativeModalLogic = (props: any) => {
                       if (slm.scores[tpIndex] !== null) {
                         slm.scores[tpIndex] = null;
                         updatedCount++;
+                        touchedStudentIds.add(student.id);
                       }
                     }
                   } else {
                     if (studentGrade[type] !== null) {
                       studentGrade[type] = null;
                       updatedCount++;
+                      touchedStudentIds.add(student.id);
                     }
                   }
                 }
@@ -157,6 +223,18 @@ export const useSummativeModalLogic = (props: any) => {
             }
           }
         }
+        touchedStudentIds.forEach((sid) => {
+          const student = studentByIdMap.get(String(sid));
+          if (student && newGrades[sid]) {
+            syncDetailedSubjectDescriptions({
+              student,
+              detailedGrade: newGrades[sid],
+              objectivesForSubject: currentObjectives,
+              settings,
+              activeSlmIds,
+            });
+          }
+        });
         return newGrades;
       });
 
@@ -257,62 +335,109 @@ export const useSummativeModalLogic = (props: any) => {
         const studentGrade = (grades || []).find((g: any) => g.studentId === student.id);
         initialLocalGrades[student.id] = cloneDetailedGrade(
           studentGrade?.detailedGrades?.[subject.id],
-        );
+        ) || { slm: [], sts: null, sas: null };
       });
       setLocalGrades(initialLocalGrades);
       setActiveInput({});
       setSlmName(isSLM ? item?.name || "" : "");
 
       if (isSLM && item) {
-        const initialTps = objectivesForSubject
-          .filter((obj: any) => obj.slmId === item.id)
-          .map((obj: any, index: number) => ({
-            id: `tp_${index}_${item.id}`,
-            text: obj.text,
-            isEdited: obj.isEdited,
-          }));
+        const matchedSlm = allSlms.find((s) => s.id === item.id);
+        const sourceTps = Array.isArray(item.tps)
+          ? item.tps
+          : Array.isArray(matchedSlm?.tps)
+            ? matchedSlm.tps
+            : objectivesForSubject.filter((obj: any) => obj.slmId === item.id);
+        const initialTps = sourceTps.map((obj: any, index: number) => ({
+          id: `tp_${index}_${item.id}`,
+          text: obj.text || "",
+          isEdited: Boolean(obj.isEdited),
+        }));
         setLocalObjectives(initialTps);
       } else {
         setLocalObjectives([]);
       }
     }
-  }, [isOpen, item, objectivesForSubject, isSLM, students, grades, subject?.id]);
+  }, [isOpen, item, allSlms, objectivesForSubject, isSLM, students, grades, subject?.id]);
 
   const handleSave = () => {
-    if (isSLM) {
-      const gradeKey = `Kelas ${gradeNumber || 6}`;
+    let finalObjectivesForSubject = currentObjectives;
+    let effectiveSettings = settings;
+    let finalActiveSlmIds = activeSlmIds;
+
+    if (isSLM && item) {
+      const gradeKey = `Kelas ${resolvedGradeNumber}`;
       const curriculumKey = subject.curriculumKey || subject.fullName;
-      const existingObjectives = objectives[gradeKey]?.[curriculumKey] || [];
-      const otherSlmObjectives = existingObjectives.filter(
-        (obj: any) => obj.slmId !== item.id,
-      );
-      const newSlmObjectives = localObjectives.map((tp) => ({
-        slmId: item.id,
-        text: tp.text,
-        isEdited: tp.isEdited,
-      }));
-      const newObjectivesForSubject = [
-        ...otherSlmObjectives,
-        ...newSlmObjectives,
-      ];
+      const mergedSlms = buildMergedSlms();
+      finalObjectivesForSubject = flattenSlmsToObjectives(mergedSlms);
+
       const newObjectivesObject = {
-        ...objectives,
+        ...(objectives || {}),
         [gradeKey]: {
-          ...(objectives[gradeKey] || {}),
-          [curriculumKey]: newObjectivesForSubject,
+          ...((objectives && objectives[gradeKey]) || {}),
+          [curriculumKey]: finalObjectivesForSubject,
         },
       };
-      onUpdateObjectives(newObjectivesObject);
+      onUpdateObjectives?.(newObjectivesObject);
+
+      const mergedIds = mergedSlms.map((s) => s.id);
+      const settingsStore = useSettingsStore.getState();
+      const currentSettings = settingsStore.settings || settings || {};
+      const existingVis = Array.isArray(currentSettings.slmVisibility?.[subject.id])
+        ? currentSettings.slmVisibility[subject.id].filter((id: string) => mergedIds.includes(id))
+        : mergedIds;
+      finalActiveSlmIds = existingVis.includes(item.id)
+        ? existingVis
+        : [...existingVis, item.id];
+
+      const nextSlmRegistry = buildUpdatedSlmRegistry(
+        currentSettings.slmRegistry,
+        resolvedGradeNumber,
+        subject.id,
+        mergedSlms
+      );
+
+      settingsStore.setSettings((prev: any) => ({
+        ...(prev || {}),
+        slmRegistry: buildUpdatedSlmRegistry(
+          prev?.slmRegistry,
+          resolvedGradeNumber,
+          subject.id,
+          mergedSlms
+        ),
+        slmVisibility: {
+          ...(prev?.slmVisibility || {}),
+          [subject.id]: finalActiveSlmIds,
+        },
+      }));
+
+      effectiveSettings = {
+        ...currentSettings,
+        slmRegistry: nextSlmRegistry,
+        slmVisibility: {
+          ...(currentSettings.slmVisibility || {}),
+          [subject.id]: finalActiveSlmIds,
+        },
+      };
     }
 
     const gradesToUpdate = cloneGradesMap(localGrades);
 
     if (isSLM && item) {
-      Object.values(gradesToUpdate).forEach((studentGrade: any) => {
+      Object.entries(gradesToUpdate).forEach(([studentId, studentGrade]: [string, any]) => {
+        if (!studentGrade) return;
         const slm = studentGrade.slm?.find((s: any) => s.id === item.id);
         if (slm) {
           slm.name = slmName;
         }
+        const student = studentByIdMap.get(String(studentId)) || { id: studentId, namaLengkap: "" };
+        syncDetailedSubjectDescriptions({
+          student,
+          detailedGrade: studentGrade,
+          objectivesForSubject: finalObjectivesForSubject,
+          settings: effectiveSettings,
+          activeSlmIds: finalActiveSlmIds,
+        });
       });
     }
 
@@ -323,7 +448,7 @@ export const useSummativeModalLogic = (props: any) => {
         newDetailedGrade,
       }),
     );
-    onBulkUpdateGrades(updates);
+    onBulkUpdateGrades?.(updates);
 
     onClose();
   };
@@ -334,7 +459,11 @@ export const useSummativeModalLogic = (props: any) => {
 
       setLocalGrades((prevGrades) => {
         const newGrades = { ...prevGrades };
-        const studentGrade = cloneDetailedGrade(newGrades[studentId]);
+        const studentGrade = cloneDetailedGrade(newGrades[studentId]) || {
+          slm: [],
+          sts: null,
+          sas: null,
+        };
 
         let finalValue: number | string | null = value;
 
@@ -352,6 +481,7 @@ export const useSummativeModalLogic = (props: any) => {
         }
 
         if (isSLM && tpIndex !== null) {
+          if (!Array.isArray(studentGrade.slm)) studentGrade.slm = [];
           let slm = studentGrade.slm?.find((s: any) => s.id === item.id);
           if (!slm) {
             slm = {
@@ -369,6 +499,15 @@ export const useSummativeModalLogic = (props: any) => {
           studentGrade[type] = finalValue;
         }
 
+        const student = studentByIdMap.get(String(studentId)) || { id: studentId, namaLengkap: "" };
+        syncDetailedSubjectDescriptions({
+          student,
+          detailedGrade: studentGrade,
+          objectivesForSubject: currentObjectives,
+          settings,
+          activeSlmIds,
+        });
+
         newGrades[studentId] = studentGrade;
         return newGrades;
       });
@@ -383,64 +522,78 @@ export const useSummativeModalLogic = (props: any) => {
         });
       }
     },
-    [isSLM, item, slmName, localObjectives.length, type],
+    [isSLM, item, slmName, localObjectives.length, type, studentByIdMap, currentObjectives, settings, activeSlmIds],
   );
 
   const handleLocalDescriptionChange = useCallback(
     (studentId: string, descType: "highest" | "lowest", value: string) => {
       setLocalGrades((prevGrades) => {
         const newGrades = { ...prevGrades };
-        if (!newGrades[studentId]) return prevGrades;
-        const studentGrade = cloneDetailedGrade(newGrades[studentId]);
-        const student = students.find((s: any) => s.id === studentId);
+        const studentGrade = cloneDetailedGrade(newGrades[studentId]) || {
+          slm: [],
+          sts: null,
+          sas: null,
+        };
+        const student = studentByIdMap.get(String(studentId)) || { id: studentId, namaLengkap: "" };
         const generated = generateSubjectDescription(
           student,
           studentGrade,
           currentObjectives,
           settings,
-          settings?.slmVisibility?.[subject?.id],
+          activeSlmIds,
         );
 
         const descField = "descriptions";
-        if (!studentGrade[descField]) {
+        if (!studentGrade[descField] || typeof studentGrade[descField] !== "object") {
           studentGrade[descField] = {
             highest: generated.highest,
             lowest: generated.lowest,
+            manualHighest: false,
+            manualLowest: false,
           };
         } else {
           if (
-            !studentGrade[descField].highest ||
-            !studentGrade[descField].highest.trim()
+            descType !== "highest" &&
+            !studentGrade[descField].manualHighest &&
+            (!studentGrade[descField].highest || !studentGrade[descField].highest.trim())
           ) {
             studentGrade[descField].highest = generated.highest;
           }
           if (
-            !studentGrade[descField].lowest ||
-            !studentGrade[descField].lowest.trim()
+            descType !== "lowest" &&
+            !studentGrade[descField].manualLowest &&
+            (!studentGrade[descField].lowest || !studentGrade[descField].lowest.trim())
           ) {
             studentGrade[descField].lowest = generated.lowest;
           }
         }
 
         studentGrade[descField][descType] = value;
+        if (descType === "highest") {
+          studentGrade[descField].manualHighest = true;
+        } else {
+          studentGrade[descField].manualLowest = true;
+        }
         newGrades[studentId] = studentGrade;
         return newGrades;
       });
     },
-    [students, currentObjectives, settings, subject?.id],
+    [studentByIdMap, currentObjectives, settings, activeSlmIds],
   );
 
-  const { handleBulkGenerateDescriptions, handlePaste } = useSummativeModalActionsLogic({ 
-    relevantStudents, 
-    subject, 
-    settings, 
-    localObjectives, 
-    setLocalGrades, 
-    showToast, 
-    isSLM, 
-    item, 
-    slmName, 
-    type, 
+  const { handleBulkGenerateDescriptions, handlePaste } = useSummativeModalActionsLogic({
+    relevantStudents,
+    subject,
+    settings,
+    localObjectives,
+    currentObjectives,
+    activeSlmIds,
+    setLocalGrades,
+    showToast,
+    isSLM,
+    item,
+    slmName,
+    type,
   });
 
   const handleWeightChange = (
@@ -483,13 +636,27 @@ export const useSummativeModalLogic = (props: any) => {
   };
 
   const handleDeleteTp = (id: string, index: number) => {
-    setLocalObjectives((prev) => prev.filter((tp) => tp.id !== id));
+    const nextLocalObjectives = localObjectives.filter((tp) => tp.id !== id);
+    const nextObjectivesForSubject = flattenSlmsToObjectives(
+      buildMergedSlms(nextLocalObjectives, slmName)
+    );
+    setLocalObjectives(nextLocalObjectives);
     setLocalGrades((prev) => {
       const newGrades = cloneGradesMap(prev);
       for (const studentId in newGrades) {
-        const slm = newGrades[studentId].slm?.find((s: any) => s.id === item.id);
+        const slm = newGrades[studentId]?.slm?.find((s: any) => s.id === item.id);
         if (slm && slm.scores?.length > index) {
           slm.scores.splice(index, 1);
+        }
+        const student = studentByIdMap.get(String(studentId)) || { id: studentId, namaLengkap: "" };
+        if (newGrades[studentId]) {
+          syncDetailedSubjectDescriptions({
+            student,
+            detailedGrade: newGrades[studentId],
+            objectivesForSubject: nextObjectivesForSubject,
+            settings,
+            activeSlmIds,
+          });
         }
       }
       return newGrades;
@@ -530,7 +697,6 @@ export const useSummativeModalLogic = (props: any) => {
     }
   };
 
-  
   const availableTPsForSelection = useMemo(() => {
     if (!predefinedCurriculum) return [];
     const curriculumKey = subject?.curriculumKey || subject?.fullName || "";

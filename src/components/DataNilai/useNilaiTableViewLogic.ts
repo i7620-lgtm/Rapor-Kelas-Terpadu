@@ -17,8 +17,15 @@ import {
   getGradeNumber,
   getNumericValue,
   getQualitativeCode,
-  generateSubjectDescription
+  generateSubjectDescription,
+  syncDetailedSubjectDescriptions,
 } from "../../utils/nilaiHelpers";
+import {
+  flattenSlmsToObjectives,
+  getObjectivesForSubjectFromStore,
+  getPredefinedSlmsForSubject,
+  getRegisteredSlmsForSubject,
+} from "../../utils/slmResolver";
 
 export const useNilaiTableViewLogic = (props) => {
   const {
@@ -92,11 +99,12 @@ export const useNilaiTableViewLogic = (props) => {
       learningObjectives: latestCurriculumState.learningObjectives || learningObjectives,
       predefinedCurriculum: latestCurriculumState.predefinedCurriculum || predefinedCurriculum,
       subjects: latestSettingsState.subjects || resolvedSubjects,
+      students,
     });
     if (showToast) {
       showToast(`Urungkan: ${entry.label}`, "info");
     }
-  }, [subject.id, settings, learningObjectives, predefinedCurriculum, resolvedSubjects, showToast]);
+  }, [subject.id, settings, learningObjectives, predefinedCurriculum, resolvedSubjects, students, showToast]);
 
   const handleRedo = useCallback(() => {
     const entry = useNilaiHistoryStore.getState().popRedo(subject.id);
@@ -109,11 +117,12 @@ export const useNilaiTableViewLogic = (props) => {
       learningObjectives: latestCurriculumState.learningObjectives || learningObjectives,
       predefinedCurriculum: latestCurriculumState.predefinedCurriculum || predefinedCurriculum,
       subjects: latestSettingsState.subjects || resolvedSubjects,
+      students,
     });
     if (showToast) {
       showToast(`Ulangi: ${entry.label}`, "info");
     }
-  }, [subject.id, settings, learningObjectives, predefinedCurriculum, resolvedSubjects, showToast]);
+  }, [subject.id, settings, learningObjectives, predefinedCurriculum, resolvedSubjects, students, showToast]);
 
   const gradeNumber = useMemo(
     () => getGradeNumber(settings.nama_kelas) ?? 6,
@@ -123,11 +132,10 @@ export const useNilaiTableViewLogic = (props) => {
   const slmTextRefs = useRef({});
   const [truncatedSlmIds, setTruncatedSlmIds] = useState({});
 
-  const predefinedSlms = useMemo(() => {
-    if (!predefinedCurriculum) return [];
-    const curriculumKey = subject.curriculumKey || subject.fullName;
-    return predefinedCurriculum[curriculumKey] || [];
-  }, [predefinedCurriculum, subject]);
+  const predefinedSlms = useMemo(
+    () => getPredefinedSlmsForSubject(predefinedCurriculum, subject),
+    [predefinedCurriculum, subject],
+  );
 
   const calculationConfig = useMemo(
     () => settings.gradeCalculation?.[subject.id] || { method: "rata-rata" },
@@ -140,59 +148,38 @@ export const useNilaiTableViewLogic = (props) => {
     [calculationConfig],
   );
 
-  const objectivesForSubject = useMemo(() => {
-    const gradeKey = `Kelas ${gradeNumber || 6}`;
-    const curriculumKey = subject.curriculumKey || subject.fullName;
-    return (
-      (learningObjectives &&
-        learningObjectives[gradeKey] &&
-        learningObjectives[gradeKey][curriculumKey]) ||
-      []
-    );
-  }, [
-    learningObjectives,
-    gradeNumber,
-    subject.curriculumKey,
-    subject.fullName,
-  ]);
+  const objectivesForSubject = useMemo(
+    () => getObjectivesForSubjectFromStore(learningObjectives, gradeNumber, subject),
+    [learningObjectives, gradeNumber, subject],
+  );
+
+  const registeredSlms = useMemo(
+    () => getRegisteredSlmsForSubject(settings, gradeNumber, subject.id),
+    [settings, gradeNumber, subject.id],
+  );
 
   const allSlms = useAllSlms({
     predefinedSlms,
     subjectId: subject.id,
     objectivesForSubject,
     grades,
+    registeredSlms,
   });
 
-  const [activeSlmIds, setActiveSlmIds] = useState(() => {
+  const resolvedObjectives = useMemo(
+    () => flattenSlmsToObjectives(allSlms),
+    [allSlms],
+  );
+
+  const activeSlmIds = useMemo(() => {
     const savedVisibility = settings.slmVisibility?.[subject.id];
     const allIds = allSlms.map((s) => s.id);
 
-    if (savedVisibility && Array.isArray(savedVisibility)) {
+    if (Array.isArray(savedVisibility)) {
       return savedVisibility.filter((id) => allIds.includes(id));
     }
     return allIds;
-  });
-
-  const prevAllSlmsIdsRef = useRef(allSlms.map((s) => s.id));
-
-  useEffect(() => {
-    const currentIds = allSlms.map((s) => s.id);
-    const prevIds = prevAllSlmsIdsRef.current;
-    const newIds = currentIds.filter((id) => !prevIds.includes(id));
-
-    if (newIds.length > 0) {
-      setActiveSlmIds((prev) => {
-        const next = [...prev, ...newIds];
-        if (onUpdateSlmVisibility) {
-          setTimeout(() => {
-            onUpdateSlmVisibility(subject.id, next);
-          }, 0);
-        }
-        return next;
-      });
-    }
-    prevAllSlmsIdsRef.current = currentIds;
-  }, [allSlms, subject.id, onUpdateSlmVisibility]);
+  }, [settings.slmVisibility, subject.id, allSlms]);
 
   const relevantStudents = useMemo(() => {
     const curriculumKey = subject.curriculumKey || subject.fullName;
@@ -346,6 +333,15 @@ export const useNilaiTableViewLogic = (props) => {
             }
           }
         }
+        if (hasChanged) {
+          syncDetailedSubjectDescriptions({
+            student,
+            detailedGrade,
+            objectivesForSubject: resolvedObjectives,
+            settings,
+            activeSlmIds,
+          });
+        }
         if (hasChanged && !areDetailedGradesEqual(before, detailedGrade)) {
           updates.push({
             studentId: student.id,
@@ -444,7 +440,6 @@ export const useNilaiTableViewLogic = (props) => {
   }, [getSelectionBounds, relevantStudents, gradeByStudentIdMap, columnKeys, mode, settings.predikats, settings.qualitativeGradingMap, subject.id, showToast]);
 
   const handleSaveSlmSettings = (newActiveIds) => {
-    setActiveSlmIds(newActiveIds);
     if (onUpdateSlmVisibility) {
       onUpdateSlmVisibility(subject.id, newActiveIds);
     }
@@ -505,6 +500,7 @@ export const useNilaiTableViewLogic = (props) => {
         learningObjectives: latestCurriculumState.learningObjectives || learningObjectives,
         predefinedCurriculum: latestCurriculumState.predefinedCurriculum || predefinedCurriculum,
         subjects: latestSettingsState.subjects || resolvedSubjects,
+        students,
       }
     );
 
@@ -524,7 +520,7 @@ export const useNilaiTableViewLogic = (props) => {
         },
       ],
     );
-  }, [subject.id, mode, allSlms, settings, learningObjectives, predefinedCurriculum, resolvedSubjects]);
+  }, [subject.id, mode, allSlms, settings, learningObjectives, predefinedCurriculum, resolvedSubjects, students]);
 
   const handleDescriptionChange = useCallback((studentId: string, type: 'highest' | 'lowest', value: string) => {
     const nilaiState = useNilaiStore.getState();
@@ -534,23 +530,25 @@ export const useNilaiTableViewLogic = (props) => {
     const beforeRaw = studentGrade?.detailedGrades?.[subject.id];
     const existingDesc = beforeRaw?.descriptions;
     const prevValue = existingDesc?.[type] ?? "";
+    const manualKey = type === 'highest' ? 'manualHighest' : 'manualLowest';
+    const prevManualFlag = Boolean(existingDesc?.[manualKey]);
 
-    if ((prevValue ?? "") === (value ?? "")) {
+    if ((prevValue ?? "") === (value ?? "") && prevManualFlag) {
       return;
     }
 
     let fallbackDescriptions: { highest?: string; lowest?: string } | undefined;
-    const needsHighest = !existingDesc?.highest || !String(existingDesc.highest).trim();
-    const needsLowest = !existingDesc?.lowest || !String(existingDesc.lowest).trim();
+    const needsHighest = type !== 'highest' && !existingDesc?.manualHighest && (!existingDesc?.highest || !String(existingDesc.highest).trim());
+    const needsLowest = type !== 'lowest' && !existingDesc?.manualLowest && (!existingDesc?.lowest || !String(existingDesc.lowest).trim());
 
-    if (needsHighest || needsLowest) {
+    if (!existingDesc || needsHighest || needsLowest) {
       const student = students.find((s: any) => s.id === studentId);
       const generated = generateSubjectDescription(
         student,
         beforeRaw || { slm: [], sts: null, sas: null },
-        objectivesForSubject,
+        resolvedObjectives,
         settings,
-        settings.slmVisibility?.[subject.id],
+        activeSlmIds,
       );
       fallbackDescriptions = {
         highest: generated.highest,
@@ -580,13 +578,14 @@ export const useNilaiTableViewLogic = (props) => {
           prevValue,
           nextValue: value,
           prevDescriptionsExisted: Boolean(existingDesc),
+          prevManualFlag,
           baselineOtherDescType: !existingDesc ? otherType : undefined,
           baselineOtherDescValue: !existingDesc ? (fallbackDescriptions?.[otherType] ?? "") : undefined,
         },
       ],
       `desc:${studentId}:${type}`,
     );
-  }, [subject.id, students, objectivesForSubject, settings]);
+  }, [subject.id, students, resolvedObjectives, activeSlmIds, settings]);
 
   const handleWeightChange = (
     weightType,
@@ -635,7 +634,8 @@ export const useNilaiTableViewLogic = (props) => {
     subject, 
     settings, 
     allSlms, 
-    objectivesForSubject, 
+    objectivesForSubject: resolvedObjectives, 
+    activeSlmIds,
     onBulkUpdateGrades, 
     showToast, 
     columnKeys, 
@@ -733,7 +733,7 @@ export const useNilaiTableViewLogic = (props) => {
     calculationConfig,
     isWeighting,
     weights,
-    objectivesForSubject,
+    objectivesForSubject: resolvedObjectives,
     allSlms,
     activeSlmIds,
     relevantStudents,

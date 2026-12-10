@@ -69,27 +69,21 @@ export const SummativeTableRow = React.memo<SummativeTableRowProps>(
     handleLocalDescriptionChange,
   }) => {
     const savedDescriptions = studentGrade?.descriptions;
-    const needsHighest =
-      !savedDescriptions?.highest || !savedDescriptions.highest.trim();
-    const needsLowest =
-      !savedDescriptions?.lowest || !savedDescriptions.lowest.trim();
-    let descriptions: { highest: string; lowest: string } = {
-      highest: savedDescriptions?.highest || "",
-      lowest: savedDescriptions?.lowest || "",
+    const generated = generateSubjectDescription(
+      student,
+      studentGrade,
+      currentObjectives,
+      settings,
+      settings.slmVisibility?.[subject.id]
+    );
+    const descriptions: { highest: string; lowest: string } = {
+      highest: savedDescriptions?.manualHighest
+        ? (savedDescriptions.highest ?? "")
+        : generated.highest,
+      lowest: savedDescriptions?.manualLowest
+        ? (savedDescriptions.lowest ?? "")
+        : generated.lowest,
     };
-    if (needsHighest || needsLowest) {
-      const generated = generateSubjectDescription(
-        student,
-        studentGrade,
-        currentObjectives,
-        settings,
-        settings.slmVisibility?.[subject.id]
-      );
-      descriptions = {
-        highest: needsHighest ? generated.highest : savedDescriptions?.highest || "",
-        lowest: needsLowest ? generated.lowest : savedDescriptions?.lowest || "",
-      };
-    }
 
     let average: string | null = null;
     if (isSLM) {

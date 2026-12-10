@@ -99,20 +99,6 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
 
   const savedDescriptions = detailedGrade?.descriptions;
   const descriptions = useMemo(() => {
-    const hasSavedHighest = Boolean(
-      savedDescriptions?.highest && savedDescriptions.highest.trim()
-    );
-    const hasSavedLowest = Boolean(
-      savedDescriptions?.lowest && savedDescriptions.lowest.trim()
-    );
-
-    if (hasSavedHighest && hasSavedLowest) {
-      return {
-        highest: savedDescriptions!.highest,
-        lowest: savedDescriptions!.lowest,
-      };
-    }
-
     const generated = generateSubjectDescription(
       student,
       detailedGrade || {
@@ -126,8 +112,12 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
     );
 
     return {
-      highest: hasSavedHighest ? savedDescriptions!.highest : generated.highest,
-      lowest: hasSavedLowest ? savedDescriptions!.lowest : generated.lowest,
+      highest: savedDescriptions?.manualHighest
+        ? (savedDescriptions.highest ?? "")
+        : generated.highest,
+      lowest: savedDescriptions?.manualLowest
+        ? (savedDescriptions.lowest ?? "")
+        : generated.lowest,
     };
   }, [student, detailedGrade, savedDescriptions, objectivesForSubject, settings, activeSlmIds]);
 
