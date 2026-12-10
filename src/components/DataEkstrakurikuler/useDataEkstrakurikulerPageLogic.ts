@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useCallback } from "react";
 import { useGridSelection } from '../../hooks/useGridSelection';
 import { useTableVirtualizer } from '../../hooks/useTableVirtualizer';
+import { useTableUndoRedo } from '../../hooks/useTableUndoRedo';
 import { getClipboardText } from "../../utils/clipboard";
 import { useStudentsStore } from "../../stores/useStudentsStore";
 import { useSettingsStore } from "../../stores/useSettingsStore";
 import { useExtracurricularStore } from "../../stores/useExtracurricularStore";
+import { useTableHistoryStore } from "../../stores/useTableHistoryStore";
 
 export const MAX_EXTRA_FIELDS = 5;
 
@@ -41,8 +43,32 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
   const studentExtracurriculars = props.studentExtracurriculars || storeStudentExtracurriculars;
   const showToast = props.showToast;
 
-  const onUpdateStudentExtracurriculars = props.onUpdateStudentExtracurriculars || ((newStudentEx: any) => {
-    useExtracurricularStore.getState().setStudentExtracurriculars(newStudentEx);
+  const onUpdateStudentExtracurriculars = useCallback(
+    (newStudentEx: any) => {
+      if (props.onUpdateStudentExtracurriculars) {
+        props.onUpdateStudentExtracurriculars(newStudentEx);
+      } else {
+        useExtracurricularStore.getState().setStudentExtracurriculars(newStudentEx);
+      }
+    },
+    [props],
+  );
+
+  const tableContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const {
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
+  } = useTableUndoRedo<any[]>({
+    scope: "ekstrakurikuler",
+    tableContainerRef,
+    onApplySnapshot: onUpdateStudentExtracurriculars,
+    showToast,
+    disabled: students.length === 0,
   });
 
   const activeExtracurriculars = useMemo(
@@ -116,11 +142,20 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
       descriptions: newDescriptions,
     };
 
+    const before = studentExtracurriculars;
     const newStudentExtracurriculars = studentExtracurriculars
       .filter((se: any) => se.studentId !== studentId)
       .concat(updatedStudentExtra);
 
     onUpdateStudentExtracurriculars(newStudentExtracurriculars);
+    useTableHistoryStore
+      .getState()
+      .recordHistory(
+        "ekstrakurikuler",
+        "Ubah ekstrakurikuler",
+        before,
+        newStudentExtracurriculars,
+      );
   };
 
   const handleDescriptionChange = (studentId: string, activityId: string, description: string) => {
@@ -139,11 +174,21 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
       descriptions: newDescriptions,
     };
 
+    const before = studentExtracurriculars;
     const newStudentExtracurriculars = studentExtracurriculars.filter(
       (se: any) => se.studentId !== studentId,
     );
     newStudentExtracurriculars.push(updatedStudentExtra);
     onUpdateStudentExtracurriculars(newStudentExtracurriculars);
+    useTableHistoryStore
+      .getState()
+      .recordHistory(
+        "ekstrakurikuler",
+        "Ubah deskripsi ekstrakurikuler",
+        before,
+        newStudentExtracurriculars,
+        `ekstra:${studentId}:${activityId}`,
+      );
   };
 
   const {
@@ -203,8 +248,17 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
       }
       
       if (updatedCount > 0) {
+        const before = studentExtracurriculars;
         const resultList = Array.from(newStudentExtracurricularsMap.values());
         onUpdateStudentExtracurriculars(resultList);
+        useTableHistoryStore
+          .getState()
+          .recordHistory(
+            "ekstrakurikuler",
+            `Hapus ${updatedCount} data ekstrakurikuler`,
+            before,
+            resultList,
+          );
         if (showToast) showToast(`${updatedCount} data berhasil dihapus.`, "success");
       }
     }
@@ -354,8 +408,17 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     });
 
     if (updatedCount > 0) {
+      const before = studentExtracurriculars;
       const newExtracurricularsList = Array.from(studentExtraMap.values());
       onUpdateStudentExtracurriculars(newExtracurricularsList);
+      useTableHistoryStore
+        .getState()
+        .recordHistory(
+          "ekstrakurikuler",
+          `Tempel ${updatedCount} ekstrakurikuler`,
+          before,
+          newExtracurricularsList,
+        );
       if (showToast) {
         showToast(
           `${updatedCount} ekstrakurikuler berhasil ditempel.`,
@@ -427,8 +490,17 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     });
 
     if (updatedCount > 0) {
+      const before = studentExtracurriculars;
       const newExtracurricularsList = Array.from(studentExtraMap.values());
       onUpdateStudentExtracurriculars(newExtracurricularsList);
+      useTableHistoryStore
+        .getState()
+        .recordHistory(
+          "ekstrakurikuler",
+          `Tempel ${updatedCount} deskripsi ekstrakurikuler`,
+          before,
+          newExtracurricularsList,
+        );
       if (showToast) {
         showToast(`${updatedCount} deskripsi berhasil ditempel.`, "success");
       }
@@ -450,6 +522,13 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     handlePasteActivity,
     handlePasteDescription,
     studentExtraByIdMap,
+    tableContainerRef,
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
     scrollContainerRef,
     startIndex,
     endIndex,
