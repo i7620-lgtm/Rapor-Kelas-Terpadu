@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useGridSelection } from "../../hooks/useGridSelection";
 import { useTableVirtualizer } from "../../hooks/useTableVirtualizer";
+import { useTableUndoRedo } from "../../hooks/useTableUndoRedo";
 import { getClipboardText } from "../../utils/clipboard";
 import { useStudentsStore } from "../../stores/useStudentsStore";
 import { useAttendanceStore } from "../../stores/useAttendanceStore";
 import { useSettingsStore } from "../../stores/useSettingsStore";
+import { useTableHistoryStore } from "../../stores/useTableHistoryStore";
 
 const parsePastedData = (pasteData: string) => {
   if (!pasteData || typeof pasteData !== "string") {
@@ -66,6 +68,47 @@ const parsePastedData = (pasteData: string) => {
   return { isHorizontal: false, grid: [[trimmed]] };
 };
 
+const buildNextAttendance = (
+  baseAttendance: any[],
+  studentId: string,
+  field: string,
+  value: any,
+) => {
+  const cleanValue =
+    value === "" || value === null || value === undefined
+      ? null
+      : typeof value === "string"
+        ? parseInt(value, 10)
+        : value;
+  const normalizedValue =
+    cleanValue === null || isNaN(cleanValue) ? null : cleanValue;
+
+  let found = false;
+  const next = (baseAttendance || []).map((item: any) => {
+    if (item.studentId === studentId) {
+      found = true;
+      const { semester: _legacySem, ...rest } = item;
+      return {
+        ...rest,
+        [field]: normalizedValue,
+      };
+    }
+    return item;
+  });
+
+  if (!found) {
+    next.push({
+      studentId,
+      sakit: null,
+      izin: null,
+      alpa: null,
+      [field]: normalizedValue,
+    });
+  }
+
+  return next;
+};
+
 export const useDataAbsensiPageLogic = (props: any) => {
   const storeStudents = useStudentsStore((state) => state.students);
   const storeAttendance = useAttendanceStore((state) => state.attendance);
@@ -80,8 +123,32 @@ export const useDataAbsensiPageLogic = (props: any) => {
     useAttendanceStore.getState().updateAttendance(sid, field, val);
   });
 
-  const onBulkUpdateAttendance = props.onBulkUpdateAttendance || ((newAttendance: any) => {
-    useAttendanceStore.getState().setAttendance(newAttendance);
+  const onBulkUpdateAttendance = useCallback(
+    (newAttendance: any) => {
+      if (props.onBulkUpdateAttendance) {
+        props.onBulkUpdateAttendance(newAttendance);
+      } else {
+        useAttendanceStore.getState().setAttendance(newAttendance);
+      }
+    },
+    [props],
+  );
+
+  const tableContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const {
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
+  } = useTableUndoRedo<any[]>({
+    scope: "absensi",
+    tableContainerRef,
+    onApplySnapshot: onBulkUpdateAttendance,
+    showToast,
+    disabled: students.length === 0,
   });
 
   const attendanceByStudentIdMap = useMemo(() => {
@@ -145,6 +212,7 @@ export const useDataAbsensiPageLogic = (props: any) => {
     onEnsureRowVisible: scrollToIndex,
     onDeleteSelection: (bounds) => {
       let updatedCount = 0;
+      const before = attendance;
       const newAttendance = [...attendance];
       
       for (let r = bounds.minR; r <= bounds.maxR; r++) {
@@ -164,6 +232,14 @@ export const useDataAbsensiPageLogic = (props: any) => {
       }
       if (updatedCount > 0) {
         onBulkUpdateAttendance(newAttendance);
+        useTableHistoryStore
+          .getState()
+          .recordHistory(
+            "absensi",
+            `Hapus ${updatedCount} data absensi`,
+            before,
+            newAttendance,
+          );
         if (showToast) showToast(`${updatedCount} data berhasil dihapus.`, "success");
       }
     }
@@ -234,7 +310,18 @@ export const useDataAbsensiPageLogic = (props: any) => {
   }, [getSelectionBounds, students, getAttendanceForStudent, showToast]);
 
   const handleAttendanceChange = (studentId: string, type: string, value: string) => {
+    const before = attendance;
+    const after = buildNextAttendance(before, studentId, type, value);
     onUpdateAttendance(studentId, type, value);
+    useTableHistoryStore
+      .getState()
+      .recordHistory(
+        "absensi",
+        `Ubah absensi ${type}`,
+        before,
+        after,
+        `absensi:${studentId}:${type}`,
+      );
   };
 
   const handlePaste = async (e: any, startStudentId: string, startFieldType: string) => {
@@ -252,6 +339,7 @@ export const useDataAbsensiPageLogic = (props: any) => {
     const startFieldIndex = fields.indexOf(startFieldType);
     if (startFieldIndex === -1) return;
 
+    const before = attendance;
     const attendanceMap = new Map();
     attendance.forEach((a: any) => {
       if (a?.studentId && !attendanceMap.has(a.studentId)) {
@@ -310,6 +398,14 @@ export const useDataAbsensiPageLogic = (props: any) => {
       });
 
       onBulkUpdateAttendance(finalAttendance);
+      useTableHistoryStore
+        .getState()
+        .recordHistory(
+          "absensi",
+          `Tempel ${updatedCount} data absensi`,
+          before,
+          finalAttendance,
+        );
       if (showToast) {
         showToast(`${updatedCount} data absensi berhasil ditempel.`, "success");
       }
@@ -329,6 +425,13 @@ export const useDataAbsensiPageLogic = (props: any) => {
     handleFocusCell,
     handleAttendanceChange,
     handlePaste,
+    tableContainerRef,
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
     scrollContainerRef,
     startIndex,
     endIndex,
