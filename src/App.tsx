@@ -17,6 +17,8 @@ import { useDataSyncCoordinators } from "./hooks/useDataSyncCoordinators";
 import { useExcelManager } from "./hooks/useExcelManager";
 import { useExitWarning } from "./hooks/useExitWarning";
 import { useSettingsStore } from "./stores/useSettingsStore";
+import { useUiStore } from "./stores/useUiStore";
+import { useClassChangeCascade } from "./hooks/useClassChangeCascade";
 import { flushAllPendingWrites } from "./stores/customPersistStorage";
 import { flushRegisteredInputs } from "./utils/dataIntegrity";
 import { handleGlobalFormKeyDown } from "./utils/keyboardNavigation";
@@ -25,6 +27,7 @@ import Navigation from "./components/Navigation";
 import ActivePageRenderer from "./components/ActivePageRenderer";
 import Toast from "./components/Toast";
 import { ExitConfirmationModal } from "./components/ExitConfirmationModal";
+import { ConfirmationModal as ClassChangeConfirmationModal } from "./components/Settings/ConfirmationModal";
 
 const ERaporProcessorModal = lazy(() => import("./components/ERaporProcessorModal"));
 
@@ -72,8 +75,12 @@ const App = () => {
   } = useAppStorage();
 
   const enableExitWarning = useSettingsStore((state) => Boolean(state.settings?.enableExitWarning));
+  const pendingClassLevelChange = useUiStore((state) => state.pendingClassLevelChange);
+  const setPendingClassLevelChange = useUiStore((state) => state.setPendingClassLevelChange);
 
   useDataSyncCoordinators(isDataLoaded);
+
+  const { executeClassChangeCascade } = useClassChangeCascade();
 
   const { handleExportAll, handleImportAll } = useExcelManager({
     setIsLoading,
@@ -92,13 +99,26 @@ const App = () => {
 
   const handleDirectExit = useCallback(async () => {
     flushRegisteredInputs();
+    if (useUiStore.getState().pendingClassLevelChange) {
+      setIsExitModalOpen(false);
+      return;
+    }
     await flushAllPendingWrites();
     setIsExitModalOpen(false);
     setIsSessionClosed(true);
   }, []);
 
   const handleDownloadAndExit = useCallback(async (): Promise<boolean> => {
+    flushRegisteredInputs();
+    if (useUiStore.getState().pendingClassLevelChange) {
+      setIsExitModalOpen(false);
+      return false;
+    }
     const ok = await handleExportAll();
+    if (useUiStore.getState().pendingClassLevelChange) {
+      setIsExitModalOpen(false);
+      return false;
+    }
     if (ok) {
       await flushAllPendingWrites();
       setIsExitModalOpen(false);
@@ -186,6 +206,46 @@ const App = () => {
         onDirectExit={handleDirectExit}
         onDownloadAndExit={handleDownloadAndExit}
       />
+
+      <ClassChangeConfirmationModal
+        isOpen={Boolean(pendingClassLevelChange)}
+        onClose={() => {
+          setPendingClassLevelChange(null);
+          showToast("Perubahan nama kelas dibatalkan.", "info");
+        }}
+        onConfirm={() => {
+          if (!pendingClassLevelChange) return;
+          const { newClassName, oldClassName } = pendingClassLevelChange;
+          setPendingClassLevelChange(null);
+          void executeClassChangeCascade(newClassName, oldClassName, showToast);
+        }}
+        title="Konfirmasi Perubahan Tingkat Kelas"
+      >
+        {pendingClassLevelChange && (
+          <div className="space-y-3">
+            <p>
+              Anda akan mengubah kelas dari{" "}
+              <strong>Kelas {pendingClassLevelChange.oldGradeNumber}</strong> ke{" "}
+              <strong>Kelas {pendingClassLevelChange.newGradeNumber}</strong>.
+            </p>
+            <div className="p-3 bg-red-50 dark:bg-red-950/30 border-l-4 border-red-400 dark:border-red-700 text-red-800 dark:text-red-200 rounded-r-lg">
+              <strong className="font-bold">PERHATIAN:</strong> Tindakan ini akan:
+            </div>
+            <ul className="list-disc list-inside pl-4 text-slate-600 dark:text-slate-300 text-sm space-y-1">
+              <li>
+                Memuat set Lingkup Materi &amp; Tujuan Pembelajaran (SLM &amp; TP) baru untuk Kelas{" "}
+                {pendingClassLevelChange.newGradeNumber}.
+              </li>
+              <li>
+                <strong>MENGHAPUS SEMUA DATA NILAI</strong> yang sudah ada untuk disesuaikan.
+              </li>
+            </ul>
+            <p className="font-semibold text-slate-800 dark:text-slate-100">
+              Apakah Anda yakin ingin melanjutkan?
+            </p>
+          </div>
+        )}
+      </ClassChangeConfirmationModal>
     </div>
   );
 };
