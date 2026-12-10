@@ -4,7 +4,6 @@ import React from 'react';
 import { useSettingsPageLogic } from './Settings/useSettingsPageLogic';
 
 // Modular Sub-components
-import { ConfirmationModal } from './Settings/ConfirmationModal';
 import { KopSuratEditorModal } from './Settings/KopSuratEditorModal';
 
 import { SettingsProfilTab } from './Settings/SettingsProfilTab';
@@ -44,7 +43,6 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
         setIsEditorOpen,
         activeTab,
         setActiveTab,
-        confirmationModal,
         localClassName,
         getStatus,
         handleLocalClassNameChange,
@@ -72,14 +70,6 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                 settings={settings}
                 onSaveLayout={onUpdateKopLayout}
             />
-            <ConfirmationModal 
-                isOpen={confirmationModal.isOpen}
-                onClose={confirmationModal.onClose}
-                onConfirm={confirmationModal.onConfirm}
-                title={confirmationModal.title}
-            >
-                {confirmationModal.children}
-            </ConfirmationModal>
 
             <div className="space-y-4" id="settings-page-root">
                 <div className="text-left" id="settings-header">
