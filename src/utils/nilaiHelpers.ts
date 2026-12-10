@@ -130,22 +130,25 @@ export const lowercaseFirst = (s) => {
 };
 
 export const generateSubjectDescription = (
-  student,
-  detailedGrade,
-  objectivesForSubject,
-  settings,
-  activeSlmIds,
+  student: any,
+  detailedGrade: any,
+  objectivesForSubject: any[],
+  settings: any,
+  activeSlmIds?: any,
 ) => {
   const studentNameRaw =
-    student.namaPanggilan || (student.namaLengkap || "").split(" ")[0];
+    student?.namaPanggilan || (student?.namaLengkap || "").split(" ")[0] || "Ananda";
   const studentName = capitalize(studentNameRaw);
+
+  const escapeRegExp = (str: string) =>
+    str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
   const cleanTpText = (text) => {
     if (!text) return "";
     let cleanedText = String(text).trim();
-    // Remove common prefixes if they exist in the source TP text
+    const safeStudentName = escapeRegExp(studentNameRaw);
     cleanedText = cleanedText.replace(
-      new RegExp(`^ananda\\s+${studentNameRaw}\\s`, "i"),
+      new RegExp(`^ananda\\s+${safeStudentName}\\s`, "i"),
       "",
     );
     cleanedText = cleanedText.replace(/^ananda\s+/i, "");
@@ -158,48 +161,55 @@ export const generateSubjectDescription = (
     return { highest: "", lowest: "" };
   }
 
-  const gradedTps = [];
+  const gradedTps: Array<{ text: string; score: number }> = [];
 
-  if (detailedGrade && detailedGrade.slm) {
-    const tpTextMap = new Map();
+  if (detailedGrade && Array.isArray(detailedGrade.slm)) {
+    const tpTextMap = new Map<string, string[]>();
 
     objectivesForSubject.forEach((obj) => {
+      if (!obj?.slmId) return;
       if (!tpTextMap.has(obj.slmId)) {
         tpTextMap.set(obj.slmId, []);
       }
-      tpTextMap.get(obj.slmId).push(cleanTpText(obj.text));
+      tpTextMap.get(obj.slmId)!.push(cleanTpText(obj.text));
     });
 
-    // Filter SLMs based solely on visibility settings (unified single-semester model)
-    const visibleSlms = detailedGrade.slm.filter((slm) => {
-      return activeSlmIds ? activeSlmIds.includes(slm.id) : true;
-    });
+    // Filter SLMs based on visibility settings
+    const visibleSlms = Array.isArray(activeSlmIds)
+      ? detailedGrade.slm.filter((slm) => activeSlmIds.includes(slm.id))
+      : detailedGrade.slm;
 
-    // Iterate over the student's graded SLMs.
+    const fallbackQualMap: Record<string, number> = {
+      SB: 95,
+      BSH: 85,
+      MB: 75,
+      BB: 35,
+    };
+
     visibleSlms.forEach((slm) => {
       const tpTextsForThisSlm = tpTextMap.get(slm.id);
-      if (tpTextsForThisSlm && slm.scores) {
+      if (tpTextsForThisSlm && Array.isArray(slm.scores)) {
         slm.scores.forEach((score, index) => {
-          // Check for numeric score. If string (qualitative), convert roughly or skip.
-          let numericScore = score;
-
-          if (typeof score === "string") {
-            // Simple mapping for qualitative generation
-            if (score === "SB") numericScore = 95;
-            else if (score === "BSH") numericScore = 85;
-            else if (score === "MB") numericScore = 75;
-            else if (score === "BB") numericScore = 60;
-            else numericScore = null;
+          let numericScore = getNumericValue(score, settings?.qualitativeGradingMap);
+          if (numericScore === null && typeof score === "string") {
+            const upper = score.trim().toUpperCase();
+            if (upper in fallbackQualMap) {
+              numericScore = fallbackQualMap[upper];
+            }
           }
 
           if (
             typeof numericScore === "number" &&
+            !Number.isNaN(numericScore) &&
             index < tpTextsForThisSlm.length
           ) {
-            gradedTps.push({
-              text: tpTextsForThisSlm[index],
-              score: numericScore,
-            });
+            const tpText = tpTextsForThisSlm[index];
+            if (tpText && tpText.trim() !== "") {
+              gradedTps.push({
+                text: tpText,
+                score: numericScore,
+              });
+            }
           }
         });
       }
@@ -207,44 +217,93 @@ export const generateSubjectDescription = (
   }
 
   if (gradedTps.length === 0) {
-    return {
-      highest: `${studentName} belum memiliki nilai TP yang cukup untuk deskripsi.`,
-      lowest: "",
-    };
-  }
-
-  if (gradedTps.length === 1) {
-    return {
-      highest: `${studentName} menunjukkan penguasaan dalam ${lowercaseFirst(gradedTps[0].text)}.`,
-      lowest: "",
-    };
+    return { highest: "", lowest: "" };
   }
 
   const scores = gradedTps.map((tp) => tp.score);
-  const allScoresEqual = scores.every((s) => s === scores[0]);
+  const allScoresEqual = gradedTps.length === 1 || scores.every((s) => s === scores[0]);
 
   if (allScoresEqual) {
     return {
       highest: `${studentName} menunjukkan penguasaan yang merata pada semua tujuan pembelajaran.`,
       lowest: `Terus pertahankan prestasi dan semangat belajar.`,
     };
-  } else {
-    // Find the single highest and single lowest scored TPs
-    let highestTp = gradedTps[0];
-    let lowestTp = gradedTps[0];
+  }
 
-    for (let i = 1; i < gradedTps.length; i++) {
-      if (gradedTps[i].score > highestTp.score) {
-        highestTp = gradedTps[i];
-      }
-      if (gradedTps[i].score < lowestTp.score) {
-        lowestTp = gradedTps[i];
-      }
+  let highestTp = gradedTps[0];
+  let lowestTp = gradedTps[0];
+
+  for (let i = 1; i < gradedTps.length; i++) {
+    if (gradedTps[i].score > highestTp.score) {
+      highestTp = gradedTps[i];
     }
+    if (gradedTps[i].score < lowestTp.score) {
+      lowestTp = gradedTps[i];
+    }
+  }
 
-    return {
-      highest: `${studentName} menunjukkan penguasaan dalam ${lowercaseFirst(highestTp.text)}.`,
-      lowest: `${studentName} perlu bimbingan dalam ${lowercaseFirst(lowestTp.text)}.`,
+  return {
+    highest: `${studentName} menunjukkan penguasaan dalam ${lowercaseFirst(highestTp.text)}.`,
+    lowest: `${studentName} perlu bimbingan dalam ${lowercaseFirst(lowestTp.text)}.`,
+  };
+};
+
+export const syncDetailedSubjectDescriptions = ({
+  student,
+  detailedGrade,
+  objectivesForSubject,
+  settings,
+  activeSlmIds,
+  forceAuto = false,
+}: {
+  student: any;
+  detailedGrade: any;
+  objectivesForSubject: any[];
+  settings: any;
+  activeSlmIds?: string[] | null;
+  forceAuto?: boolean;
+}): boolean => {
+  if (!detailedGrade || typeof detailedGrade !== "object") return false;
+
+  const generated = generateSubjectDescription(
+    student,
+    detailedGrade,
+    objectivesForSubject,
+    settings,
+    activeSlmIds,
+  );
+
+  const prevDesc =
+    detailedGrade.descriptions && typeof detailedGrade.descriptions === "object"
+      ? detailedGrade.descriptions
+      : null;
+
+  const isManualHighest = !forceAuto && Boolean(prevDesc?.manualHighest);
+  const isManualLowest = !forceAuto && Boolean(prevDesc?.manualLowest);
+
+  const nextHighest = isManualHighest ? (prevDesc?.highest ?? "") : generated.highest;
+  const nextLowest = isManualLowest ? (prevDesc?.lowest ?? "") : generated.lowest;
+
+  if (!prevDesc && !nextHighest && !nextLowest) {
+    return false;
+  }
+
+  const changed =
+    !prevDesc ||
+    (prevDesc.highest ?? "") !== nextHighest ||
+    (prevDesc.lowest ?? "") !== nextLowest ||
+    Boolean(prevDesc.manualHighest) !== isManualHighest ||
+    Boolean(prevDesc.manualLowest) !== isManualLowest;
+
+  if (changed) {
+    detailedGrade.descriptions = {
+      ...(prevDesc || {}),
+      highest: nextHighest,
+      lowest: nextLowest,
+      manualHighest: isManualHighest,
+      manualLowest: isManualLowest,
     };
   }
+
+  return changed;
 };
