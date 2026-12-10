@@ -1,5 +1,6 @@
 import React from "react";
 import { EmptyState } from "./EmptyState";
+import { TableHistoryToolbar } from "./ui/TableHistoryToolbar";
 import { useDataEkstrakurikulerPageLogic, MAX_EXTRA_FIELDS } from "./DataEkstrakurikuler/useDataEkstrakurikulerPageLogic";
 
 const DataEkstrakurikulerPage = (props: any) => {
@@ -18,6 +19,13 @@ const DataEkstrakurikulerPage = (props: any) => {
     handlePasteActivity,
     handlePasteDescription,
     studentExtraByIdMap,
+    tableContainerRef,
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
     scrollContainerRef,
     startIndex,
     endIndex,
@@ -42,11 +50,22 @@ const DataEkstrakurikulerPage = (props: any) => {
         />
       ) : (
         <div
+          ref={tableContainerRef}
           className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-7.25rem)] sm:max-h-[calc(100dvh-7.5rem)] lg:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
           onMouseLeave={() => {
             if (isSelecting) setIsSelecting(false);
           }}
         >
+          <TableHistoryToolbar
+            scopeId="ekstrakurikuler"
+            groupLabel="Riwayat perubahan data ekstrakurikuler"
+            canUndo={canUndo}
+            canRedo={canRedo}
+            undoLabel={undoLabel}
+            redoLabel={redoLabel}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+          />
           <div ref={scrollContainerRef} className="flex-1 overflow-auto select-none ekstra-table-container">
             <table className="w-full text-sm text-left text-slate-500 dark:text-slate-400 border-separate border-spacing-0">
               <thead className="text-xs text-slate-700 dark:text-slate-200 uppercase bg-slate-100 dark:bg-slate-800 sticky top-0 z-30">

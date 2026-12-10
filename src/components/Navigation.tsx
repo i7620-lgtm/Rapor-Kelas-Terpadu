@@ -4,7 +4,38 @@ import { AppearanceControls } from './AppearanceControls';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useDragScroll } from '../hooks/useDragScroll';
 
+const useSyncNavHeight = (ref: React.RefObject<HTMLElement | null>) => {
+  React.useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || typeof document === 'undefined') return;
+
+    const updateHeight = () => {
+      const rect = element.getBoundingClientRect();
+      const bottom = Math.max(0, Math.ceil(rect.bottom));
+      document.documentElement.style.setProperty('--app-nav-height', `${bottom}px`);
+    };
+
+    updateHeight();
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateHeight);
+      observer.observe(element);
+    }
+    window.addEventListener('resize', updateHeight);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateHeight);
+      document.documentElement.style.removeProperty('--app-nav-height');
+    };
+  }, [ref]);
+};
+
 const DesktopNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor, currentPageName, enableExitWarning, onRequestExit }: any) => {
+  const headerRef = React.useRef<HTMLElement | null>(null);
+  useSyncNavHeight(headerRef);
+
   const { ref: navRef, isDragging } = useDragScroll<HTMLElement>({
     dragThreshold: 4,
     enableInertia: true,
@@ -21,7 +52,7 @@ const DesktopNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor
   const allNavItems = [...NAV_ITEMS, ...DATA_ACTIONS];
 
   return (
-    <header className="w-full bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm flex flex-col print-hidden flex-shrink-0 z-50 sticky top-0 transition-colors">
+    <header ref={headerRef} className="w-full bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm flex flex-col print-hidden flex-shrink-0 z-50 sticky top-0 transition-colors">
       <div className="flex items-center justify-between px-4 h-12 lg:h-11">
         <div className="flex items-center">
             <h1 className="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 tracking-tight">RKT</h1>
@@ -99,6 +130,9 @@ const DesktopNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor
 };
 
 const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor, isMobileMenuOpen, setIsMobileMenuOpen, currentPageName, enableExitWarning, onRequestExit }: any) => {
+    const headerRef = React.useRef<HTMLElement | null>(null);
+    useSyncNavHeight(headerRef);
+
     const handleNavClick = (id: any) => {
         setActivePage(id);
         setIsMobileMenuOpen(false);
@@ -114,6 +148,7 @@ const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor,
     return (
         <div className="print-hidden sticky top-0 z-50 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
             <header 
+                ref={headerRef}
                 className="h-12 flex items-center justify-between px-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 active:bg-slate-100 dark:active:bg-slate-700 select-none transition-colors duration-150"
                 onClick={() => {
                     setIsMobileMenuOpen(!isMobileMenuOpen);

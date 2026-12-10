@@ -1,5 +1,6 @@
 import React from "react";
 import { EmptyState } from "./EmptyState";
+import { TableHistoryToolbar } from "./ui/TableHistoryToolbar";
 import { useCatatanWaliKelasPageLogic } from "./CatatanWaliKelas/useCatatanWaliKelasPageLogic";
 
 export interface CatatanWaliKelasPageProps {
@@ -21,6 +22,13 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
     handleFocusCell,
     handleNoteChange,
     handlePaste,
+    tableContainerRef,
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
     scrollContainerRef,
     startIndex,
     endIndex,
@@ -49,11 +57,22 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
         />
       ) : (
         <div
+          ref={tableContainerRef}
           className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-7.25rem)] sm:max-h-[calc(100dvh-7.5rem)] lg:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
           onMouseLeave={() => {
             if (isSelecting) setIsSelecting(false);
           }}
         >
+          <TableHistoryToolbar
+            scopeId="catatan"
+            groupLabel="Riwayat perubahan catatan wali kelas"
+            canUndo={canUndo}
+            canRedo={canRedo}
+            undoLabel={undoLabel}
+            redoLabel={redoLabel}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+          />
           <div
             ref={scrollContainerRef}
             className="flex-1 overflow-auto select-none catatan-table-container"
