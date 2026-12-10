@@ -35,6 +35,7 @@ export const initialSettings = {
   gradeCalculation: {},
   qualitativeGradingMap: { SB: 95, BSH: 85, MB: 75, BB: 35 },
   slmVisibility: {}, 
+  slmRegistry: {},
   kop_layout: [],
   piagam_layout: [],
   show_aksara_bali: true,
