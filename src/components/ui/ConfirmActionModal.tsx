@@ -84,6 +84,7 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
       ariaLabelledBy={titleId}
       ariaDescribedBy={description ? descId : undefined}
       showCloseButton={false}
+      bodyClassName="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-4"
       footer={
         <>
           <button
@@ -106,7 +107,6 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
         </>
       }
     >
-      <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
         <div className="flex items-start gap-3.5">
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconContainerClass}`}
@@ -176,7 +176,6 @@ export const ConfirmActionModal: React.FC<ConfirmActionModalProps> = ({
             {warningNote}
           </div>
         )}
-      </div>
     </AppModalShell>
   );
 };

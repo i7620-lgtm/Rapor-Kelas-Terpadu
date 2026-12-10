@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useModalBehavior } from '../../hooks/useModalBehavior';
 
@@ -54,7 +55,7 @@ export const AppModalShell: React.FC<AppModalShellProps> = ({
   overlayClassName = '',
   cardClassName = '',
   headerClassName = '',
-  bodyClassName = 'p-4 sm:p-6 overflow-y-auto flex-1',
+  bodyClassName = 'p-4 sm:p-6 overflow-y-auto flex-1 min-h-0',
   footerClassName = '',
   onOverlayClickExtra,
   children,
@@ -77,9 +78,9 @@ export const AppModalShell: React.FC<AppModalShellProps> = ({
 
   const hasStructuredHeader = Boolean(title || contextLabel || headerRight || (showCloseButton && onClose));
 
-  return (
+  const modalMarkup = (
     <div
-      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-black/65 backdrop-blur-sm p-2 sm:p-4 text-left animate-fade-in ${overlayClassName}`}
+      className={`fixed inset-x-0 bottom-0 top-[var(--app-nav-height,0px)] ${zIndexClass} flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4 lg:p-5 text-left animate-fade-in ${overlayClassName}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -96,7 +97,7 @@ export const AppModalShell: React.FC<AppModalShellProps> = ({
         ref={dialogRef}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl w-full ${maxWidthClass} max-h-[92dvh] flex flex-col overflow-hidden text-left focus:outline-none ${cardClassName}`}
+        className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl w-full ${maxWidthClass} max-h-full flex flex-col overflow-hidden text-left focus:outline-none ${cardClassName}`}
       >
         {hasStructuredHeader && (
           <div
@@ -161,4 +162,6 @@ export const AppModalShell: React.FC<AppModalShellProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalMarkup, document.body) : modalMarkup;
 };
