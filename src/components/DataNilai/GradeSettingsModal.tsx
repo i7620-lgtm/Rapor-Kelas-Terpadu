@@ -72,7 +72,7 @@ export const GradeSettingsModal: React.FC<GradeSettingsModalProps> = ({
       contextLabel="Data Nilai / Pengaturan"
       title="Pengaturan Nilai & Perhitungan Rapor"
       subtitle={`Pengaturan untuk mata pelajaran: ${subject?.fullName || subject?.label || "-"}`}
-      bodyClassName="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1"
+      bodyClassName="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 min-h-0"
       footer={
         <>
           <button

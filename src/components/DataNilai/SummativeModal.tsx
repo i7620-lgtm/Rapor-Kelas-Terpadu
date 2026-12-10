@@ -85,9 +85,9 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
       <AppModalShell
         isOpen={isOpen}
         onClose={onClose}
-        zIndexClass="z-50"
+        zIndexClass="z-[60]"
         maxWidthClass="max-w-6xl"
-        cardClassName="max-h-[94dvh] sm:max-h-[92vh]"
+        cardClassName="max-h-full"
         ariaLabelledBy={!isSLM ? "summative-modal-title" : undefined}
       >
         <div className="p-2.5 sm:p-3.5 lg:p-5 border-b border-slate-200 dark:border-slate-800 flex-shrink-0 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-2 lg:gap-3">
@@ -160,7 +160,7 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 min-h-0 overflow-auto">
           {isSLM && (
             <div className="p-2.5 sm:p-3 lg:p-4 border-b border-slate-200 dark:border-slate-800 space-y-1.5 lg:space-y-2">
               {localObjectives.map((tp: any, index: number) => (

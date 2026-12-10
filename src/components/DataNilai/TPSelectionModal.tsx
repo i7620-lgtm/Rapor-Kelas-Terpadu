@@ -228,7 +228,7 @@ export const TPSelectionModal: React.FC<TPSelectionModalProps> = ({
           </select>
         </div>
       }
-      bodyClassName="flex flex-col overflow-hidden flex-1"
+      bodyClassName="flex flex-col overflow-hidden flex-1 min-h-0"
       footerClassName="sm:justify-between"
       footer={
         <>
@@ -280,7 +280,7 @@ export const TPSelectionModal: React.FC<TPSelectionModalProps> = ({
       </div>
 
       {/* Content Body */}
-      <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 min-h-[220px]">
+      <div className="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 space-y-4">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-12 gap-3">
             <RefreshCw className="w-7 h-7 text-indigo-600 dark:text-indigo-400 animate-spin" />

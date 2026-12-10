@@ -128,7 +128,7 @@ export const ManageSlmModal: React.FC<ManageSlmModalProps> = (props) => {
         maxWidthClass="max-w-4xl"
         contextLabel="Data Nilai / Pengelolaan Materi"
         title={`Atur Lingkup Materi & TP untuk ${subject?.label || subject?.fullName || "Mapel"}`}
-        bodyClassName="p-3 sm:p-4 lg:p-6 space-y-3 lg:space-y-4 overflow-y-auto flex-1"
+        bodyClassName="p-3 sm:p-4 lg:p-6 space-y-3 lg:space-y-4 overflow-y-auto flex-1 min-h-0"
         footer={
           <>
             <button

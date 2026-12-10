@@ -771,4 +771,3 @@ export const useNilaiTableViewLogic = (props) => {
     measureRow,
   };
 };
- 
