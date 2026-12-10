@@ -33,6 +33,7 @@ export interface GradeCellPatchChange {
   prevDescriptionsExisted?: boolean;
   baselineOtherDescType?: "highest" | "lowest";
   baselineOtherDescValue?: string;
+  prevManualFlag?: boolean;
 }
 
 export type GradeSnapshotChange = GradeBulkSnapshotChange | GradeCellPatchChange;
@@ -142,6 +143,8 @@ export const areDetailedGradesEqual = (a: any, b: any): boolean => {
       if (!valA || !valB) return false;
       if ((valA.highest ?? "") !== (valB.highest ?? "")) return false;
       if ((valA.lowest ?? "") !== (valB.lowest ?? "")) return false;
+      if (Boolean(valA.manualHighest) !== Boolean(valB.manualHighest)) return false;
+      if (Boolean(valA.manualLowest) !== Boolean(valB.manualLowest)) return false;
       continue;
     }
 
