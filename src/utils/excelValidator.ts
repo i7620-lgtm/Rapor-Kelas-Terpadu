@@ -89,6 +89,7 @@ export const validateAndSanitizeImportedData = (
     "gradeCalculation",
     "qualitativeGradingMap",
     "slmVisibility",
+    "slmRegistry",
     "kop_layout",
     "piagam_layout",
     "kop_layout_Genap",
@@ -233,6 +234,38 @@ export const validateAndSanitizeImportedData = (
         settings.slmVisibility[subId] = visArray.map((v) => safeString(v));
       } else {
         settings.slmVisibility[subId] = [];
+      }
+    });
+  }
+
+  // SLM Registry sanitization
+  settings.slmRegistry = {};
+  const rawRegistry =
+    typeof rawSettings.slmRegistry === "string"
+      ? (() => {
+          try {
+            return JSON.parse(rawSettings.slmRegistry);
+          } catch {
+            return {};
+          }
+        })()
+      : rawSettings.slmRegistry;
+  if (rawRegistry && typeof rawRegistry === "object" && !Array.isArray(rawRegistry)) {
+    Object.entries(rawRegistry).forEach(([gKey, subMap]: [string, any]) => {
+      if (!subMap || typeof subMap !== "object" || Array.isArray(subMap)) return;
+      const cleanSubMap: Record<string, Array<{ id: string; name: string }>> = {};
+      Object.entries(subMap).forEach(([subId, list]: [string, any]) => {
+        if (Array.isArray(list)) {
+          cleanSubMap[subId] = list
+            .filter((item) => item && item.id)
+            .map((item) => ({
+              id: safeString(item.id),
+              name: safeString(item.name || "Lingkup Materi"),
+            }));
+        }
+      });
+      if (Object.keys(cleanSubMap).length > 0) {
+        settings.slmRegistry[gKey] = cleanSubMap;
       }
     });
   }

@@ -326,6 +326,7 @@ const createFreshInitialSettings = () => ({
   qualitativeGradingMap: { ...initialSettings.qualitativeGradingMap },
   gradeCalculation: {},
   slmVisibility: {},
+  slmRegistry: {},
   kop_layout: [],
   piagam_layout: [],
 });
