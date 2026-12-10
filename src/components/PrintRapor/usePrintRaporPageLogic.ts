@@ -84,7 +84,8 @@ function buildReportSubjectsForStudent(
   gradeData: any,
   subjects: any[],
   learningObjectives: any,
-  settings: any
+  settings: any,
+  predefinedCurriculum?: any
 ) {
   const result: Array<{ id: string; name: string; grade: any; highest: string; lowest: string }> = [];
   const processedGroups = new Set<string>();
@@ -129,7 +130,7 @@ function buildReportSubjectsForStudent(
       const config = groupConfigs[groupName](groupSubjects);
       if (config && config.subject) {
         const grade = gradeData?.finalGrades?.[config.subject.id];
-        const desc = generateDescription(student, config.subject, gradeData, learningObjectives, settings);
+        const desc = generateDescription(student, config.subject, gradeData, learningObjectives, settings, predefinedCurriculum);
         result.push({
           id: config.subject.id,
           name: config.name,
@@ -150,7 +151,7 @@ function buildReportSubjectsForStudent(
     }
     if (!isGrouped) {
       const grade = gradeData?.finalGrades?.[subject.id];
-      const desc = generateDescription(student, subject, gradeData, learningObjectives, settings);
+      const desc = generateDescription(student, subject, gradeData, learningObjectives, settings, predefinedCurriculum);
       result.push({
         id: subject.id,
         name: subject.fullName,
@@ -325,6 +326,7 @@ export const usePrintRaporPageLogic = ({ showToast }: UsePrintRaporPageLogicProp
     const currentStudentExtra = useExtracurricularStore.getState().studentExtracurriculars;
     const currentExtracurriculars = useSettingsStore.getState().extracurriculars;
     const currentLearningObjectives = useCurriculumStore.getState().learningObjectives;
+    const currentPredefinedCurriculum = useCurriculumStore.getState().predefinedCurriculum;
     const currentCocurricularData = useCocurricularStore.getState().cocurricularData;
     const studentPhotoUrls = useStudentsStore.getState().studentPhotoUrls;
 
@@ -386,7 +388,8 @@ export const usePrintRaporPageLogic = ({ showToast }: UsePrintRaporPageLogicProp
             gradeData,
             currentSubjects,
             currentLearningObjectives,
-            currentSettings
+            currentSettings,
+            currentPredefinedCurriculum
           ),
           cocurricularDescription: buildCocurricularDescriptionText(student, currentSettings, currentCocurricularData),
           extraActivities,
