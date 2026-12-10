@@ -12,6 +12,7 @@ import { usePrintStore } from '../stores/usePrintStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { useStudentsStore } from '../stores/useStudentsStore';
 import { useSummaryStore } from '../stores/useSummaryStore';
+import { useTableHistoryStore } from '../stores/useTableHistoryStore';
 import { flushRegisteredInputs } from './dataIntegrity';
 import {
   IMAGE_KEYS,
@@ -363,6 +364,7 @@ export const executeSelectiveDataClear = async (
     useStudentsStore.getState().setAllStudentPhotoUrls({});
     useStudentsStore.getState().setStudents([]);
     usePrintStore.getState().setSelectedStudentId('all');
+    useTableHistoryStore.getState().clearScopeHistory('siswa');
     if (hasIndexedDB) {
       await cleanupUnusedStudentPhotosInDB(new Set());
     }
@@ -380,18 +382,22 @@ export const executeSelectiveDataClear = async (
 
   if (effective.cocurricular) {
     useCocurricularStore.getState().setCocurricularData({});
+    useTableHistoryStore.getState().clearScopeHistory('kokurikuler');
   }
 
   if (effective.studentExtracurriculars) {
     useExtracurricularStore.getState().setStudentExtracurriculars([]);
+    useTableHistoryStore.getState().clearScopeHistory('ekstrakurikuler');
   }
 
   if (effective.attendance) {
     useAttendanceStore.getState().setAttendance([]);
+    useTableHistoryStore.getState().clearScopeHistory('absensi');
   }
 
   if (effective.notes) {
     useNotesStore.getState().setNotes({});
+    useTableHistoryStore.getState().clearScopeHistory('catatan');
   }
 
   // 3. Reset Settings, Images, Subjects, Extracurricular Presets & Curriculum back to initial app defaults
