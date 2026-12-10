@@ -1,5 +1,7 @@
 import { useState, useRef } from 'react';
-import { getGradeNumber } from '../../utils/nilaiHelpers';
+import { getNumericValue as getNumericValueFromHelpers } from '../../utils/nilaiHelpers';
+import { resolveSubjectObjectives } from '../../utils/slmResolver';
+import { useCurriculumStore } from '../../stores/useCurriculumStore';
 
 interface Subject {
   id: string;
@@ -32,16 +34,7 @@ interface UseERaporProcessorProps {
 }
 
 const getNumericValue = (score: any, qualitativeGradingMap: Record<string, number> | undefined) => {
-  if (typeof score === 'number') return score;
-  if (
-    typeof score === 'string' &&
-    qualitativeGradingMap &&
-    typeof qualitativeGradingMap[score] === 'number' &&
-    Number.isFinite(qualitativeGradingMap[score])
-  ) {
-    return qualitativeGradingMap[score];
-  }
-  return null;
+  return getNumericValueFromHelpers(score, qualitativeGradingMap);
 };
 
 export const useERaporProcessor = ({
@@ -223,25 +216,19 @@ export const useERaporProcessor = ({
       const XLSX = await import('xlsx');
       const { workbook, ws, subject, studentMap, tpMapping, fileName: currentFileName, nilaiRaporColIndex } = analysisResult;
 
-      const currentGradeNumber = getGradeNumber(settings?.nama_kelas);
-      let objectivesForSubject: any[] = [];
+      const resolvedObjectives = resolveSubjectObjectives({
+        settings,
+        subject,
+        learningObjectives,
+        predefinedCurriculum: useCurriculumStore.getState().predefinedCurriculum,
+        grades,
+      });
 
-      if (currentGradeNumber !== null && learningObjectives) {
-        let objectivesForCurrentClass = null;
-        for (const key in learningObjectives) {
-          if (getGradeNumber(key) === currentGradeNumber) {
-            objectivesForCurrentClass = learningObjectives[key];
-            break;
-          }
-        }
-        objectivesForSubject = objectivesForCurrentClass?.[subject.fullName] || [];
-      }
-
-      const activeSlmIds = settings?.slmVisibility?.[subject.id];
+      const activeSlmIds = resolvedObjectives.activeSlmIds;
 
       const tpTextMap = new Map<string, string[]>();
 
-      objectivesForSubject.forEach((obj) => {
+      resolvedObjectives.flatObjectives.forEach((obj) => {
         if (!tpTextMap.has(obj.slmId)) {
           tpTextMap.set(obj.slmId, []);
         }
