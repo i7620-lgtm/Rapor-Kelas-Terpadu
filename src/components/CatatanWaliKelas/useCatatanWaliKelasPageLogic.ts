@@ -1,11 +1,13 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useGridSelection } from '../../hooks/useGridSelection';
 import { useTableVirtualizer } from '../../hooks/useTableVirtualizer';
+import { useTableUndoRedo } from '../../hooks/useTableUndoRedo';
 import { getClipboardText } from "../../utils/clipboard";
 import { useStudentsStore } from "../../stores/useStudentsStore";
 import { useNotesStore } from "../../stores/useNotesStore";
 import { useNilaiStore } from "../../stores/useNilaiStore";
 import { useSettingsStore } from "../../stores/useSettingsStore";
+import { useTableHistoryStore } from "../../stores/useTableHistoryStore";
 
 export const useCatatanWaliKelasPageLogic = (props: any) => {
   const storeStudents = useStudentsStore((state) => state.students);
@@ -23,6 +25,34 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
 
   const onUpdateNote = props.onUpdateNote || ((sid: string, note: string) => {
     useNotesStore.getState().updateNote(sid, note);
+  });
+
+  const onBulkUpdateNotes = useCallback(
+    (nextNotes: Record<string, string>) => {
+      if (props.onBulkUpdateNotes) {
+        props.onBulkUpdateNotes(nextNotes);
+      } else {
+        useNotesStore.getState().setNotes(nextNotes);
+      }
+    },
+    [props],
+  );
+
+  const tableContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const {
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
+  } = useTableUndoRedo<Record<string, string>>({
+    scope: "catatan",
+    tableContainerRef,
+    onApplySnapshot: onBulkUpdateNotes,
+    showToast,
+    disabled: students.length === 0,
   });
 
   const getNoteKey = (studentId: string) => studentId;
@@ -150,7 +180,12 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
       note = `${nickname} memiliki bakat yang unik. Ia ${masteryDescription} mata pelajaran ${subjectsString}. Namun, ia perlu lebih disiplin dan tekun dalam mengejar ketertinggalan di mata pelajaran lainnya. Jangan mudah menyerah, dengan bimbingan yang tepat dan kemauan yang kuat, ia pasti bisa lebih baik lagi.`;
     }
 
+    const before = notes;
+    const after = { ...before, [student.id]: note };
     onUpdateNote(student.id, note);
+    useTableHistoryStore
+      .getState()
+      .recordHistory("catatan", "Buat catatan otomatis", before, after);
   };
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -189,6 +224,9 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
     containerClass: 'catatan-table-container',
     onEnsureRowVisible: scrollToIndex,
     onDeleteSelection: (bounds) => {
+      const before = notes;
+      const nextNotes = { ...before };
+      const changedIds: string[] = [];
       let updatedCount = 0;
       
       for (let r = bounds.minR; r <= bounds.maxR; r++) {
@@ -196,8 +234,9 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
           if (r >= 0 && c === 0) {
             const student = students[r];
             if (student) {
-              if (notes[student.id]) {
-                onUpdateNote(student.id, "");
+              if (before[student.id]) {
+                nextNotes[student.id] = "";
+                changedIds.push(student.id);
                 updatedCount++;
               }
             }
@@ -205,8 +244,23 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
         }
       }
       
-      if (updatedCount > 0 && showToast) {
-        showToast(`${updatedCount} catatan berhasil dihapus.`, "success");
+      if (updatedCount > 0) {
+        if (props.onUpdateNote && !props.onBulkUpdateNotes) {
+          changedIds.forEach((sid) => props.onUpdateNote(sid, ""));
+        } else {
+          onBulkUpdateNotes(nextNotes);
+        }
+        useTableHistoryStore
+          .getState()
+          .recordHistory(
+            "catatan",
+            `Hapus ${updatedCount} catatan wali kelas`,
+            before,
+            nextNotes,
+          );
+        if (showToast) {
+          showToast(`${updatedCount} catatan berhasil dihapus.`, "success");
+        }
       }
     }
   });
@@ -262,7 +316,18 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
   }, [getSelectionBounds, students, notes, showToast]);
 
   const handleNoteChange = (studentId: string, note: string) => {
+    const before = notes;
+    const after = { ...before, [studentId]: note };
     onUpdateNote(studentId, note);
+    useTableHistoryStore
+      .getState()
+      .recordHistory(
+        "catatan",
+        "Ubah catatan wali kelas",
+        before,
+        after,
+        `catatan:${studentId}`,
+      );
   };
 
   const handlePaste = async (e: React.ClipboardEvent, startStudentId: string) => {
@@ -279,6 +344,9 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
     const studentIndex = students.findIndex((s) => s.id === startStudentId);
     if (studentIndex === -1) return;
 
+    const before = notes;
+    const nextNotes = { ...before };
+    const changes: Array<{ studentId: string; note: string }> = [];
     let updatedCount = 0;
 
     rows.forEach((row, rIndex) => {
@@ -293,19 +361,36 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
           const transposedStudentIndex = studentIndex + cIndex;
           if (transposedStudentIndex >= students.length) return;
           const targetStudent = students[transposedStudentIndex];
-          onUpdateNote(targetStudent.id, colVal);
+          nextNotes[targetStudent.id] = colVal;
+          changes.push({ studentId: targetStudent.id, note: colVal });
           updatedCount++;
         });
         return;
       }
 
       const noteValue = columns[0];
-      onUpdateNote(student.id, noteValue);
+      nextNotes[student.id] = noteValue;
+      changes.push({ studentId: student.id, note: noteValue });
       updatedCount++;
     });
 
-    if (updatedCount > 0 && showToast) {
-      showToast(`${updatedCount} catatan berhasil ditempel.`, "success");
+    if (updatedCount > 0) {
+      if (props.onUpdateNote && !props.onBulkUpdateNotes) {
+        changes.forEach((ch) => props.onUpdateNote(ch.studentId, ch.note));
+      } else {
+        onBulkUpdateNotes(nextNotes);
+      }
+      useTableHistoryStore
+        .getState()
+        .recordHistory(
+          "catatan",
+          `Tempel ${updatedCount} catatan wali kelas`,
+          before,
+          nextNotes,
+        );
+      if (showToast) {
+        showToast(`${updatedCount} catatan berhasil ditempel.`, "success");
+      }
     }
   };
 
@@ -322,6 +407,13 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
     handleFocusCell,
     handleNoteChange,
     handlePaste,
+    tableContainerRef,
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
     scrollContainerRef,
     startIndex,
     endIndex,
