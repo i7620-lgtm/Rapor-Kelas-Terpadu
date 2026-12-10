@@ -15,6 +15,11 @@ import { useCocurricularStore } from '../../stores/useCocurricularStore';
 import { useFormativeStore } from '../../stores/useFormativeStore';
 import { registerPendingFlush } from '../../utils/dataIntegrity';
 import { dataURLToBlob, saveStudentPhotoBlob } from '../../utils/imageDB';
+import { useTableUndoRedo } from '../../hooks/useTableUndoRedo';
+import {
+    cloneHistoryValue,
+    useTableHistoryStore,
+} from '../../stores/useTableHistoryStore';
 
 const emptyStudent = studentFieldDefinitions.reduce((acc, field) => {
     acc[field.key] = '';
@@ -70,11 +75,18 @@ export const useDataSiswaPageLogic = (props) => {
     });
 
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [studentToDelete, setStudentToDelete] = useState<any | null>(null);
     const [localStudents, setLocalStudents] = useState(students || []);
     const localStudentsRef = useRef(localStudents);
     const syncTimerRef = useRef<any>(null);
     const isDirtyRef = useRef(false);
     const isMountedRef = useRef(true);
+    const tableContainerRef = useRef<HTMLDivElement | null>(null);
+    const pendingHistoryBaselineRef = useRef<{
+        before: any[];
+        label: string;
+        coalesceKey: string;
+    } | null>(null);
 
     const flushPendingStudents = useCallback(() => {
         if (syncTimerRef.current) {
@@ -83,7 +95,17 @@ export const useDataSiswaPageLogic = (props) => {
         }
         if (isDirtyRef.current) {
             isDirtyRef.current = false;
-            onBulkSaveStudents(localStudentsRef.current);
+            const latest = localStudentsRef.current;
+            if (pendingHistoryBaselineRef.current) {
+                const { before, label, coalesceKey } = pendingHistoryBaselineRef.current;
+                pendingHistoryBaselineRef.current = null;
+                useTableHistoryStore
+                    .getState()
+                    .recordHistory('siswa', label, before, latest, coalesceKey);
+            }
+            onBulkSaveStudents(latest);
+        } else {
+            pendingHistoryBaselineRef.current = null;
         }
     }, [onBulkSaveStudents]);
 
@@ -104,16 +126,65 @@ export const useDataSiswaPageLogic = (props) => {
         }
     }, [students]);
 
-    const commitStudentsImmediate = useCallback((nextStudents: any[]) => {
-        if (syncTimerRef.current) {
-            clearTimeout(syncTimerRef.current);
-            syncTimerRef.current = null;
-        }
-        isDirtyRef.current = false;
-        localStudentsRef.current = nextStudents;
-        setLocalStudents(nextStudents);
-        onBulkSaveStudents(nextStudents);
-    }, [onBulkSaveStudents]);
+    const commitStudentsImmediate = useCallback(
+        (
+            nextStudents: any[],
+            historyMeta?: { label: string; coalesceKey?: string }
+        ) => {
+            if (syncTimerRef.current) {
+                clearTimeout(syncTimerRef.current);
+                syncTimerRef.current = null;
+            }
+            isDirtyRef.current = false;
+            pendingHistoryBaselineRef.current = null;
+            const prevStudents = localStudentsRef.current;
+            localStudentsRef.current = nextStudents;
+            setLocalStudents(nextStudents);
+            if (historyMeta) {
+                useTableHistoryStore
+                    .getState()
+                    .recordHistory(
+                        'siswa',
+                        historyMeta.label,
+                        prevStudents,
+                        nextStudents,
+                        historyMeta.coalesceKey
+                    );
+            }
+            onBulkSaveStudents(nextStudents);
+        },
+        [onBulkSaveStudents]
+    );
+
+    const applyStudentsSnapshot = useCallback(
+        (snapshot: any[]) => {
+            if (syncTimerRef.current) {
+                clearTimeout(syncTimerRef.current);
+                syncTimerRef.current = null;
+            }
+            isDirtyRef.current = false;
+            pendingHistoryBaselineRef.current = null;
+            localStudentsRef.current = snapshot;
+            setLocalStudents(snapshot);
+            onBulkSaveStudents(snapshot);
+        },
+        [onBulkSaveStudents]
+    );
+
+    const {
+        canUndo,
+        canRedo,
+        undoLabel,
+        redoLabel,
+        handleUndo,
+        handleRedo,
+    } = useTableUndoRedo<any[]>({
+        scope: 'siswa',
+        tableContainerRef,
+        onBeforeApply: flushPendingStudents,
+        onApplySnapshot: applyStudentsSnapshot,
+        showToast,
+    });
 
     const nameField = useMemo(() => studentFieldDefinitions.find(f => f.key === 'namaLengkap'), []);
     const otherFields = useMemo(() => studentFieldDefinitions.filter(f => f.key !== 'namaLengkap'), []);
@@ -157,6 +228,7 @@ export const useDataSiswaPageLogic = (props) => {
         containerClass: 'siswa-table-container',
         onEnsureRowVisible: scrollToIndex,
         onDeleteSelection: (bounds) => {
+            flushPendingStudents();
             let updatedCount = 0;
             const newStudents = localStudentsRef.current.map((s) => ({ ...s }));
             for (let r = bounds.minR; r <= bounds.maxR; r++) {
@@ -174,7 +246,9 @@ export const useDataSiswaPageLogic = (props) => {
                 }
             }
             if (updatedCount > 0) {
-                commitStudentsImmediate(newStudents);
+                commitStudentsImmediate(newStudents, {
+                    label: `Hapus ${updatedCount} data siswa`,
+                });
                 if (showToast) showToast(`${updatedCount} data berhasil dihapus.`, "success");
             }
         }
@@ -314,6 +388,7 @@ export const useDataSiswaPageLogic = (props) => {
     };
     
     const handleBulkAdd = (count) => {
+        flushPendingStudents();
         const newStudents = [];
         const timestamp = Date.now();
         for (let i = 0; i < count; i++) {
@@ -324,11 +399,14 @@ export const useDataSiswaPageLogic = (props) => {
         }
         
         const updatedStudents = [...localStudentsRef.current, ...newStudents];
-        commitStudentsImmediate(updatedStudents);
+        commitStudentsImmediate(updatedStudents, {
+            label: `Tambah ${count} baris siswa`,
+        });
         showToast(`${count} baris siswa baru berhasil ditambahkan.`, 'success');
     };
 
     const handleMoveStudent = (index, direction) => {
+        flushPendingStudents();
         const base = localStudentsRef.current;
         if ((direction === -1 && index === 0) || (direction === 1 && index === base.length - 1)) return;
         
@@ -337,20 +415,57 @@ export const useDataSiswaPageLogic = (props) => {
         newStudents[index] = newStudents[index + direction];
         newStudents[index + direction] = temp;
         
-        commitStudentsImmediate(newStudents);
+        commitStudentsImmediate(newStudents, {
+            label: 'Pindah urutan siswa',
+        });
     };
 
     const handleDelete = (studentId) => {
         flushPendingStudents();
-        const student = students.find(s => s.id === studentId);
-        if (window.confirm(`Apakah Anda yakin ingin menghapus data siswa ${student?.namaLengkap || 'ini'}? Tindakan ini tidak dapat diurungkan.`)) {
-            isDirtyRef.current = false;
-            onDeleteStudent(studentId);
-            if (showToast) showToast('Siswa berhasil dihapus.', 'success');
+        const student =
+            localStudentsRef.current.find((s) => s.id === studentId) ||
+            students.find((s) => s.id === studentId);
+        if (student) {
+            setStudentToDelete(student);
         }
     };
 
+    const confirmDeleteStudent = () => {
+        if (!studentToDelete) return;
+        flushPendingStudents();
+        isDirtyRef.current = false;
+        pendingHistoryBaselineRef.current = null;
+        const deletedId = String(studentToDelete.id);
+        onDeleteStudent(studentToDelete.id);
+        useTableHistoryStore.getState().clearScopeHistory('siswa');
+        useTableHistoryStore.getState().pruneStudentFromDependentScopes(deletedId);
+        setStudentToDelete(null);
+        if (showToast) showToast('Siswa berhasil dihapus.', 'success');
+    };
+
+    const cancelDeleteStudent = () => {
+        setStudentToDelete(null);
+    };
+
     const handleInputChange = (studentId, fieldKey, value) => {
+        const nextCoalesceKey = `siswa:${studentId}:${fieldKey}`;
+        if (
+            isDirtyRef.current &&
+            pendingHistoryBaselineRef.current &&
+            pendingHistoryBaselineRef.current.coalesceKey !== nextCoalesceKey
+        ) {
+            flushPendingStudents();
+        }
+        if (!pendingHistoryBaselineRef.current) {
+            const fieldLabel =
+                allEditableFields.find((f) => f?.key === fieldKey)?.label || fieldKey;
+            pendingHistoryBaselineRef.current = {
+                before: cloneHistoryValue(localStudentsRef.current),
+                label: `Ubah ${fieldLabel}`,
+                coalesceKey: nextCoalesceKey,
+            };
+        }
+
         const nextStudents = localStudentsRef.current.map((s) =>
             s.id === studentId ? { ...s, [fieldKey]: value } : s
         );
@@ -362,11 +477,7 @@ export const useDataSiswaPageLogic = (props) => {
             clearTimeout(syncTimerRef.current);
         }
         syncTimerRef.current = setTimeout(() => {
-            syncTimerRef.current = null;
-            if (isDirtyRef.current) {
-                isDirtyRef.current = false;
-                onBulkSaveStudents(localStudentsRef.current);
-            }
+            flushPendingStudents();
         }, 500);
     };
 
@@ -387,6 +498,7 @@ export const useDataSiswaPageLogic = (props) => {
 
         if (rows.length === 0) return;
 
+        flushPendingStudents();
         const baseStudents = localStudentsRef.current;
         const startStudentIndex = baseStudents.findIndex(s => s.id === startStudentId);
         const startFieldIndex = allEditableFields.findIndex(f => f.key === startFieldKey);
@@ -407,6 +519,7 @@ export const useDataSiswaPageLogic = (props) => {
                 if (currentFieldIndex >= allEditableFields.length) return;
 
                 const targetField = allEditableFields[currentFieldIndex];
+                if (!targetField || targetField.type === 'photo') return;
                 const rawValue = value.trim();
 
                 newStudents[currentStudentIndex] = {
@@ -417,8 +530,12 @@ export const useDataSiswaPageLogic = (props) => {
             });
         });
 
-        commitStudentsImmediate(newStudents);
-        showToast(`${updatedCount} data berhasil ditempel (paste).`, 'success');
+        if (updatedCount > 0) {
+            commitStudentsImmediate(newStudents, {
+                label: `Tempel ${updatedCount} data siswa`,
+            });
+            showToast(`${updatedCount} data berhasil ditempel (paste).`, 'success');
+        }
     };
 
     return {
@@ -431,6 +548,9 @@ export const useDataSiswaPageLogic = (props) => {
         handleBulkAdd,
         handleMoveStudent,
         handleDelete,
+        studentToDelete,
+        confirmDeleteStudent,
+        cancelDeleteStudent,
         handleInputChange,
         handleInputBlur,
         handlePaste,
@@ -446,6 +566,13 @@ export const useDataSiswaPageLogic = (props) => {
         otherFields,
         setLocalStudents,
         onBulkSaveStudents,
+        tableContainerRef,
+        canUndo,
+        canRedo,
+        undoLabel,
+        redoLabel,
+        handleUndo,
+        handleRedo,
         scrollContainerRef,
         startIndex,
         endIndex,
