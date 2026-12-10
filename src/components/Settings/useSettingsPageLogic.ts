@@ -1,7 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { removeImageBackground } from '../../utils/TransliterationUtil';
 import { useSettingsStore } from '../../stores/useSettingsStore';
+import { useUiStore } from '../../stores/useUiStore';
 import { useClassChangeCascade } from '../../hooks/useClassChangeCascade';
+import { registerPendingFlush } from '../../utils/dataIntegrity';
+import { getGradeNumber } from '../../utils/nilaiHelpers';
 import { moveFocusByFormNavigation } from '../../utils/keyboardNavigation';
 import {
     IMAGE_KEYS,
@@ -16,7 +19,7 @@ interface UseSettingsPageLogicProps {
     onSettingsChange?: (e: any) => void;
     onSave?: () => void;
     onUpdateKopLayout?: (elements: any[]) => void;
-    showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
+    showToast: (msg: string, type: 'success' | 'error' | 'info' | 'warning') => void;
 }
 
 export const useSettingsPageLogic = ({
@@ -31,6 +34,7 @@ export const useSettingsPageLogic = ({
     const setSubjects = useSettingsStore((state) => state.setSubjects);
     const extracurriculars = useSettingsStore((state) => state.extracurriculars);
     const setExtracurriculars = useSettingsStore((state) => state.setExtracurriculars);
+    const pendingClassLevelChange = useUiStore((state) => state.pendingClassLevelChange);
 
     const { executeClassChangeCascade } = useClassChangeCascade();
 
@@ -101,91 +105,80 @@ export const useSettingsPageLogic = ({
     });
 
     const [isEditorOpen, setIsEditorOpen] = useState(false);
-    const [activeTab, setActiveTab] = useState('profil');
-    const [confirmationModal, setConfirmationModal] = useState<{
-        isOpen: boolean;
-        title: string;
-        children: React.ReactNode;
-        onConfirm: () => void;
-        onClose: () => void;
-    }>({ 
-        isOpen: false, 
-        title: '', 
-        children: null, 
-        onConfirm: () => {}, 
-        onClose: () => {} 
-    });
+    const [activeTab, setActiveTabState] = useState('profil');
     const [localClassName, setLocalClassName] = useState(settings.nama_kelas || '');
-    
-    const getGradeNumber = (str: string) => {
-        if (!str) return null;
-        const trimmedStr = String(str).trim();
-        
-        const arabicMatch = trimmedStr.match(/\d+/);
-        if (arabicMatch) {
-            return parseInt(arabicMatch[0], 10);
-        }
-    
-        const upperStr = trimmedStr.toUpperCase();
-        if (upperStr.startsWith('VI')) return 6;
-        if (upperStr.startsWith('V')) return 5;
-        if (upperStr.startsWith('IV')) return 4;
-        if (upperStr.startsWith('III')) return 3;
-        if (upperStr.startsWith('II')) return 2;
-        if (upperStr.startsWith('I')) return 1;
-    
-        return null;
-    };
+    const localClassNameRef = useRef(settings.nama_kelas || '');
 
     const getStatus = (value: any) => value && String(value).trim() !== '' ? 'good' : 'bad';
 
     useEffect(() => {
-        setLocalClassName(settings.nama_kelas || '');
-    }, [settings.nama_kelas]);
+        if (!pendingClassLevelChange) {
+            const stored = settings.nama_kelas || '';
+            localClassNameRef.current = stored;
+            setLocalClassName(stored);
+        }
+    }, [settings.nama_kelas, pendingClassLevelChange]);
 
     const handleLocalClassNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setLocalClassName(e.target.value);
+        const nextValue = e.target.value;
+        localClassNameRef.current = nextValue;
+        setLocalClassName(nextValue);
     };
 
-    const commitClassNameChange = () => {
-        const oldGradeNumber = getGradeNumber(settings.nama_kelas);
-        const newGradeNumber = getGradeNumber(localClassName);
-
-        if (localClassName !== settings.nama_kelas) {
-            if (oldGradeNumber !== null && newGradeNumber !== null && oldGradeNumber !== newGradeNumber) {
-                const handleConfirm = () => {
-                    executeClassChangeCascade(localClassName, settings.nama_kelas, showToast);
-                    setConfirmationModal(prev => ({ ...prev, isOpen: false }));
-                };
-
-                const handleClose = () => {
-                    setLocalClassName(settings.nama_kelas); // revert change
-                    showToast('Perubahan nama kelas dibatalkan.', 'info');
-                    setConfirmationModal(prev => ({ ...prev, isOpen: false }));
-                };
-
-                setConfirmationModal({
-                    isOpen: true,
-                    title: `Konfirmasi Perubahan Tingkat Kelas`,
-                    children: React.createElement('div', { className: 'space-y-3' }, 
-                        React.createElement('p', null, `Anda akan mengubah kelas dari `, React.createElement('strong', null, `Kelas ${oldGradeNumber}`), ` ke `, React.createElement('strong', null, `Kelas ${newGradeNumber}`), `.`),
-                        React.createElement('div', { className: 'p-3 bg-red-50 border-l-4 border-red-400 text-red-800' }, 
-                            React.createElement('strong', { className: 'font-bold' }, `PERHATIAN:`), ` Tindakan ini akan:`),
-                        React.createElement('ul', { className: 'list-disc list-inside pl-4 text-slate-500 text-sm' }, 
-                            React.createElement('li', null, `Memuat set Lingkup Materi & Tujuan Pembelajaran (SLM & TP) baru untuk Kelas ${newGradeNumber}.`),
-                            React.createElement('li', null, React.createElement('strong', null, `MENGHAPUS SEMUA DATA NILAI`), ` yang sudah ada untuk disesuaikan.`)
-                        ),
-                        React.createElement('p', { className: 'font-semibold' }, `Apakah Anda yakin ingin melanjutkan?`)
-                    ),
-                    onConfirm: handleConfirm,
-                    onClose: handleClose
-                });
-            } else {
-                executeClassChangeCascade(localClassName, settings.nama_kelas, showToast);
-                if (onSave) onSave();
-            }
+    const flushPendingClassName = useCallback(() => {
+        const pendingName = localClassNameRef.current;
+        const savedName = useSettingsStore.getState().settings?.nama_kelas || '';
+        if (pendingName === savedName) {
+            return;
         }
-    };
+
+        const oldGradeNumber = getGradeNumber(savedName);
+        const newGradeNumber = getGradeNumber(pendingName);
+
+        if (oldGradeNumber !== null && newGradeNumber !== null && oldGradeNumber !== newGradeNumber) {
+            const currentPending = useUiStore.getState().pendingClassLevelChange;
+            if (
+                currentPending &&
+                currentPending.newClassName === pendingName &&
+                currentPending.oldClassName === savedName
+            ) {
+                return;
+            }
+
+            useUiStore.getState().setPendingClassLevelChange({
+                newClassName: pendingName,
+                oldClassName: savedName,
+                oldGradeNumber,
+                newGradeNumber,
+            });
+            return;
+        }
+
+        void executeClassChangeCascade(pendingName, savedName, showToast);
+        if (onSave) onSave();
+    }, [executeClassChangeCascade, onSave, showToast]);
+
+    const flushPendingClassNameRef = useRef(flushPendingClassName);
+    flushPendingClassNameRef.current = flushPendingClassName;
+
+    useEffect(() => {
+        const unregister = registerPendingFlush('settings:nama_kelas', () => {
+            flushPendingClassNameRef.current();
+        });
+        return () => {
+            unregister();
+            flushPendingClassNameRef.current();
+        };
+    }, []);
+
+    const setActiveTab = useCallback((nextTab: string) => {
+        flushPendingClassNameRef.current();
+        setActiveTabState(nextTab);
+    }, []);
+
+    const commitClassNameChange = useCallback(() => {
+        flushPendingClassName();
+    }, [flushPendingClassName]);
 
     const handleClassNameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') {
@@ -267,8 +260,6 @@ export const useSettingsPageLogic = ({
         setIsEditorOpen,
         activeTab,
         setActiveTab,
-        confirmationModal,
-        setConfirmationModal,
         localClassName,
         setLocalClassName,
         getStatus,
