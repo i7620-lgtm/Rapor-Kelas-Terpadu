@@ -1,7 +1,7 @@
 import React from 'react';
 import { NAV_ITEMS, DATA_ACTIONS } from '../constants';
 import { AppearanceControls } from './AppearanceControls';
-import { PWAInstallButton } from './PWAInstallButton';
+import { PWAInstallButton, PWAInstallGuideModal } from './PWAInstallButton';
 import { useDragScroll } from '../hooks/useDragScroll';
 
 const useSyncNavHeight = (ref: React.RefObject<HTMLElement | null>) => {
@@ -131,6 +131,7 @@ const DesktopNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor
 
 const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor, isMobileMenuOpen, setIsMobileMenuOpen, currentPageName, enableExitWarning, onRequestExit }: any) => {
     const headerRef = React.useRef<HTMLElement | null>(null);
+    const [isInstallGuideOpen, setIsInstallGuideOpen] = React.useState(false);
     useSyncNavHeight(headerRef);
 
     const handleNavClick = (id: any) => {
@@ -160,7 +161,7 @@ const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor,
                     <h2 className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">{currentPageName}</h2>
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                    <PWAInstallButton compact={true} />
+                    <PWAInstallButton compact={true} responsiveVisibility="tablet-up" />
                     <AppearanceControls compact={true} />
                     {enableExitWarning && onRequestExit && (
                       <button
@@ -251,11 +252,25 @@ const MobileNav = ({ activePage, setActivePage, onExport, onImport, onIsiERapor,
                                 >
                                     Kebijakan Privasi
                                 </a>
+                                <PWAInstallButton
+                                    variant="menu"
+                                    responsiveVisibility="phone-only"
+                                    onOpenGuide={() => {
+                                        setIsMobileMenuOpen(false);
+                                        setIsInstallGuideOpen(true);
+                                    }}
+                                    onInstallTriggered={() => setIsMobileMenuOpen(false)}
+                                />
                             </div>
                         </div>
                     </div>
                 </>
             )}
+
+            <PWAInstallGuideModal
+                isOpen={isInstallGuideOpen}
+                onClose={() => setIsInstallGuideOpen(false)}
+            />
         </div>
     );
 };
