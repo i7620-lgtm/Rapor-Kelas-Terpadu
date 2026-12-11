@@ -21,4 +21,16 @@ describe('Header Drag Scroll Hook & Integration', () => {
     expect(navText).toContain('cursor-grabbing');
     expect(navText).toContain('draggable={false}');
   });
+
+  it('moves PWAInstallButton into the hamburger menu on smartphone viewports so the mobile header stays unobstructed', () => {
+    const navText = readFileSync(resolve(process.cwd(), 'src/components/Navigation.tsx'), 'utf-8');
+    const pwaText = readFileSync(resolve(process.cwd(), 'src/components/PWAInstallButton.tsx'), 'utf-8');
+
+    expect(navText).toContain('<PWAInstallButton compact={true} responsiveVisibility="tablet-up" />');
+    expect(navText).toContain('variant="menu"');
+    expect(navText).toContain('responsiveVisibility="phone-only"');
+    expect(navText).toContain('<PWAInstallGuideModal');
+    expect(pwaText).toContain("'hidden sm:inline-flex'");
+    expect(pwaText).toContain("'inline-flex sm:hidden'");
+  });
 });
