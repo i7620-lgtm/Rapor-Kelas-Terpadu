@@ -1,31 +1,19 @@
-import React, { useState } from 'react';
-import { Download, MoreVertical, Share, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Download, MoreVertical, Share } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { AppModalShell } from './ui/AppModalShell';
 
-interface PWAInstallButtonProps {
-  compact?: boolean;
+interface PWAInstallGuideModalProps {
+  isOpen: boolean;
+  onClose: () => void;
 }
 
-export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = false }) => {
-  const { isInstallable, isInstalled, isIOS, isAndroid, isInIframe, install } = usePWAInstall();
-  const [showGuideModal, setShowGuideModal] = useState(false);
-
-  if (isInstalled) {
-    return null;
-  }
-
-  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    if (isInstallable) {
-      void install();
-    } else {
-      setShowGuideModal(true);
-    }
-  };
-
-  const buttonTitle = isInstallable
-    ? 'Install aplikasi ke perangkat'
-    : 'Cara install aplikasi ke perangkat';
+export const PWAInstallGuideModal: React.FC<PWAInstallGuideModalProps> = ({
+  isOpen,
+  onClose,
+}) => {
+  const { isIOS, isAndroid, isInIframe } = usePWAInstall();
+  const understandButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const getGuideContent = () => {
     if (isInIframe) {
@@ -99,20 +87,105 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
   const guide = getGuideContent();
 
   return (
+    <AppModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      zIndexClass="z-[100]"
+      maxWidthClass="max-w-sm"
+      initialFocusRef={understandButtonRef}
+      title={guide.title}
+      bodyClassName="p-4 sm:p-5 space-y-3 overflow-y-auto flex-1 min-h-0"
+      footer={
+        <button
+          ref={understandButtonRef}
+          type="button"
+          onClick={onClose}
+          className="w-full h-9 lg:h-auto py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-xs sm:text-sm font-semibold text-white transition-colors cursor-pointer"
+        >
+          Mengerti
+        </button>
+      }
+    >
+      <div className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        {guide.steps.map((step, index) => (
+          <p key={index} className="flex items-start gap-2">
+            <span className="font-bold text-indigo-600 dark:text-indigo-400">{index + 1}.</span>
+            <span>{step}</span>
+          </p>
+        ))}
+      </div>
+      <div className="rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 px-3 py-2 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
+        Pembaruan aplikasi berjalan otomatis tanpa perlu menghapus cache atau data situs, sehingga data siswa dan nilai tetap aman.
+      </div>
+    </AppModalShell>
+  );
+};
+
+interface PWAInstallButtonProps {
+  compact?: boolean;
+  variant?: 'header' | 'menu';
+  responsiveVisibility?: 'always' | 'tablet-up' | 'phone-only';
+  onOpenGuide?: () => void;
+  onInstallTriggered?: () => void;
+}
+
+export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
+  compact = false,
+  variant = 'header',
+  responsiveVisibility = 'always',
+  onOpenGuide,
+  onInstallTriggered,
+}) => {
+  const { isInstallable, isInstalled, install } = usePWAInstall();
+  const [showGuideModal, setShowGuideModal] = useState(false);
+
+  if (isInstalled) {
+    return null;
+  }
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (isInstallable) {
+      onInstallTriggered?.();
+      void install();
+    } else if (onOpenGuide) {
+      onOpenGuide();
+    } else {
+      setShowGuideModal(true);
+    }
+  };
+
+  const buttonTitle = isInstallable
+    ? 'Install aplikasi ke perangkat'
+    : 'Cara install aplikasi ke perangkat';
+
+  const displayClass =
+    responsiveVisibility === 'tablet-up'
+      ? 'hidden sm:inline-flex'
+      : responsiveVisibility === 'phone-only'
+        ? 'inline-flex sm:hidden'
+        : 'inline-flex';
+
+  const baseClass =
+    variant === 'menu'
+      ? `h-8 ${displayClass} items-center justify-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-sm transition-colors cursor-pointer shrink-0 whitespace-nowrap`
+      : compact
+        ? `h-8 ${displayClass} items-center gap-1 px-2 sm:px-2.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap`
+        : `${displayClass} items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap`;
+
+  return (
     <>
       <button
         type="button"
         onClick={handleClick}
         title={buttonTitle}
         aria-label="Install App"
-        className={
-          compact
-            ? 'h-8 inline-flex items-center gap-1 px-2 sm:px-2.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-xs transition-colors cursor-pointer shrink-0'
-            : 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-xs transition-colors cursor-pointer shrink-0'
-        }
+        className={baseClass}
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
-        {compact ? (
+        {variant === 'menu' ? (
+          <span>Install App</span>
+        ) : compact ? (
           <>
             <span className="hidden sm:inline">Install App</span>
             <span className="sm:hidden">Install</span>
@@ -122,51 +195,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
         )}
       </button>
 
-      {showGuideModal && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4"
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowGuideModal(false);
-          }}
-        >
-          <div
-            className="w-full max-w-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xl text-left"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                {guide.title}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowGuideModal(false)}
-                aria-label="Tutup"
-                className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="mt-3 space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              {guide.steps.map((step, index) => (
-                <p key={index} className="flex items-start gap-2">
-                  <span className="font-bold text-indigo-600 dark:text-indigo-400">{index + 1}.</span>
-                  <span>{step}</span>
-                </p>
-              ))}
-            </div>
-            <div className="mt-3 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 px-3 py-2 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
-              Pembaruan aplikasi berjalan otomatis tanpa perlu menghapus cache atau data situs, sehingga data siswa dan nilai tetap aman.
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowGuideModal(false)}
-              className="mt-3.5 w-full h-8 lg:h-auto py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-xs sm:text-sm font-semibold text-white transition-colors cursor-pointer"
-            >
-              Mengerti
-            </button>
-          </div>
-        </div>
+      {!onOpenGuide && (
+        <PWAInstallGuideModal
+          isOpen={showGuideModal}
+          onClose={() => setShowGuideModal(false)}
+        />
       )}
     </>
   );
