@@ -2,7 +2,12 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { studentFieldDefinitions } from '../../constants';
 import { processImageWithWorker } from '../../workers/workerManager';
-import { getClipboardText } from '../../utils/clipboard';
+import {
+    computeCursorInsertResult,
+    isEditableTextControlElement,
+    resolvePasteIntent,
+    restoreInputCaretPosition,
+} from '../../utils/clipboard';
 import { useGridSelection } from '../../hooks/useGridSelection';
 import { useTableVirtualizer } from '../../hooks/useTableVirtualizer';
 import { useStudentsStore } from '../../stores/useStudentsStore';
@@ -212,6 +217,8 @@ export const useDataSiswaPageLogic = (props) => {
         getItemKey: getStudentRowKey,
     });
 
+    const onGridPasteRef = useRef<((e: ClipboardEvent, anchor: { r: number; c: number }) => void) | null>(null);
+
     const {
         selectionBounds,
         isSelecting,
@@ -227,6 +234,7 @@ export const useDataSiswaPageLogic = (props) => {
         minColIndex: -1,
         containerClass: 'siswa-table-container',
         onEnsureRowVisible: scrollToIndex,
+        onGridPaste: (e, anchor) => onGridPasteRef.current?.(e, anchor),
         onDeleteSelection: (bounds) => {
             flushPendingStudents();
             let updatedCount = 0;
@@ -485,12 +493,41 @@ export const useDataSiswaPageLogic = (props) => {
         flushPendingStudents();
     };
 
-    const handlePaste = async (e, startStudentId, startFieldKey) => {
-        e.preventDefault();
-        const pasteData = await getClipboardText(e);
-        
+    const handlePaste = async (e: any, startStudentId: string, startFieldKey: string) => {
+        const rawTarget = (e?.currentTarget || e?.target) as HTMLElement | null;
+        const targetEl = isEditableTextControlElement(rawTarget) ? rawTarget : null;
+        const selStart = targetEl ? targetEl.selectionStart : null;
+        const selEnd = targetEl ? targetEl.selectionEnd : null;
+        const currentVal = targetEl ? targetEl.value : '';
+
+        if (e?.preventDefault) {
+            e.preventDefault();
+        }
+
+        const bounds = getSelectionBounds();
+        const hasMultiCellSelection = Boolean(bounds && (bounds.maxR > bounds.minR || bounds.maxC > bounds.minC));
+        const intent = await resolvePasteIntent(e, {
+            hasMultiCellSelection,
+            allowSemicolonGridSplit: false,
+            allowWhitespaceNumericGridSplit: false,
+            activeElement: targetEl,
+        });
+
+        if (intent.mode === 'cursor' && targetEl) {
+            const { nextValue, nextCaret } = computeCursorInsertResult(
+                currentVal,
+                selStart,
+                selEnd,
+                intent.text,
+            );
+            handleInputChange(startStudentId, startFieldKey, nextValue);
+            restoreInputCaretPosition(targetEl, nextCaret);
+            return;
+        }
+
+        const pasteData = intent.text;
         if (!pasteData) return;
-        
+
         let rows = pasteData.split(/\r\n|\n|\r/);
         if (rows.length > 0 && rows[rows.length - 1] === '') {
             rows.pop();
@@ -536,6 +573,13 @@ export const useDataSiswaPageLogic = (props) => {
             });
             showToast(`${updatedCount} data berhasil ditempel (paste).`, 'success');
         }
+    };
+
+    onGridPasteRef.current = (e, anchor) => {
+        const student = localStudentsRef.current[anchor.r];
+        const field = allEditableFields[anchor.c];
+        if (!student || !field || field.type === 'photo') return;
+        handlePaste(e, student.id, field.key);
     };
 
     return {
