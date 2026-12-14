@@ -7,6 +7,7 @@ import type {
   VectorPiagamPayload,
   VectorRaporPayload,
 } from '../types/pdfExport';
+import { computeTiedRankSet } from '../utils/nilaiHelpers';
 
 type ProgressCallback = (current: number, total: number, statusText: string) => void;
 
@@ -127,7 +128,8 @@ function drawKopHeader(
   pdf: jsPDF,
   kopElements: VectorKopElement[],
   pageWidth: number,
-  images: { logoDinas?: ResolvedPdfImage | null; logoSekolah?: ResolvedPdfImage | null }
+  images: { logoDinas?: ResolvedPdfImage | null; logoSekolah?: ResolvedPdfImage | null },
+  topMarginCm = MARGIN_TOP
 ) {
   const contentWidth = pageWidth - MARGIN_LR * 2;
   const viewBoxW = 800;
@@ -155,7 +157,7 @@ function drawKopHeader(
         align = 'right';
         xCm = MARGIN_LR + (el.x + (el.width || 0)) * scaleX;
       }
-      const yCm = MARGIN_TOP + (el.y + (el.fontSize || 12) * 0.85) * scaleY;
+      const yCm = topMarginCm + (el.y + (el.fontSize || 12) * 0.85) * scaleY;
       pdf.text(String(el.content || ''), xCm, yCm, { align });
     } else if (el.type === 'image') {
       const img =
@@ -169,7 +171,7 @@ function drawKopHeader(
           pdf,
           img,
           MARGIN_LR + el.x * scaleX,
-          MARGIN_TOP + el.y * scaleY,
+          topMarginCm + el.y * scaleY,
           (el.width || 80) * scaleX,
           (el.height || 80) * scaleY
         );
@@ -177,7 +179,7 @@ function drawKopHeader(
     } else if (el.type === 'line') {
       const x1 = MARGIN_LR + el.x * scaleX;
       const x2 = MARGIN_LR + (el.x + (el.width || 780)) * scaleX;
-      const yCm = MARGIN_TOP + el.y * scaleY;
+      const yCm = topMarginCm + el.y * scaleY;
       pdf.setDrawColor(0, 0, 0);
       pdf.setLineWidth(Math.max(0.03, ((el.height || 3) * scaleY)));
       pdf.line(x1, yCm, x2, yCm);
@@ -887,7 +889,25 @@ function buildVectorPiagam(payload: VectorPiagamPayload, onProgress?: ProgressCa
 }
 
 function buildVectorLeger(payload: VectorLegerPayload, onProgress?: ProgressCallback): ArrayBuffer {
-  const { formatWidth, formatHeight, orientation, settings, displaySubjects, processedData, statistics, kkm, printOptions, kopElements, images } = payload;
+  const {
+    formatWidth,
+    formatHeight,
+    orientation,
+    settings,
+    layoutMode,
+    topMarginCm,
+    bottomMarginCm,
+    contentTopCm,
+    page1Data,
+    page2Data,
+    displaySubjects,
+    processedData,
+    statistics,
+    kkm,
+    printOptions,
+    kopElements,
+    images,
+  } = payload;
   const pdf = new jsPDF({
     orientation,
     unit: 'cm',
@@ -896,22 +916,13 @@ function buildVectorLeger(payload: VectorLegerPayload, onProgress?: ProgressCall
 
   onProgress?.(0, 1, 'Menyusun leger nilai vektor...');
 
+  const effectiveTopMargin = topMarginCm ?? MARGIN_TOP;
+  const effectiveBottomMargin = bottomMarginCm ?? MARGIN_BOTTOM;
+  const isDense = layoutMode === 'single_dense';
+  const isCompactMode = layoutMode === 'single_compact' || isDense;
+  const effectiveContentTop = contentTopCm ?? (effectiveTopMargin + 4.3 + 0.25);
+
   const contentW = formatWidth - MARGIN_LR * 2;
-  drawKopHeader(pdf, kopElements, formatWidth, images);
-
-  let y = HEADER_BOTTOM_Y + 0.25;
-  pdf.setFont('times', 'bold');
-  pdf.setFontSize(12);
-  pdf.setTextColor(0, 0, 0);
-  pdf.text('LEGER NILAI AKHIR SISWA', formatWidth / 2, y, { align: 'center' });
-  y += 0.55;
-
-  pdf.setFont('times', 'normal');
-  pdf.setFontSize(9.5);
-  const metaText = `Kelas: ${safeStr(settings?.nama_kelas, '-')}   |   Semester: ${safeStr(settings?.semester, '-')}   |   Tahun Pelajaran: ${safeStr(settings?.tahun_ajaran, '-')}`;
-  pdf.text(metaText, formatWidth / 2, y, { align: 'center' });
-  y += 0.45;
-
   const noW = 0.7;
   const namaW = 4.5;
   const nisnW = 1.8;
@@ -922,6 +933,24 @@ function buildVectorLeger(payload: VectorLegerPayload, onProgress?: ProgressCall
   const subjCount = Math.max(1, displaySubjects.length);
   const subjAreaW = Math.max(4, contentW - noW - namaW - nisnW - nisW - jmlW - avgW - rankW);
   const colSubjW = subjAreaW / subjCount;
+  const fallbackTiedRankSet = computeTiedRankSet(processedData);
+
+  const renderHeaderSection = (titleSuffix = ''): number => {
+    drawKopHeader(pdf, kopElements, formatWidth, images, effectiveTopMargin);
+    let y = effectiveContentTop + 0.2;
+    pdf.setFont('times', 'bold');
+    pdf.setFontSize(isDense ? 10 : isCompactMode ? 11 : 12);
+    pdf.setTextColor(0, 0, 0);
+    pdf.text(`LEGER NILAI AKHIR SISWA${titleSuffix}`, formatWidth / 2, y, { align: 'center' });
+    y += isDense ? 0.38 : isCompactMode ? 0.44 : 0.55;
+
+    pdf.setFont('times', 'normal');
+    pdf.setFontSize(isDense ? 8.5 : 9.5);
+    const metaText = `Kelas: ${safeStr(settings?.nama_kelas, '-')}   |   Semester: ${safeStr(settings?.semester, '-')}   |   Tahun Pelajaran: ${safeStr(settings?.tahun_ajaran, '-')}`;
+    pdf.text(metaText, formatWidth / 2, y, { align: 'center' });
+    y += isDense ? 0.3 : isCompactMode ? 0.36 : 0.45;
+    return y;
+  };
 
   const drawLegerHeader = (topY: number): number => {
     const h = 1.05;
@@ -979,79 +1008,90 @@ function buildVectorLeger(payload: VectorLegerPayload, onProgress?: ProgressCall
     return topY + h;
   };
 
-  y = drawLegerHeader(y);
-  const rowH = processedData.length > 34 ? 0.43 : 0.5;
-  const maxLegerY = formatHeight - MARGIN_BOTTOM - 0.4;
+  const drawStudentRows = (students: typeof processedData, startY: number, rowHeight: number): number => {
+    let cy = startY;
+    students.forEach((student) => {
+      const isTiedRank =
+        typeof student.isTiedRank === 'boolean'
+          ? student.isTiedRank
+          : fallbackTiedRankSet.has(student.rank);
 
-  processedData.forEach((student) => {
-    if (y + rowH > maxLegerY) {
-      pdf.addPage([formatWidth, formatHeight], orientation);
-      y = drawLegerHeader(MARGIN_TOP);
-    }
+      if (isTiedRank) pdf.setFillColor(243, 232, 255);
+      else if (student.rank === 1) pdf.setFillColor(254, 240, 138);
+      else if (student.rank === 2) pdf.setFillColor(254, 215, 170);
+      else if (student.rank === 3) pdf.setFillColor(253, 186, 116);
+      else if (student.rank >= 4 && student.rank <= 10) pdf.setFillColor(224, 231, 255);
+      else pdf.setFillColor(255, 255, 255);
 
-    if (student.rank === 1) pdf.setFillColor(254, 240, 138);
-    else if (student.rank === 2) pdf.setFillColor(254, 215, 170);
-    else if (student.rank === 3) pdf.setFillColor(253, 186, 116);
-    else if (student.rank >= 4 && student.rank <= 10) pdf.setFillColor(224, 231, 255);
-    else pdf.setFillColor(255, 255, 255);
+      pdf.rect(MARGIN_LR, cy, contentW, rowHeight, 'FD');
 
-    pdf.rect(MARGIN_LR, y, contentW, rowH, 'FD');
+      let cx = MARGIN_LR;
+      const textY = cy + rowHeight * 0.68;
+      pdf.setFont('times', 'normal');
+      pdf.setFontSize(7.5);
+      pdf.setTextColor(0, 0, 0);
 
-    let cx = MARGIN_LR;
-    const textY = y + rowH * 0.68;
-    pdf.setFont('times', 'normal');
-    pdf.setFontSize(7.5);
-    pdf.setTextColor(0, 0, 0);
+      pdf.text(String(student.no), cx + noW / 2, textY, { align: 'center' });
+      cx += noW;
+      pdf.line(cx, cy, cx, cy + rowHeight);
 
-    pdf.text(String(student.no), cx + noW / 2, textY, { align: 'center' });
-    cx += noW;
-    pdf.line(cx, y, cx, y + rowH);
+      pdf.text(safeStr(student.namaLengkap, ''), cx + 0.1, textY, { maxWidth: namaW - 0.2 });
+      cx += namaW;
+      pdf.line(cx, cy, cx, cy + rowHeight);
 
-    pdf.text(safeStr(student.namaLengkap, ''), cx + 0.1, textY, { maxWidth: namaW - 0.2 });
-    cx += namaW;
-    pdf.line(cx, y, cx, y + rowH);
+      pdf.text(safeStr(student.nisn, ''), cx + nisnW / 2, textY, { align: 'center', maxWidth: nisnW - 0.1 });
+      cx += nisnW;
+      pdf.line(cx, cy, cx, cy + rowHeight);
 
-    pdf.text(safeStr(student.nisn, ''), cx + nisnW / 2, textY, { align: 'center', maxWidth: nisnW - 0.1 });
-    cx += nisnW;
-    pdf.line(cx, y, cx, y + rowH);
+      pdf.text(safeStr(student.nis, ''), cx + nisW / 2, textY, { align: 'center', maxWidth: nisW - 0.1 });
+      cx += nisW;
+      pdf.line(cx, cy, cx, cy + rowHeight);
 
-    pdf.text(safeStr(student.nis, ''), cx + nisW / 2, textY, { align: 'center', maxWidth: nisW - 0.1 });
-    cx += nisW;
-    pdf.line(cx, y, cx, y + rowH);
+      displaySubjects.forEach((s) => {
+        const grade = student.grades?.[s.id];
+        const missing = grade === undefined || grade === null || grade === '';
+        const num = typeof grade === 'number' ? grade : parseFloat(grade);
+        const belowKkm = !missing && !Number.isNaN(num) && Number.isFinite(kkm) && num < kkm;
+        if (missing) {
+          pdf.setFillColor(254, 243, 199);
+          pdf.setDrawColor(0, 0, 0);
+          pdf.rect(cx, cy, colSubjW, rowHeight, 'FD');
+          pdf.setTextColor(120, 53, 15);
+          pdf.setFont('times', 'bold');
+        } else if (belowKkm) {
+          pdf.setFillColor(255, 228, 230);
+          pdf.setDrawColor(0, 0, 0);
+          pdf.rect(cx, cy, colSubjW, rowHeight, 'FD');
+          pdf.setTextColor(185, 28, 28);
+          pdf.setFont('times', 'bold');
+        } else {
+          pdf.setTextColor(0, 0, 0);
+          pdf.setFont('times', 'normal');
+        }
+        pdf.text(missing ? '-' : String(grade), cx + colSubjW / 2, textY, { align: 'center' });
+        cx += colSubjW;
+        pdf.line(cx, cy, cx, cy + rowHeight);
+      });
 
-    displaySubjects.forEach((s) => {
-      const grade = student.grades?.[s.id];
-      const missing = grade === undefined || grade === null || grade === '';
-      const num = typeof grade === 'number' ? grade : parseFloat(grade);
-      const belowKkm = !missing && !Number.isNaN(num) && Number.isFinite(kkm) && num < kkm;
-      if (missing || belowKkm) {
-        pdf.setTextColor(220, 38, 38);
-        pdf.setFont('times', 'bold');
-      } else {
-        pdf.setTextColor(0, 0, 0);
-        pdf.setFont('times', 'normal');
-      }
-      pdf.text(missing ? '-' : String(grade), cx + colSubjW / 2, textY, { align: 'center' });
-      cx += colSubjW;
-      pdf.line(cx, y, cx, y + rowH);
+      pdf.setTextColor(0, 0, 0);
+      pdf.setFont('times', 'bold');
+      pdf.text(String(student.total), cx + jmlW / 2, textY, { align: 'center' });
+      cx += jmlW;
+      pdf.line(cx, cy, cx, cy + rowHeight);
+
+      pdf.text(String(student.average), cx + avgW / 2, textY, { align: 'center' });
+      cx += avgW;
+      pdf.line(cx, cy, cx, cy + rowHeight);
+
+      pdf.text(String(student.rank), cx + rankW / 2, textY, { align: 'center' });
+
+      cy += rowHeight;
     });
+    return cy;
+  };
 
-    pdf.setTextColor(0, 0, 0);
-    pdf.setFont('times', 'bold');
-    pdf.text(String(student.total), cx + jmlW / 2, textY, { align: 'center' });
-    cx += jmlW;
-    pdf.line(cx, y, cx, y + rowH);
-
-    pdf.text(String(student.average), cx + avgW / 2, textY, { align: 'center' });
-    cx += avgW;
-    pdf.line(cx, y, cx, y + rowH);
-
-    pdf.text(String(student.rank), cx + rankW / 2, textY, { align: 'center' });
-
-    y += rowH;
-  });
-
-  if (statistics) {
+  const drawStatRows = (startY: number, rowHeight: number): number => {
+    if (!statistics) return startY;
     const statRows: Array<{ label: string; values: Array<string | number>; totalVal: string | number }> = [
       {
         label: 'Nilai Tertinggi',
@@ -1076,80 +1116,141 @@ function buildVectorLeger(payload: VectorLegerPayload, onProgress?: ProgressCall
     ];
 
     const labelColW = noW + namaW + nisnW + nisW;
+    let cy = startY;
     for (const st of statRows) {
-      if (y + rowH > maxLegerY) {
-        pdf.addPage([formatWidth, formatHeight], orientation);
-        y = drawLegerHeader(MARGIN_TOP);
-      }
       pdf.setFillColor(248, 250, 252);
-      pdf.rect(MARGIN_LR, y, contentW, rowH, 'FD');
+      pdf.rect(MARGIN_LR, cy, contentW, rowHeight, 'FD');
       pdf.setFont('times', 'bold');
       pdf.setFontSize(7.5);
       pdf.setTextColor(0, 0, 0);
-      const textY = y + rowH * 0.68;
+      const textY = cy + rowHeight * 0.68;
 
       pdf.text(st.label, MARGIN_LR + labelColW - 0.15, textY, { align: 'right' });
       let cx = MARGIN_LR + labelColW;
-      pdf.line(cx, y, cx, y + rowH);
+      pdf.line(cx, cy, cx, cy + rowHeight);
 
       st.values.forEach((v) => {
         pdf.text(String(v), cx + colSubjW / 2, textY, { align: 'center' });
         cx += colSubjW;
-        pdf.line(cx, y, cx, y + rowH);
+        pdf.line(cx, cy, cx, cy + rowHeight);
       });
 
       if (st.totalVal !== '') {
         pdf.text(String(st.totalVal), cx + jmlW / 2, textY, { align: 'center' });
       }
       cx += jmlW;
-      pdf.line(cx, y, cx, y + rowH);
+      pdf.line(cx, cy, cx, cy + rowHeight);
       cx += avgW;
-      pdf.line(cx, y, cx, y + rowH);
+      pdf.line(cx, cy, cx, cy + rowHeight);
 
-      y += rowH;
+      cy += rowHeight;
     }
-  }
+    return cy;
+  };
 
-  y += 0.5;
-  if (y + 3.2 > maxLegerY) {
+  const drawSignatureSection = (startY: number) => {
+    const leftSigX = MARGIN_LR + 2.8;
+    const rightSigX = formatWidth - MARGIN_LR - 2.8;
+    const sigImgH = isDense ? 1.05 : isCompactMode ? 1.25 : 1.5;
+    const nameOffset = isDense ? 1.65 : isCompactMode ? 1.9 : 2.25;
+    const nipOffset = nameOffset + 0.38;
+
+    pdf.setFont('times', 'normal');
+    pdf.setFontSize(isDense ? 8.5 : isCompactMode ? 9 : 9.5);
+
+    pdf.text('Mengetahui,', leftSigX, startY, { align: 'center' });
+    pdf.text('Kepala Sekolah,', leftSigX, startY + 0.36, { align: 'center' });
+    if (printOptions?.showPrincipalSignature && images.ttdKepalaSekolah) {
+      addImageSafe(pdf, images.ttdKepalaSekolah, leftSigX - 1.2, startY + 0.44, 2.4, sigImgH);
+    }
+    pdf.setFont('times', 'bold');
+    pdf.text(getContextualVal(settings, 'nama_kepala_sekolah') || '_________________', leftSigX, startY + nameOffset, { align: 'center' });
+    pdf.setFont('times', 'normal');
+    pdf.text(
+      `${getContextualVal(settings, 'nip_label_kepala_sekolah') || 'NIP'}. ${getContextualVal(settings, 'nip_kepala_sekolah') || '-'}`,
+      leftSigX,
+      startY + nipOffset,
+      { align: 'center' }
+    );
+
+    pdf.text(getTanggalRaporLocal(settings), rightSigX, startY, { align: 'center' });
+    pdf.text('Wali Kelas,', rightSigX, startY + 0.36, { align: 'center' });
+    if (printOptions?.showTeacherSignature && images.ttdWaliKelas) {
+      addImageSafe(pdf, images.ttdWaliKelas, rightSigX - 1.2, startY + 0.44, 2.4, sigImgH);
+    }
+    pdf.setFont('times', 'bold');
+    pdf.text(getContextualVal(settings, 'nama_wali_kelas') || '_________________', rightSigX, startY + nameOffset, { align: 'center' });
+    pdf.setFont('times', 'normal');
+    pdf.text(
+      `${getContextualVal(settings, 'nip_label_wali_kelas') || 'NIP'}. ${getContextualVal(settings, 'nip_wali_kelas') || '-'}`,
+      rightSigX,
+      startY + nipOffset,
+      { align: 'center' }
+    );
+  };
+
+  if (layoutMode === 'two_pages' && page1Data && page2Data) {
+    const rowH = 0.48; // Spacious row height for two-page mode
+
+    // PAGE 1
+    let y = renderHeaderSection('');
+    y = drawLegerHeader(y);
+    y = drawStudentRows(page1Data, y, rowH);
+
+    // Continuation notice
+    pdf.setFont('times', 'italic');
+    pdf.setFontSize(8);
+    pdf.setTextColor(100, 116, 139);
+    pdf.text('Bersambung ke Halaman 2...', formatWidth - MARGIN_LR, y + 0.5, { align: 'right' });
+
+    // PAGE 2
     pdf.addPage([formatWidth, formatHeight], orientation);
-    y = MARGIN_TOP + 0.5;
-  }
+    y = renderHeaderSection(' (Lanjutan)');
+    y = drawLegerHeader(y);
+    y = drawStudentRows(page2Data, y, rowH);
+    y = drawStatRows(y, rowH);
 
-  const leftSigX = MARGIN_LR + 2.8;
-  const rightSigX = formatWidth - MARGIN_LR - 2.8;
-  pdf.setFont('times', 'normal');
-  pdf.setFontSize(9.5);
+    y += 0.5;
+    drawSignatureSection(y);
+  } else {
+    // SINGLE PAGE
+    const maxLegerY = formatHeight - effectiveBottomMargin - 0.1;
+    let y = renderHeaderSection('');
+    y = drawLegerHeader(y);
 
-  pdf.text('Mengetahui,', leftSigX, y, { align: 'center' });
-  pdf.text('Kepala Sekolah,', leftSigX, y + 0.4, { align: 'center' });
-  if (printOptions?.showPrincipalSignature && images.ttdKepalaSekolah) {
-    addImageSafe(pdf, images.ttdKepalaSekolah, leftSigX - 1.3, y + 0.5, 2.6, 1.5);
-  }
-  pdf.setFont('times', 'bold');
-  pdf.text(getContextualVal(settings, 'nama_kepala_sekolah') || '_________________', leftSigX, y + 2.25, { align: 'center' });
-  pdf.setFont('times', 'normal');
-  pdf.text(
-    `${getContextualVal(settings, 'nip_label_kepala_sekolah') || 'NIP'}. ${getContextualVal(settings, 'nip_kepala_sekolah') || '-'}`,
-    leftSigX,
-    y + 2.65,
-    { align: 'center' }
-  );
+    const totalTableRows = processedData.length + (statistics ? 4 : 0);
+    const sigReserve = isDense ? 2.3 : isCompactMode ? 2.6 : 3.2;
+    const availTableHeight = Math.max(4, maxLegerY - sigReserve - y);
+    const desiredRowH = isDense ? 0.34 : layoutMode === 'single_compact' ? 0.39 : 0.47;
+    const rowH =
+      totalTableRows > 0
+        ? Math.max(0.3, Math.min(desiredRowH, availTableHeight / totalTableRows))
+        : desiredRowH;
 
-  pdf.text(getTanggalRaporLocal(settings), rightSigX, y, { align: 'center' });
-  pdf.text('Wali Kelas,', rightSigX, y + 0.4, { align: 'center' });
-  if (printOptions?.showTeacherSignature && images.ttdWaliKelas) {
-    addImageSafe(pdf, images.ttdWaliKelas, rightSigX - 1.3, y + 0.5, 2.6, 1.5);
+    processedData.forEach((student) => {
+      if (y + rowH > maxLegerY) {
+        pdf.addPage([formatWidth, formatHeight], orientation);
+        y = drawLegerHeader(effectiveTopMargin);
+      }
+      y = drawStudentRows([student], y, rowH);
+    });
+
+    if (statistics) {
+      if (y + rowH * 4 > maxLegerY) {
+        pdf.addPage([formatWidth, formatHeight], orientation);
+        y = drawLegerHeader(effectiveTopMargin);
+      }
+      y = drawStatRows(y, rowH);
+    }
+
+    y += isDense ? 0.25 : isCompactMode ? 0.35 : 0.5;
+    const sigBlockHeight = isDense ? 2.1 : isCompactMode ? 2.4 : 2.8;
+    if (y + sigBlockHeight > maxLegerY) {
+      pdf.addPage([formatWidth, formatHeight], orientation);
+      y = effectiveTopMargin + 0.5;
+    }
+    drawSignatureSection(y);
   }
-  pdf.setFont('times', 'bold');
-  pdf.text(getContextualVal(settings, 'nama_wali_kelas') || '_________________', rightSigX, y + 2.25, { align: 'center' });
-  pdf.setFont('times', 'normal');
-  pdf.text(
-    `${getContextualVal(settings, 'nip_label_wali_kelas') || 'NIP'}. ${getContextualVal(settings, 'nip_wali_kelas') || '-'}`,
-    rightSigX,
-    y + 2.65,
-    { align: 'center' }
-  );
 
   onProgress?.(1, 1, 'Menyimpan file PDF vektor...');
   return pdf.output('arraybuffer');
