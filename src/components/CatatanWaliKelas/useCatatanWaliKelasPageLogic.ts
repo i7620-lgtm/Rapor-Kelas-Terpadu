@@ -2,12 +2,22 @@ import { useEffect, useRef, useCallback } from "react";
 import { useGridSelection } from '../../hooks/useGridSelection';
 import { useTableVirtualizer } from '../../hooks/useTableVirtualizer';
 import { useTableUndoRedo } from '../../hooks/useTableUndoRedo';
-import { getClipboardText } from "../../utils/clipboard";
+import {
+  computeCursorInsertResult,
+  isEditableTextControlElement,
+  resolvePasteIntent,
+  restoreInputCaretPosition,
+} from "../../utils/clipboard";
 import { useStudentsStore } from "../../stores/useStudentsStore";
 import { useNotesStore } from "../../stores/useNotesStore";
 import { useNilaiStore } from "../../stores/useNilaiStore";
 import { useSettingsStore } from "../../stores/useSettingsStore";
 import { useTableHistoryStore } from "../../stores/useTableHistoryStore";
+import {
+  buildCanonicalDisplaySubjects,
+  computeCompetitionRanksWithTies,
+  resolveStudentDisplayGrades,
+} from "../../utils/nilaiHelpers";
 
 export const useCatatanWaliKelasPageLogic = (props: any) => {
   const storeStudents = useStudentsStore((state) => state.students);
@@ -62,34 +72,30 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
       student.namaPanggilan || (student.namaLengkap || "").split(" ")[0];
     const activeSubjects = subjects.filter((s: any) => s.active);
 
-    // --- STEP 1: Calculate Rank for the current student ---
-    const studentAverages = students.map((s) => {
-      const sGradeData = grades.find((g) => g.studentId === s.id);
-      if (!sGradeData || !sGradeData.finalGrades) return { id: s.id, avg: 0 };
-
-      let totalScore = 0;
-      let count = 0;
-
-      activeSubjects.forEach((sub: any) => {
-        const score = sGradeData.finalGrades[sub.id];
-        if (typeof score === "number") {
-          totalScore += score;
-          count++;
-        }
-      });
-
+    // --- STEP 1: Calculate Rank for the current student (honoring tie-breaker rules) ---
+    const canonicalSubjects = buildCanonicalDisplaySubjects(activeSubjects);
+    const studentItems = students.map((s: any) => {
+      const sGradeData = grades.find((g: any) => g.studentId === s.id);
+      const resolved = resolveStudentDisplayGrades(
+        s,
+        sGradeData?.finalGrades,
+        activeSubjects,
+        canonicalSubjects,
+      );
       return {
         id: s.id,
-        avg: count > 0 ? totalScore / count : 0,
+        grades: resolved.grades,
+        total: resolved.total,
       };
     });
 
-    // Sort descending by average score
-    studentAverages.sort((a, b) => b.avg - a.avg);
+    const rankedStudents = computeCompetitionRanksWithTies(studentItems, {
+      tieBreakerMode: settings?.tieBreakerMode || "none",
+      subjectIds: canonicalSubjects.map((c) => c.id),
+    });
 
-    // Find current student's rank (1-based index)
-    const rankIndex = studentAverages.findIndex((s) => s.id === student.id);
-    const rank = rankIndex + 1;
+    const rankEntry = rankedStudents.find((s) => s.id === student.id);
+    const rank = rankEntry ? rankEntry.rank : 1;
 
     // --- STEP 2: Find Highest Grade(s) & Subject Names ---
     const studentGradeData = grades.find((g) => g.studentId === student.id);
@@ -209,6 +215,8 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
     getItemKey: getCatatanRowKey,
   });
 
+  const onGridPasteRef = useRef<((e: ClipboardEvent, anchor: { r: number; c: number }) => void) | null>(null);
+
   const {
     isSelecting,
     setIsSelecting,
@@ -223,6 +231,7 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
     minColIndex: -2,
     containerClass: 'catatan-table-container',
     onEnsureRowVisible: scrollToIndex,
+    onGridPaste: (e, anchor) => onGridPasteRef.current?.(e, anchor),
     onDeleteSelection: (bounds) => {
       const before = notes;
       const nextNotes = { ...before };
@@ -330,9 +339,40 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
       );
   };
 
-  const handlePaste = async (e: React.ClipboardEvent, startStudentId: string) => {
-    e.preventDefault();
-    const pasteData = await getClipboardText(e);
+  const handlePaste = async (e: React.ClipboardEvent | ClipboardEvent, startStudentId: string) => {
+    const rawTarget = ((e as any)?.currentTarget || (e as any)?.target) as HTMLElement | null;
+    const targetEl = isEditableTextControlElement(rawTarget) ? rawTarget : null;
+    const selStart = targetEl ? targetEl.selectionStart : null;
+    const selEnd = targetEl ? targetEl.selectionEnd : null;
+    const currentVal = targetEl ? targetEl.value : "";
+
+    if (e?.preventDefault) {
+      e.preventDefault();
+    }
+
+    const bounds = getSelectionBounds();
+    const hasMultiCellSelection = Boolean(bounds && (bounds.maxR > bounds.minR || bounds.maxC > bounds.minC));
+    const intent = await resolvePasteIntent(e, {
+      hasMultiCellSelection,
+      allowSemicolonGridSplit: false,
+      allowWhitespaceNumericGridSplit: false,
+      activeElement: targetEl,
+    });
+
+    if (intent.mode === "cursor" && targetEl) {
+      const { nextValue, nextCaret } = computeCursorInsertResult(
+        currentVal,
+        selStart,
+        selEnd,
+        intent.text,
+      );
+      handleNoteChange(startStudentId, nextValue);
+      restoreInputCaretPosition(targetEl, nextCaret);
+      return;
+    }
+
+    const pasteData = intent.text;
+    if (!pasteData) return;
 
     let rows = pasteData.split(/\r\n|\n|\r/);
     if (rows.length > 0 && rows[rows.length - 1] === "") {
@@ -392,6 +432,12 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
         showToast(`${updatedCount} catatan berhasil ditempel.`, "success");
       }
     }
+  };
+
+  onGridPasteRef.current = (e, anchor) => {
+    const student = students[anchor.r];
+    if (!student) return;
+    handlePaste(e, student.id);
   };
 
   return {
