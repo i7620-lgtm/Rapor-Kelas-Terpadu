@@ -10,6 +10,7 @@ import { SettingsProfilTab } from './Settings/SettingsProfilTab';
 import { SettingsAkademikTab } from './Settings/SettingsAkademikTab';
 import { SettingsMapelTab } from './Settings/SettingsMapelTab';
 import { SettingsPenilaianTab } from './Settings/SettingsPenilaianTab';
+import { SettingsSistemTab } from './Settings/SettingsSistemTab';
 
 interface SettingsPageProps {
     settings?: any;
@@ -147,6 +148,13 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                                 resolvedOnSave={resolvedOnSave}
                                 handleKeyDown={handleKeyDown}
                                 subjects={subjects}
+                                showToast={showToast}
+                            />
+                        )}
+                        {activeTab === 'sistem' && (
+                            <SettingsSistemTab
+                                settings={settings}
+                                onSettingsChange={onSettingsChange}
                                 onExportAll={onExportAll}
                                 showToast={showToast}
                             />

@@ -186,6 +186,7 @@ const DataEkstrakurikulerPage = (props: any) => {
                         return (
                           <React.Fragment key={i}>
                             <td
+                              tabIndex={-1}
                               className="px-2 sm:px-3 lg:px-4 py-1.5 lg:py-2 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
                               style={styleSelect}
                               onMouseDown={(e: any) => {
@@ -211,10 +212,9 @@ const DataEkstrakurikulerPage = (props: any) => {
                                       }`
                                 }`}
                                 onMouseDown={(e: any) => {
-                                  if (e.shiftKey) {
-                                    e.preventDefault();
-                                    handleMouseDownCell(e, index, colSelectIdx);
-                                  }
+                                  if (e.button !== 0) return;
+                                  if (e.shiftKey) e.preventDefault();
+                                  handleMouseDownCell(e, index, colSelectIdx);
                                 }}
                               >
                                 <option value="---">--- Pilih ---</option>
@@ -227,7 +227,7 @@ const DataEkstrakurikulerPage = (props: any) => {
                             </td>
                             <td
                               id={!currentAssignedId ? `cell-${index}-${colDescIdx}` : undefined}
-                              tabIndex={!currentAssignedId ? -1 : undefined}
+                              tabIndex={-1}
                               className="px-2 sm:px-3 lg:px-4 py-1.5 lg:py-2 border-b border-slate-200 relative cursor-default select-none"
                               style={styleDesc}
                               onMouseDown={(e: any) => {
@@ -256,10 +256,8 @@ const DataEkstrakurikulerPage = (props: any) => {
                                         }`
                                   }`}
                                   onMouseDown={(e: any) => {
-                                    if (e.shiftKey) {
-                                      e.preventDefault();
-                                      handleMouseDownCell(e, index, colDescIdx);
-                                    }
+                                    if (e.button !== 0) return;
+                                    handleMouseDownCell(e, index, colDescIdx);
                                   }}
                                 />
                               )}

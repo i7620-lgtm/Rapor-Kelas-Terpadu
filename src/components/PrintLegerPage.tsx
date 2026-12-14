@@ -17,7 +17,6 @@ const PAPER_SIZES: Record<string, { width: string; height: string }> = {
   Legal: { width: '21.59cm', height: '35.56cm' },
 };
 
-const HEADER_HEIGHT_CM = 6.0;
 const PAGE_LEFT_RIGHT_MARGIN_CM = 1.5;
 
 interface PrintLegerPageProps {
@@ -40,12 +39,19 @@ const PrintLegerPage: React.FC<PrintLegerPageProps> = (props) => {
     setPaperSize,
     isPrinting,
     exportProgress,
+    layoutMode,
+    topMarginCm,
+    contentTopCm,
+    compactLevel,
+    page1Data,
+    page2Data,
     isCompact,
     isMeasuring,
     nameFontSize,
     printOptions,
     nameCellRefs,
     pageRef,
+    page2Ref,
     contentRef,
     cmRef,
     printAreaRef,
@@ -161,7 +167,19 @@ const PrintLegerPage: React.FC<PrintLegerPageProps> = (props) => {
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5">
             <div>
               <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Cetak Leger</h2>
-              <p className="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">Pratinjau leger nilai akhir siswa.</p>
+              <p className="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                Pratinjau leger nilai akhir siswa
+                <span aria-hidden="true" className="mx-1.5">·</span>
+                {layoutMode === 'two_pages'
+                  ? `2 Halaman (${page1Data.length} + ${page2Data.length} Siswa)`
+                  : layoutMode === 'single_dense'
+                  ? '1 Halaman (Margin 0,5 cm, Padat)'
+                  : layoutMode === 'single_compact'
+                  ? '1 Halaman (Margin 0,5 cm, Ringkas)'
+                  : layoutMode === 'single_relaxed_margin'
+                  ? '1 Halaman (Margin 0,5 cm)'
+                  : '1 Halaman (Standar)'}
+              </p>
             </div>
             
             <div className="flex flex-nowrap sm:flex-wrap items-end gap-2 w-full md:w-auto">
@@ -232,42 +250,126 @@ const PrintLegerPage: React.FC<PrintLegerPageProps> = (props) => {
         />
 
         <div id="print-area" ref={printAreaRef} className="w-full overflow-x-hidden pb-4 flex flex-col items-center space-y-4 sm:space-y-6 md:space-y-8">
-          {students.length > 0 && (
+          {students.length > 0 && layoutMode !== 'two_pages' && (
             <div className="print-page-frame" style={frameStyle}>
               <div 
                 ref={pageRef}
                 className="leger-page bg-white shadow-lg border relative"
                 style={{ ...pageStyle, visibility: isMeasuring ? 'hidden' : 'visible' }}
               >
-                <LegerReportHeader settings={settings} />
+                <LegerReportHeader settings={settings} topMarginCm={topMarginCm} />
                 
                 <div 
                   ref={contentRef}
                   className="absolute flex flex-col"
                   style={{
-                    top: `${HEADER_HEIGHT_CM}cm`,
+                    top: `${contentTopCm}cm`,
                     left: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
                     right: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
                   }}
                 >
-                  <LegerHeader settings={settings} isCompact={isCompact} />
+                  <LegerHeader settings={settings} isCompact={isCompact} compactLevel={compactLevel} />
                   
                   <div> 
                     <LegerTable 
                       students={processedData} 
                       displaySubjects={displaySubjects} 
                       statistics={statistics} 
-                      isCompact={isCompact} 
+                      isCompact={isCompact}
+                      compactLevel={compactLevel}
                       nameFontSize={nameFontSize != null ? String(nameFontSize) : undefined} 
                       nameCellRefs={nameCellRefs}
                       kkm={parseInt(settings?.predikats?.c || '70', 10)}
                     />
                   </div>
                   
-                  <LegerFooter settings={settings} isCompact={isCompact} printOptions={printOptions} />
+                  <LegerFooter settings={settings} isCompact={isCompact} compactLevel={compactLevel} printOptions={printOptions} />
                 </div>
               </div>
             </div>
+          )}
+
+          {students.length > 0 && layoutMode === 'two_pages' && (
+            <>
+              {/* Halaman 1 */}
+              <div className="print-page-frame" style={frameStyle}>
+                <div 
+                  ref={pageRef}
+                  className="leger-page bg-white shadow-lg border relative"
+                  style={{ ...pageStyle, visibility: isMeasuring ? 'hidden' : 'visible' }}
+                >
+                  <LegerReportHeader settings={settings} topMarginCm={topMarginCm} />
+                  
+                  <div 
+                    ref={contentRef}
+                    className="absolute flex flex-col"
+                    style={{
+                      top: `${contentTopCm}cm`,
+                      left: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
+                      right: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
+                    }}
+                  >
+                    <LegerHeader settings={settings} isCompact={false} compactLevel={0} />
+                    
+                    <div> 
+                      <LegerTable 
+                        students={page1Data} 
+                        displaySubjects={displaySubjects} 
+                        statistics={statistics} 
+                        hideStatistics={true}
+                        isCompact={false}
+                        compactLevel={0}
+                        nameFontSize={nameFontSize != null ? String(nameFontSize) : undefined} 
+                        nameCellRefs={nameCellRefs}
+                        kkm={parseInt(settings?.predikats?.c || '70', 10)}
+                      />
+                    </div>
+
+                    <div className="text-right text-[8pt] text-slate-500 font-serif italic pt-2">
+                      Bersambung ke Halaman 2...
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Halaman 2 */}
+              <div className="print-page-frame" style={frameStyle}>
+                <div 
+                  ref={page2Ref}
+                  className="leger-page bg-white shadow-lg border relative"
+                  style={{ ...pageStyle, visibility: isMeasuring ? 'hidden' : 'visible' }}
+                >
+                  <LegerReportHeader settings={settings} topMarginCm={topMarginCm} />
+                  
+                  <div 
+                    className="absolute flex flex-col"
+                    style={{
+                      top: `${contentTopCm}cm`,
+                      left: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
+                      right: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
+                    }}
+                  >
+                    <LegerHeader settings={settings} isCompact={false} compactLevel={0} pageLabel=" (Lanjutan)" />
+                    
+                    <div> 
+                      <LegerTable 
+                        students={page2Data} 
+                        displaySubjects={displaySubjects} 
+                        statistics={statistics} 
+                        hideStatistics={false}
+                        isCompact={false}
+                        compactLevel={0}
+                        nameFontSize={nameFontSize != null ? String(nameFontSize) : undefined} 
+                        nameCellRefs={nameCellRefs}
+                        kkm={parseInt(settings?.predikats?.c || '70', 10)}
+                      />
+                    </div>
+                    
+                    <LegerFooter settings={settings} isCompact={false} compactLevel={0} printOptions={printOptions} />
+                  </div>
+                </div>
+              </div>
+            </>
           )}
         </div>
 

@@ -172,6 +172,7 @@ const DataAbsensiPage = (props: any) => {
                         return (
                           <td
                             key={field}
+                            tabIndex={-1}
                             className="px-1.5 sm:px-2 lg:px-4 py-1.5 lg:py-2 text-center border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
                             style={selectionStyle}
                             onMouseDown={(e: any) => {
@@ -218,10 +219,8 @@ const DataAbsensiPage = (props: any) => {
                               }`}
                               aria-label={`Jumlah ${field} untuk ${student.namaLengkap}`}
                               onMouseDown={(e: any) => {
-                                if (e.shiftKey) {
-                                  e.preventDefault();
-                                  handleMouseDownCell(e, index, cIndex);
-                                }
+                                if (e.button !== 0) return;
+                                handleMouseDownCell(e, index, cIndex);
                               }}
                             />
                           </td>

@@ -43,7 +43,7 @@ export const AppearanceControls: React.FC<AppearanceControlsProps> = ({ compact 
           }
           aria-label="Perkecil ukuran font"
           aria-pressed={fontScaleLevel < 0}
-          className={`h-7 min-w-[28px] lg:h-auto lg:min-w-0 px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:opacity-40 disabled:cursor-not-allowed ${
+          className={`h-7 min-w-[28px] px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:opacity-40 disabled:cursor-not-allowed ${
             fontScaleLevel < 0
               ? 'bg-indigo-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700'
@@ -61,7 +61,7 @@ export const AppearanceControls: React.FC<AppearanceControlsProps> = ({ compact 
           }
           aria-label="Kembalikan ukuran font normal"
           aria-pressed={fontScaleLevel === 0}
-          className={`h-7 min-w-[28px] lg:h-auto lg:min-w-0 px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+          className={`h-7 min-w-[28px] px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
             fontScaleLevel === 0
               ? 'bg-indigo-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700'
@@ -80,7 +80,7 @@ export const AppearanceControls: React.FC<AppearanceControlsProps> = ({ compact 
           }
           aria-label="Perbesar ukuran font"
           aria-pressed={fontScaleLevel > 0}
-          className={`h-7 min-w-[28px] lg:h-auto lg:min-w-0 px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:opacity-40 disabled:cursor-not-allowed ${
+          className={`h-7 min-w-[28px] px-1.5 py-0.5 text-xs font-semibold rounded transition-all cursor-pointer inline-flex items-center justify-center whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:opacity-40 disabled:cursor-not-allowed ${
             fontScaleLevel > 0
               ? 'bg-indigo-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700'
@@ -96,7 +96,7 @@ export const AppearanceControls: React.FC<AppearanceControlsProps> = ({ compact 
         onClick={toggleTheme}
         title={theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
         aria-label={theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
-        className="h-8 w-8 sm:w-auto lg:h-auto lg:w-auto inline-flex items-center justify-center p-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shadow-xs cursor-pointer"
+        className={`h-8 ${compact ? 'w-8' : 'w-8 sm:w-auto'} inline-flex items-center justify-center p-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shadow-xs cursor-pointer`}
       >
         {theme === 'dark' ? (
           // Sun Icon (Switch to light)

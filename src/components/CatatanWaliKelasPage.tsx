@@ -167,6 +167,7 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
                         {student.namaLengkap}
                       </th>
                       <td
+                        tabIndex={-1}
                         className="px-2 sm:px-3 lg:px-6 py-2 lg:py-4 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
                         style={selectionStyle}
                         onMouseDown={(e) => {
@@ -196,10 +197,8 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
                           rows={3}
                           aria-label={`Catatan wali kelas untuk ${student.namaLengkap}`}
                           onMouseDown={(e) => {
-                            if (e.shiftKey) {
-                              e.preventDefault();
-                              handleMouseDownCell(e, index, 0);
-                            }
+                            if (e.button !== 0) return;
+                            handleMouseDownCell(e, index, 0);
                           }}
                         />
                         <div

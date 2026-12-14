@@ -85,7 +85,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
 
     const handleWrapperMouseDown = (e: React.MouseEvent<HTMLTableCellElement>) => {
       const tag = (e.target as HTMLElement).tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'LABEL' || tag === 'IMG') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'LABEL' || tag === 'IMG') return;
       if (e.button !== 0) return;
       handleMouseDownCell(e, rowIndex, colIndex);
     };
@@ -93,6 +93,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
     if (fieldDef.type === 'select') {
       return (
         <td
+          tabIndex={-1}
           className={wrapperClassName}
           style={{ ...selectionStyle }}
           onMouseDown={handleWrapperMouseDown}
@@ -108,10 +109,9 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
             onPaste={(e) => handlePaste(e, student.id, fieldDef.key)}
             className={`${commonInputClass} appearance-none cursor-pointer`}
             onMouseDown={(e) => {
-              if (e.shiftKey) {
-                e.preventDefault();
-                handleMouseDownCell(e, rowIndex, colIndex);
-              }
+              if (e.button !== 0) return;
+              if (e.shiftKey) e.preventDefault();
+              handleMouseDownCell(e, rowIndex, colIndex);
             }}
           >
             <option value="">-</option>
@@ -190,6 +190,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
 
     return (
       <td
+        tabIndex={-1}
         className={wrapperClassName}
         style={{ ...selectionStyle }}
         onMouseDown={handleWrapperMouseDown}
@@ -207,10 +208,8 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
           placeholder={fieldDef.placeholder || fieldDef.label}
           className={commonInputClass}
           onMouseDown={(e) => {
-            if (e.shiftKey) {
-              e.preventDefault();
-              handleMouseDownCell(e, rowIndex, colIndex);
-            }
+            if (e.button !== 0) return;
+            handleMouseDownCell(e, rowIndex, colIndex);
           }}
         />
       </td>

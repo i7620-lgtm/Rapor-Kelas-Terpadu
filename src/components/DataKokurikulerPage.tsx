@@ -311,6 +311,7 @@ const DataKokurikulerPage = (props: any) => {
                           return (
                             <td
                               key={dim.id}
+                              tabIndex={-1}
                               className="relative px-1.5 sm:px-2 lg:px-3 py-1.5 lg:py-2 border-b border-slate-200 dark:border-slate-700 text-center align-middle transition-colors"
                               style={selectionStyle}
                               onMouseDown={(e) => {
@@ -331,6 +332,7 @@ const DataKokurikulerPage = (props: any) => {
                                 onFocus={() => handleFocusCell(index, dimIndex)}
                                 onMouseDown={(e) => {
                                   if (e.button !== 0) return;
+                                  handleMouseDownCell(e, index, dimIndex);
                                 }}
                                 className={`block w-14 sm:w-11 mx-auto px-1 py-1.5 sm:py-1 text-center text-sm uppercase rounded-md transition-all ${
                                   showTransparentInput
