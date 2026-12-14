@@ -2,7 +2,13 @@ import { useEffect, useMemo, useRef, useCallback } from "react";
 import { useGridSelection } from '../../hooks/useGridSelection';
 import { useTableVirtualizer } from '../../hooks/useTableVirtualizer';
 import { useTableUndoRedo } from '../../hooks/useTableUndoRedo';
-import { getClipboardText } from "../../utils/clipboard";
+import {
+  computeCursorInsertResult,
+  getClipboardText,
+  isEditableTextControlElement,
+  resolvePasteIntent,
+  restoreInputCaretPosition,
+} from "../../utils/clipboard";
 import { useStudentsStore } from "../../stores/useStudentsStore";
 import { useSettingsStore } from "../../stores/useSettingsStore";
 import { useExtracurricularStore } from "../../stores/useExtracurricularStore";
@@ -191,6 +197,8 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
       );
   };
 
+  const onGridPasteRef = useRef<((e: ClipboardEvent, anchor: { r: number; c: number }) => void) | null>(null);
+
   const {
     isSelecting,
     setIsSelecting,
@@ -205,6 +213,7 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     minColIndex: -2,
     containerClass: 'ekstra-table-container',
     onEnsureRowVisible: scrollToIndex,
+    onGridPaste: (e, anchor) => onGridPasteRef.current?.(e, anchor),
     onDeleteSelection: (bounds) => {
       let updatedCount = 0;
       const newStudentExtracurricularsMap = new Map(studentExtracurriculars.map((se: any) => [se.studentId, { ...se }]));
@@ -429,8 +438,45 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
   };
 
   const handlePasteDescription = async (e: any, startStudentId: string, extraIndex: number) => {
-    e.preventDefault();
-    const pasteData = await getClipboardText(e);
+    const rawTarget = (e?.currentTarget || e?.target) as HTMLElement | null;
+    const targetEl = isEditableTextControlElement(rawTarget) ? rawTarget : null;
+    const selStart = targetEl ? targetEl.selectionStart : null;
+    const selEnd = targetEl ? targetEl.selectionEnd : null;
+    const currentVal = targetEl ? targetEl.value : "";
+
+    if (e?.preventDefault) {
+      e.preventDefault();
+    }
+
+    const bounds = getSelectionBounds();
+    const hasMultiCellSelection = Boolean(bounds && (bounds.maxR > bounds.minR || bounds.maxC > bounds.minC));
+    const intent = await resolvePasteIntent(e, {
+      hasMultiCellSelection,
+      allowSemicolonGridSplit: false,
+      allowWhitespaceNumericGridSplit: false,
+      activeElement: targetEl,
+    });
+
+    if (intent.mode === "cursor" && targetEl) {
+      const studentExtra = studentExtracurriculars.find(
+        (se: any) => se.studentId === startStudentId,
+      );
+      const activityId = studentExtra?.assignedActivities?.[extraIndex];
+      if (activityId) {
+        const { nextValue, nextCaret } = computeCursorInsertResult(
+          currentVal,
+          selStart,
+          selEnd,
+          intent.text,
+        );
+        handleDescriptionChange(startStudentId, activityId, nextValue);
+        restoreInputCaretPosition(targetEl, nextCaret);
+      }
+      return;
+    }
+
+    const pasteData = intent.text;
+    if (!pasteData) return;
 
     let rows = pasteData.split(/\r\n|\n|\r/);
     if (rows.length > 0 && rows[rows.length - 1] === "") {
@@ -504,6 +550,18 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
       if (showToast) {
         showToast(`${updatedCount} deskripsi berhasil ditempel.`, "success");
       }
+    }
+  };
+
+  onGridPasteRef.current = (e, anchor) => {
+    const student = students[anchor.r];
+    if (!student || anchor.c < 0 || anchor.c >= MAX_EXTRA_FIELDS * 2) return;
+    const extraIdx = Math.floor(anchor.c / 2);
+    const isDesc = anchor.c % 2 !== 0;
+    if (isDesc) {
+      handlePasteDescription(e, student.id, extraIdx);
+    } else {
+      handlePasteActivity(e, student.id, extraIdx);
     }
   };
 
