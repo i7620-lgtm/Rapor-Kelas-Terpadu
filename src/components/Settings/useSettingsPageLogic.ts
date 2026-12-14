@@ -244,7 +244,8 @@ export const useSettingsPageLogic = ({
         { id: 'profil', label: 'Profil & Kop Surat' },
         { id: 'akademik', label: 'Akademik & Kelas' },
         { id: 'mapel', label: 'Mata Pelajaran & Ekstra' },
-        { id: 'penilaian', label: 'Lanjutan & Sistem' }
+        { id: 'penilaian', label: 'Pengaturan Nilai' },
+        { id: 'sistem', label: 'Pengaturan Sistem' }
     ];
 
     return {
