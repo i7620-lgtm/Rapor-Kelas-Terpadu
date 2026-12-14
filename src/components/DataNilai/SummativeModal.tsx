@@ -59,6 +59,7 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
     handleLocalDescriptionChange,
     handleBulkGenerateDescriptions,
     handlePaste,
+    getHasMultiCellSelection,
     handleWeightChange,
     handleAddManualTp,
     handleUpdateTpText,
@@ -230,6 +231,7 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
                       handleMouseEnterCell={handleMouseEnterCell}
                       handleFocusCell={handleFocusCell}
                       handlePaste={handlePaste}
+                      getHasMultiCellSelection={getHasMultiCellSelection}
                       handleLocalGradeChange={handleLocalGradeChange}
                       handleLocalDescriptionChange={handleLocalDescriptionChange}
                     />

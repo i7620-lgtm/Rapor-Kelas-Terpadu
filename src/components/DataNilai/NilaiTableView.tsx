@@ -80,6 +80,7 @@ export const NilaiTableView: React.FC<NilaiTableViewProps> = (props) => {
     handleAutoRegressionNonTP,
     handleWeightChange,
     handlePaste,
+    getHasMultiCellSelection,
     showTooltip,
     hideTooltip,
     headerRowSpan,
@@ -237,6 +238,7 @@ export const NilaiTableView: React.FC<NilaiTableViewProps> = (props) => {
                     handleSingleGradeChange={handleSingleGradeChange}
                     handleFocusCell={handleFocusCell}
                     handlePaste={handlePaste}
+                    getHasMultiCellSelection={getHasMultiCellSelection}
                     handleDescriptionChange={handleDescriptionChange}
                     isCapaianPinned={isCapaianPinned}
                     mode={mode}

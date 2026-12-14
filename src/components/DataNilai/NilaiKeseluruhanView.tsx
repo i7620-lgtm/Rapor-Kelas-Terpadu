@@ -33,6 +33,8 @@ export const NilaiKeseluruhanView: React.FC<NilaiKeseluruhanViewProps> = ({
     setShowMaxHighlight,
     showMinHighlight,
     setShowMinHighlight,
+    showTiedRankHighlight,
+    setShowTiedRankHighlight,
     displaySubjects,
     processedData,
     subjectStats,
@@ -66,6 +68,8 @@ export const NilaiKeseluruhanView: React.FC<NilaiKeseluruhanViewProps> = ({
         setShowMaxHighlight={setShowMaxHighlight}
         showMinHighlight={showMinHighlight}
         setShowMinHighlight={setShowMinHighlight}
+        showTiedRankHighlight={showTiedRankHighlight}
+        setShowTiedRankHighlight={setShowTiedRankHighlight}
         sortBy={sortBy}
         setSortBy={setSortBy}
       />
@@ -104,6 +108,7 @@ export const NilaiKeseluruhanView: React.FC<NilaiKeseluruhanViewProps> = ({
                   showBelowKkmHighlight={showBelowKkmHighlight}
                   showMaxHighlight={showMaxHighlight}
                   showMinHighlight={showMinHighlight}
+                  showTiedRankHighlight={showTiedRankHighlight}
                   onRowRef={measureRow}
                 />
               );

@@ -34,6 +34,7 @@ export interface SummativeTableRowProps {
     studentId: string,
     tpIndex: number | string | null
   ) => void;
+  getHasMultiCellSelection?: () => boolean;
   handleLocalGradeChange: (
     studentId: string,
     val: string,
@@ -65,6 +66,7 @@ export const SummativeTableRow = React.memo<SummativeTableRowProps>(
     handleMouseEnterCell,
     handleFocusCell,
     handlePaste,
+    getHasMultiCellSelection,
     handleLocalGradeChange,
     handleLocalDescriptionChange,
   }) => {
@@ -149,6 +151,7 @@ export const SummativeTableRow = React.memo<SummativeTableRowProps>(
           handleMouseEnterCell={handleMouseEnterCell}
           handleFocusCell={handleFocusCell}
           handlePaste={handlePaste}
+          getHasMultiCellSelection={getHasMultiCellSelection}
           handleLocalGradeChange={handleLocalGradeChange}
           settings={settings}
           studentGrade={studentGrade}

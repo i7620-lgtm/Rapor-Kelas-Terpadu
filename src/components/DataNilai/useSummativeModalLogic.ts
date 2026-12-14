@@ -1,6 +1,7 @@
 import { useSummativeModalActionsLogic } from "./useSummativeModalActionsLogic";
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useGridSelection } from "../../hooks/useGridSelection";
+import { isBlockedByTopmostOverlay } from "../../utils/keyboardNavigation";
 import { cloneDetailedGrade } from "../../stores/useNilaiHistoryStore";
 import { useSettingsStore } from "../../stores/useSettingsStore";
 import {
@@ -178,6 +179,8 @@ export const useSummativeModalLogic = (props: any) => {
     return students || [];
   }, [students, subject]);
 
+  const onGridPasteRef = useRef<((e: ClipboardEvent, anchor: { r: number; c: number }) => void) | null>(null);
+
   const {
     getSelectionBounds,
     getSelectionStyle,
@@ -189,6 +192,7 @@ export const useSummativeModalLogic = (props: any) => {
     colsCount: isSLM ? localObjectives.length * 2 : 2,
     minColIndex: -2,
     containerClass: "nilai-table-container",
+    onGridPaste: (e, anchor) => onGridPasteRef.current?.(e, anchor),
     onDeleteSelection: (bounds) => {
       let updatedCount = 0;
       const touchedStudentIds = new Set<string>();
@@ -282,18 +286,25 @@ export const useSummativeModalLogic = (props: any) => {
         }
       }
 
+      const activeContainers = Array.from(
+        document.querySelectorAll(".nilai-table-container"),
+      ).filter((el) => !isBlockedByTopmostOverlay(el));
+      if (activeContainers.length === 0) return;
+
       const isGridActive =
         document.activeElement?.tagName === "BODY" ||
-        document.querySelector(".nilai-table-container")?.contains(document.activeElement);
+        activeContainers.some((el) => el.contains(document.activeElement));
       if (!isGridActive) return;
 
       let tsv = "";
       for (let r = bounds.minR; r <= bounds.maxR; r++) {
+        if (r < 0 || r >= relevantStudents.length) continue;
         const rowData: Array<string | number> = [];
         const student = relevantStudents[r];
         if (student) {
           const studentGrade = localGrades[student.id] || {};
           for (let c = bounds.minC; c <= bounds.maxC; c++) {
+            if (c < 0) continue;
             if (isSLM) {
               const tpIndex = Math.floor(c / 2);
               const isKualitatif = (c % 2 !== 0);
@@ -307,8 +318,13 @@ export const useSummativeModalLogic = (props: any) => {
                 rowData.push(numericVal);
               }
             } else {
-              const numericVal = getNumericValue(studentGrade[type], qualitativeGradingMap) ?? "";
-              rowData.push(numericVal);
+              if (c === 1) {
+                const qualCode = getQualitativeCode(studentGrade[type], settings.predikats);
+                rowData.push(qualCode ?? "");
+              } else if (c === 0) {
+                const numericVal = getNumericValue(studentGrade[type], qualitativeGradingMap) ?? "";
+                rowData.push(numericVal);
+              }
             }
           }
         }
@@ -596,6 +612,21 @@ export const useSummativeModalLogic = (props: any) => {
     type,
   });
 
+  const getSelectionBoundsRef = useRef(getSelectionBounds);
+  getSelectionBoundsRef.current = getSelectionBounds;
+
+  const getHasMultiCellSelection = useCallback(() => {
+    const b = getSelectionBoundsRef.current?.();
+    return Boolean(b && (b.maxR > b.minR || b.maxC > b.minC));
+  }, []);
+
+  onGridPasteRef.current = (e, anchor) => {
+    const student = relevantStudents[anchor.r];
+    if (!student) return;
+    const tpIdx = isSLM ? Math.floor(Math.max(0, anchor.c) / 2) : null;
+    handlePaste(e, student.id, tpIdx);
+  };
+
   const handleWeightChange = (
     weightType: string,
     value: string,
@@ -734,6 +765,7 @@ export const useSummativeModalLogic = (props: any) => {
     handleLocalDescriptionChange,
     handleBulkGenerateDescriptions,
     handlePaste,
+    getHasMultiCellSelection,
     handleWeightChange,
     handleAddManualTp,
     handleUpdateTpText,

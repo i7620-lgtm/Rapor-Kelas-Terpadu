@@ -9,6 +9,8 @@ export interface HighlightControlsProps {
   setShowMaxHighlight: (val: boolean) => void;
   showMinHighlight: boolean;
   setShowMinHighlight: (val: boolean) => void;
+  showTiedRankHighlight?: boolean;
+  setShowTiedRankHighlight?: (val: boolean) => void;
   sortBy: "no" | "rank" | string;
   setSortBy: (val: "no" | "rank") => void;
 }
@@ -22,6 +24,8 @@ export const HighlightControls: React.FC<HighlightControlsProps> = ({
   setShowMaxHighlight,
   showMinHighlight,
   setShowMinHighlight,
+  showTiedRankHighlight = true,
+  setShowTiedRankHighlight,
   sortBy,
   setSortBy,
 }) => {
@@ -113,6 +117,29 @@ export const HighlightControls: React.FC<HighlightControlsProps> = ({
           />
           <span>Nilai Terendah</span>
         </button>
+
+        {setShowTiedRankHighlight && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setShowTiedRankHighlight(!showTiedRankHighlight);
+            }}
+            className={`h-7 lg:h-auto whitespace-nowrap shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-md border transition-all cursor-pointer ${
+              showTiedRankHighlight
+                ? "bg-purple-100 dark:bg-purple-900/40 border-purple-300 dark:border-purple-700 text-purple-800 dark:text-purple-200"
+                : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full inline-block shrink-0 ${
+                showTiedRankHighlight ? "bg-purple-500" : "bg-slate-300 dark:bg-slate-600"
+              }`}
+            />
+            <span>Ranking Kembar</span>
+          </button>
+        )}
       </div>
 
       <div className="flex items-center gap-2 shrink-0">

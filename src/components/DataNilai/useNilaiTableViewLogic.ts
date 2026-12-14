@@ -1,6 +1,7 @@
 import { useNilaiTableActionsLogic } from "./useNilaiTableActionsLogic";
 import { useState, useMemo, useRef, useLayoutEffect, useEffect, useCallback } from "react";
 import { useGridSelection } from "../../hooks/useGridSelection";
+import { isBlockedByTopmostOverlay } from "../../utils/keyboardNavigation";
 import { useTableVirtualizer } from "../../hooks/useTableVirtualizer";
 import { useAllSlms } from "./useAllSlms";
 import { useNilaiStore } from "../../stores/useNilaiStore";
@@ -275,6 +276,8 @@ export const useNilaiTableViewLogic = (props) => {
     getItemKey: getNilaiRowKey,
   });
 
+  const onGridPasteRef = useRef<((e: ClipboardEvent, anchor: { r: number; c: number }) => void) | null>(null);
+
   const {
     selectionBounds,
     getSelectionBounds,
@@ -288,6 +291,7 @@ export const useNilaiTableViewLogic = (props) => {
     minColIndex: -2,
     containerClass: "mapel-table-container",
     onEnsureRowVisible: scrollToIndex,
+    onGridPaste: (e, anchor) => onGridPasteRef.current?.(e, anchor),
     onDeleteSelection: (bounds) => {
       let updatedCount = 0;
       const updates: any[] = [];
@@ -383,9 +387,12 @@ export const useNilaiTableViewLogic = (props) => {
         }
       }
 
+      const mapelContainer = document.querySelector(".mapel-table-container");
+      if (!mapelContainer || isBlockedByTopmostOverlay(mapelContainer)) return;
+
       const isGridActive =
         document.activeElement?.tagName === "BODY" ||
-        document.querySelector(".mapel-table-container")?.contains(document.activeElement);
+        mapelContainer.contains(document.activeElement);
       if (!isGridActive) return;
 
       let tsv = "";
@@ -641,6 +648,21 @@ export const useNilaiTableViewLogic = (props) => {
     columnKeys, 
   });
 
+  const getSelectionBoundsRef = useRef(getSelectionBounds);
+  getSelectionBoundsRef.current = getSelectionBounds;
+
+  const getHasMultiCellSelection = useCallback(() => {
+    const b = getSelectionBoundsRef.current?.();
+    return Boolean(b && (b.maxR > b.minR || b.maxC > b.minC));
+  }, []);
+
+  onGridPasteRef.current = (e, anchor) => {
+    const student = relevantStudents[anchor.r];
+    const key = columnKeys[anchor.c];
+    if (!student || !key) return;
+    handlePaste(e, student.id, key);
+  };
+
   const showTooltip = (e, text) => {
     if (!tableContainerRef.current) return;
     const targetRect = e.target.getBoundingClientRect();
@@ -754,6 +776,7 @@ export const useNilaiTableViewLogic = (props) => {
     handleAutoRegressionNonTP,
     handleWeightChange,
     handlePaste,
+    getHasMultiCellSelection,
     showTooltip,
     hideTooltip,
     headerRowSpan,
