@@ -8,7 +8,8 @@ export type TableHistoryScope =
   | "kokurikuler"
   | "ekstrakurikuler"
   | "absensi"
-  | "catatan";
+  | "catatan"
+  | "pengaturan";
 
 export interface TableHistoryEntry<T = any> {
   id: string;
