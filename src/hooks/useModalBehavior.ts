@@ -1,4 +1,6 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { isEditableTextControlElement } from '../utils/clipboard';
+import { isGridCellElement } from '../utils/keyboardNavigation';
 
 const activeModalStack: string[] = [];
 let previousBodyOverflow: string | null = null;
@@ -94,6 +96,20 @@ export const useModalBehavior = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (!isTopModalInStack(modalId)) return;
+
+      const targetEl =
+        (e.target instanceof HTMLElement ? e.target : null) ||
+        (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null);
+      if (
+        targetEl &&
+        dialogRef.current?.contains(targetEl) &&
+        isEditableTextControlElement(targetEl) &&
+        isGridCellElement(targetEl)
+      ) {
+        return;
+      }
 
       const { closeOnEscape: canEsc, disabled: isDisabled } = closeOptionsRef.current;
       if (canEsc && !isDisabled && onCloseRef.current) {

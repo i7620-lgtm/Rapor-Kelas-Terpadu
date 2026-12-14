@@ -5,6 +5,7 @@ import {
   isGridCellElement,
   parseGridCellCoords,
 } from "../utils/keyboardNavigation";
+import { isEditableTextControlElement } from "../utils/clipboard";
 
 const scrollCellIntoView = (el: HTMLElement | null, containerClass: string) => {
     if (!el) return;
@@ -108,6 +109,7 @@ export interface UseGridSelectionOptions {
   containerClass?: string;
   onDeleteSelection?: ((bounds: GridSelectionBounds) => void) | undefined;
   onEnsureRowVisible?: (rowIndex: number) => void;
+  onGridPaste?: ((e: ClipboardEvent, anchor: { r: number; c: number }) => void) | undefined;
 }
 
 export function useGridSelection({
@@ -117,6 +119,7 @@ export function useGridSelection({
   containerClass = "grid-table-container",
   onDeleteSelection = undefined as any,
   onEnsureRowVisible,
+  onGridPaste = undefined as any,
 }: UseGridSelectionOptions) {
   const [selectionStart, setSelectionStart] = useState<{ r: number; c: number } | null>(null);
   const [selectionEnd, setSelectionEnd] = useState<{ r: number; c: number } | null>(null);
@@ -131,6 +134,7 @@ export function useGridSelection({
   const colsCountRef = useRef(colsCount);
   const minColIndexRef = useRef(minColIndex);
   const onDeleteSelectionRef = useRef(onDeleteSelection);
+  const onGridPasteRef = useRef(onGridPaste);
 
   selectionStartRef.current = selectionStart;
   selectionEndRef.current = selectionEnd;
@@ -139,6 +143,7 @@ export function useGridSelection({
   colsCountRef.current = colsCount;
   minColIndexRef.current = minColIndex;
   onDeleteSelectionRef.current = onDeleteSelection;
+  onGridPasteRef.current = onGridPaste;
 
   const setIsSelecting = useCallback((val: boolean) => {
     isSelectingRef.current = val;
@@ -221,9 +226,10 @@ export function useGridSelection({
           }
           if (focusTarget instanceof HTMLInputElement || focusTarget instanceof HTMLTextAreaElement) {
             const type = focusTarget instanceof HTMLInputElement ? (focusTarget.type || "text").toLowerCase() : "";
-            if (type !== "date" && type !== "time" && typeof focusTarget.select === "function") {
+            if (type !== "date" && type !== "time" && typeof focusTarget.setSelectionRange === "function") {
               try {
-                focusTarget.select();
+                const len = (focusTarget.value || "").length;
+                focusTarget.setSelectionRange(len, len);
               } catch {
                 // Ignore selection error on unsupported input types
               }
@@ -274,6 +280,7 @@ export function useGridSelection({
       const currentColsCount = colsCountRef.current;
       const currentMinCol = minColIndexRef.current;
       const activeEl = document.activeElement as HTMLElement | null;
+      const isEditingTextControl = isEditableTextControlElement(activeEl);
       const isFormControl = Boolean(
         activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.tagName === "SELECT"),
       );
@@ -282,7 +289,55 @@ export function useGridSelection({
         activeEl === containerEl ||
         Boolean(activeEl && containerEl.contains(activeEl) && (!isFormControl || isGridCellElement(activeEl)));
 
+      if (e.key === "Escape") {
+        if (activeEl && containerEl.contains(activeEl) && isEditingTextControl && isGridCellElement(activeEl)) {
+          e.preventDefault();
+          e.stopPropagation();
+
+          const coords = parseGridCellCoords(activeEl) || selectionEndRef.current;
+          const hostCell = (activeEl.closest("td, th") as HTMLElement | null) || containerEl;
+          if (hostCell && typeof hostCell.focus === "function") {
+            if (!hostCell.hasAttribute("tabindex") && hostCell.tabIndex < 0) {
+              hostCell.tabIndex = -1;
+            }
+            clearProgrammaticFocusTimer();
+            isProgrammaticFocus.current = true;
+            hostCell.focus({ preventScroll: true });
+            programmaticFocusTimerRef.current = setTimeout(() => {
+              isProgrammaticFocus.current = false;
+              programmaticFocusTimerRef.current = null;
+            }, 20);
+          } else if (typeof activeEl.blur === "function") {
+            activeEl.blur();
+          }
+
+          if (coords) {
+            selectionStartRef.current = coords;
+            selectionEndRef.current = coords;
+            setSelectionStart(coords);
+            setSelectionEnd(coords);
+          }
+          setIsSelecting(false);
+        }
+        return;
+      }
+
+      if (e.key === "F2") {
+        if (isGridActive && !isEditingTextControl && selectionEndRef.current) {
+          const { r, c } = selectionEndRef.current;
+          if (r >= 0 && c >= 0) {
+            e.preventDefault();
+            focusAndScrollTargetCell(r, c, true, 0);
+          }
+        }
+        return;
+      }
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+        if (isEditingTextControl) {
+          // Inside an input/textarea: let the browser select only the text inside that field.
+          return;
+        }
         if (isGridActive && currentRowsCount > 0 && currentColsCount > currentMinCol) {
           e.preventDefault();
           const sel = window.getSelection();
@@ -385,17 +440,47 @@ export function useGridSelection({
 
         if (isGridActive) {
           const isMultiSelect = currentBounds.maxR > currentBounds.minR || currentBounds.maxC > currentBounds.minC;
-          if (isMultiSelect) {
+          if (isMultiSelect || !isEditingTextControl) {
             e.preventDefault();
             currentDeleteHandler(currentBounds);
           }
         }
       }
     };
+
+    const handlePasteGlobal = (e: ClipboardEvent) => {
+      if (e.defaultPrevented) return;
+      const currentPasteHandler = onGridPasteRef.current;
+      if (!currentPasteHandler) return;
+
+      const containerEl = getActiveContainer();
+      if (!containerEl) return;
+
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (isEditableTextControlElement(activeEl)) {
+        return;
+      }
+
+      const isGridFocused =
+        activeEl?.tagName === "BODY" ||
+        activeEl === containerEl ||
+        Boolean(activeEl && containerEl.contains(activeEl));
+      if (!isGridFocused) return;
+
+      const bounds = selectionBoundsRef.current;
+      if (!bounds) return;
+
+      currentPasteHandler(e, {
+        r: Math.max(0, bounds.minR),
+        c: Math.max(0, bounds.minC),
+      });
+    };
+
     window.addEventListener("mousedown", handleMouseDownGlobal);
     window.addEventListener("mouseup", handleMouseUpGlobal);
     window.addEventListener("mousemove", handleMouseMoveGlobal);
     window.addEventListener("keydown", handleKeyDownGlobal);
+    window.addEventListener("paste", handlePasteGlobal);
     return () => {
       if (focusRafId !== null) cancelAnimationFrame(focusRafId);
       clearProgrammaticFocusTimer();
@@ -403,6 +488,7 @@ export function useGridSelection({
       window.removeEventListener("mouseup", handleMouseUpGlobal);
       window.removeEventListener("mousemove", handleMouseMoveGlobal);
       window.removeEventListener("keydown", handleKeyDownGlobal);
+      window.removeEventListener("paste", handlePasteGlobal);
     };
   }, [containerClass, setIsSelecting]);
 
@@ -465,59 +551,65 @@ export function useGridSelection({
     [selectionBounds],
   );
 
-  const handleMouseDownCell = useCallback((e: any, rowIndex: number, colIndex: number, inputIdPrefix = "cell") => {
-    const targetTagName = e.target?.tagName;
-    const isInputTarget = targetTagName === "INPUT" || targetTagName === "TEXTAREA" || targetTagName === "SELECT";
-    const isAlreadyActive = document.activeElement?.id === `${inputIdPrefix}-${rowIndex}-${colIndex}`;
-    
-    if (!isAlreadyActive && !isInputTarget) {
-      e.preventDefault();
-    }
-    
+  const handleMouseDownCell = useCallback((e: any, rowIndex: number, colIndex: number, _inputIdPrefix = "cell") => {
+    const target = e.target as HTMLElement | null;
+    const isTextControlTarget = isEditableTextControlElement(target);
+    const isInteractiveTarget = Boolean(
+      isTextControlTarget ||
+      target?.tagName === "INPUT" ||
+      target?.tagName === "TEXTAREA" ||
+      target?.tagName === "SELECT" ||
+      target?.tagName === "BUTTON" ||
+      target?.closest?.("button, a, label"),
+    );
+
     const nextCoord = { r: rowIndex, c: colIndex };
     if (e.shiftKey && selectionStartRef.current) {
+      if (isTextControlTarget) {
+        e.preventDefault();
+      }
       selectionEndRef.current = nextCoord;
       setSelectionEnd(nextCoord);
-    } else {
-      setIsSelecting(true);
+      return;
+    }
+
+    if (isTextControlTarget) {
+      // Let browser focus the input/textarea and place the caret at exact click point
+      // without selecting all text or starting a multi-cell grid drag.
+      setIsSelecting(false);
       selectionStartRef.current = nextCoord;
       selectionEndRef.current = nextCoord;
       setSelectionStart(nextCoord);
       setSelectionEnd(nextCoord);
+      return;
     }
 
-    if (!isAlreadyActive) {
-      setTimeout(() => {
-        const cellEl =
-          document.getElementById(`${inputIdPrefix}-${rowIndex}-${colIndex}`) ||
-          document.getElementById(`nilai-cell-${rowIndex}-${colIndex}`) ||
-          document.getElementById(`cocurricular-cell-${rowIndex}-${colIndex}`);
-        if (cellEl) {
-          const input = findFocusableTargetInCell(cellEl);
-          if (programmaticFocusTimerRef.current !== null) {
-            clearTimeout(programmaticFocusTimerRef.current);
-          }
-          isProgrammaticFocus.current = true;
-          input.focus({ preventScroll: true });
-          if (
-            (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) &&
-            typeof input.select === 'function'
-          ) {
-            const type = input instanceof HTMLInputElement ? (input.type || "text").toLowerCase() : "";
-            if (type !== "date" && type !== "time") {
-              try {
-                input.select();
-              } catch {
-                // Ignore selection errors
-              }
-            }
-          }
-          programmaticFocusTimerRef.current = setTimeout(() => {
-            isProgrammaticFocus.current = false;
-            programmaticFocusTimerRef.current = null;
-          }, 20);
+    if (!isInteractiveTarget) {
+      e.preventDefault();
+    }
+
+    setIsSelecting(true);
+    selectionStartRef.current = nextCoord;
+    selectionEndRef.current = nextCoord;
+    setSelectionStart(nextCoord);
+    setSelectionEnd(nextCoord);
+
+    if (!isInteractiveTarget) {
+      const hostTarget = (e.currentTarget as HTMLElement | null) || target;
+      if (hostTarget && typeof hostTarget.focus === "function") {
+        if (!hostTarget.hasAttribute("tabindex") && hostTarget.tabIndex < 0) {
+          hostTarget.tabIndex = -1;
         }
-      }, 0);
+        if (programmaticFocusTimerRef.current !== null) {
+          clearTimeout(programmaticFocusTimerRef.current);
+        }
+        isProgrammaticFocus.current = true;
+        hostTarget.focus({ preventScroll: true });
+        programmaticFocusTimerRef.current = setTimeout(() => {
+          isProgrammaticFocus.current = false;
+          programmaticFocusTimerRef.current = null;
+        }, 20);
+      }
     }
   }, [setIsSelecting]);
 
