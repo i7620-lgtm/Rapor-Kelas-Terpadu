@@ -39,7 +39,8 @@ export const initialSettings = {
   kop_layout: [],
   piagam_layout: [],
   show_aksara_bali: true,
-  nilaiDisplayMode: 'kuantitatif saja', 
+  nilaiDisplayMode: 'kuantitatif saja',
+  tieBreakerMode: 'none',
   enableExitWarning: false,
   enableAutoRegression: false,
 };

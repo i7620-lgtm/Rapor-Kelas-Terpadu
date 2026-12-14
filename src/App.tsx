@@ -10,7 +10,6 @@ localforage.config({
 
 import { NAV_ITEMS } from "./constants";
 import useServiceWorker from "./hooks/useServiceWorker";
-import useWindowDimensions from "./hooks/useWindowDimensions";
 
 import { useAppStorage } from "./hooks/useAppStorage";
 import { useDataSyncCoordinators } from "./hooks/useDataSyncCoordinators";
@@ -56,8 +55,6 @@ const App = () => {
       mainRef.current.scrollTo({ top: 0, behavior: "smooth" });
     }
   }, [activePage, targetSection]);
-
-  const { isMobile } = useWindowDimensions();
 
   const {
     toast,
@@ -162,7 +159,6 @@ const App = () => {
           onExport={handleExportAll}
           onImport={handleImportAll}
           onIsiERapor={() => setIsERaporModalOpen(true)}
-          isMobile={isMobile}
           isMobileMenuOpen={isMobileMenuOpen}
           setIsMobileMenuOpen={setIsMobileMenuOpen}
           currentPageName={NAV_ITEMS.find((i) => i.id === activePage)?.label || "Dashboard"}
