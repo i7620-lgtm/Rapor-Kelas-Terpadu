@@ -188,6 +188,7 @@ export const SettingsProfilTab: React.FC<SettingsProfilTabProps> = ({
                                             onSave={resolvedOnSave} 
                                             imagePreview={typeof settings.logo_sekolah === 'string' ? settings.logo_sekolah : null} 
                                             onMakeTransparent={handleMakeTransparent} 
+                                            autoTransparent={true}
                                         />
                                         <FileInputField 
                                             label="Logo Dinas Pendidikan" 
@@ -196,6 +197,7 @@ export const SettingsProfilTab: React.FC<SettingsProfilTabProps> = ({
                                             onSave={resolvedOnSave} 
                                             imagePreview={typeof settings.logo_dinas === 'string' ? settings.logo_dinas : null} 
                                             onMakeTransparent={handleMakeTransparent} 
+                                            autoTransparent={true}
                                         />
                                         <FileInputField 
                                             label="Logo Cover Rapor" 
@@ -204,6 +206,7 @@ export const SettingsProfilTab: React.FC<SettingsProfilTabProps> = ({
                                             onSave={resolvedOnSave} 
                                             imagePreview={typeof settings.logo_cover === 'string' ? settings.logo_cover : null} 
                                             onMakeTransparent={handleMakeTransparent} 
+                                            autoTransparent={true}
                                         />
                                         <FileInputField 
                                             label="Background Piagam" 
@@ -212,6 +215,7 @@ export const SettingsProfilTab: React.FC<SettingsProfilTabProps> = ({
                                             onSave={resolvedOnSave} 
                                             imagePreview={typeof settings.piagam_background === 'string' ? settings.piagam_background : null} 
                                             onMakeTransparent={handleMakeTransparent} 
+                                            autoTransparent={false}
                                         />
                                         <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
                                             <h4 className="text-lg font-semibold text-slate-700 dark:text-slate-200">Pratinjau Kop Surat</h4>
