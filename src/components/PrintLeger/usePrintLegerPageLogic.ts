@@ -6,7 +6,13 @@ import { useNilaiStore } from '../../stores/useNilaiStore';
 import { getFontEmbedCSS, waitForDocumentFontsReady } from '../../utils/pdfFonts';
 import { usePrintPreviewScale } from '../../hooks/usePrintPreviewScale';
 import { resolveKopLayout } from '../../utils/TransliterationUtil';
+import {
+  buildCanonicalDisplaySubjects,
+  computeCompetitionRanksWithTies,
+  resolveStudentDisplayGrades,
+} from '../../utils/nilaiHelpers';
 import { resolveImageForVectorPdf, runHybridPdfExportWithFallback } from '../../utils/pdfExportCoordinator';
+import { computeKopVisualHeightCm } from './LegerReportHeader';
 import type { VectorLegerPayload } from '../../types/pdfExport';
 
 const PAPER_SIZES: Record<string, { width: string; height: string }> = {
@@ -16,8 +22,56 @@ const PAPER_SIZES: Record<string, { width: string; height: string }> = {
   Legal: { width: '21.59cm', height: '35.56cm' },
 };
 
-const HEADER_HEIGHT_CM = 6.0;
-const PAGE_BOTTOM_MARGIN_CM = 1.5;
+export type LegerLayoutMode =
+  | 'single_standard'
+  | 'single_relaxed_margin'
+  | 'single_compact'
+  | 'single_dense'
+  | 'two_pages';
+
+export interface LegerTierConfig {
+  mode: LegerLayoutMode;
+  topMarginCm: number;
+  bottomMarginCm: number;
+  kopGapCm: number;
+  compactLevel: 0 | 1 | 2;
+}
+
+export const PRINTER_MIN_MARGIN_CM = 0.5;
+export const AESTHETIC_MARGIN_CM = 1.5;
+
+export const LEGER_SINGLE_PAGE_TIERS: LegerTierConfig[] = [
+  { mode: 'single_standard', topMarginCm: 1.5, bottomMarginCm: 1.5, kopGapCm: 0.25, compactLevel: 0 },
+  { mode: 'single_relaxed_margin', topMarginCm: 0.5, bottomMarginCm: 0.5, kopGapCm: 0.12, compactLevel: 0 },
+  { mode: 'single_compact', topMarginCm: 0.5, bottomMarginCm: 0.5, kopGapCm: 0.08, compactLevel: 1 },
+  { mode: 'single_dense', topMarginCm: 0.5, bottomMarginCm: 0.5, kopGapCm: 0.04, compactLevel: 2 },
+];
+
+export const getLegerTierConfig = (mode: LegerLayoutMode): LegerTierConfig => {
+  if (mode === 'two_pages') {
+    return { mode: 'two_pages', topMarginCm: 1.5, bottomMarginCm: 1.5, kopGapCm: 0.25, compactLevel: 0 };
+  }
+  return LEGER_SINGLE_PAGE_TIERS.find((t) => t.mode === mode) || LEGER_SINGLE_PAGE_TIERS[0];
+};
+
+export const calculateLegerPagePartition = (totalStudents: number): { page1Count: number; page2Count: number } => {
+  if (totalStudents <= 1) {
+    return { page1Count: totalStudents, page2Count: 0 };
+  }
+  let page1Count = 20;
+  if (totalStudents > 40) {
+    page1Count = Math.ceil(totalStudents / 2);
+  } else if (totalStudents <= 20) {
+    page1Count = Math.ceil(totalStudents / 2);
+  } else {
+    // 21 .. 40
+    page1Count = Math.min(20, Math.max(15, totalStudents - 10));
+  }
+  return {
+    page1Count,
+    page2Count: totalStudents - page1Count,
+  };
+};
 
 export const usePrintLegerPageLogic = (props: any) => {
   const { storeSettings, storeSubjects } = useSettingsStore(
@@ -39,8 +93,9 @@ export const usePrintLegerPageLogic = (props: any) => {
   const [isPrinting, setIsPrinting] = useState(false);
   const [isPrintingState, setIsPrintingState] = useState(false);
   const [exportProgress, setExportProgress] = useState<{ current: number; total: number; statusText: string } | null>(null);
-  const [isCompact, setIsCompact] = useState(false);
+  const [layoutMode, setLayoutMode] = useState<LegerLayoutMode>('single_standard');
   const [isMeasuring, setIsMeasuring] = useState(true);
+  const [calibrationNonce, setCalibrationNonce] = useState(0);
   const [nameFontSize, setNameFontSize] = useState<number | null>(null);
   const [printOptions, setPrintOptions] = useState({
     showPrincipalSignature: true,
@@ -50,10 +105,17 @@ export const usePrintLegerPageLogic = (props: any) => {
 
   const nameCellRefs = useRef<any[]>([]);
   const pageRef = useRef<HTMLDivElement | null>(null);
+  const page2Ref = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const cmRef = useRef<HTMLDivElement | null>(null);
   const printAreaRef = useRef<HTMLDivElement | null>(null);
   const isMountedRef = useRef(true);
+
+  const activeTierConfig = useMemo(() => getLegerTierConfig(layoutMode), [layoutMode]);
+  const topMarginCm = activeTierConfig.topMarginCm;
+  const bottomMarginCm = activeTierConfig.bottomMarginCm;
+  const compactLevel = activeTierConfig.compactLevel;
+  const isCompact = compactLevel > 0;
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -73,11 +135,11 @@ export const usePrintLegerPageLogic = (props: any) => {
     };
   }, []);
 
-  useEffect(() => {
-    if (cmRef.current) {
+  useLayoutEffect(() => {
+    if (cmRef.current && cmRef.current.offsetHeight > 0) {
       setCmToPx(cmRef.current.offsetHeight);
     }
-  }, []);
+  }, [students.length, grades.length]);
 
   const { scale, frameStyle, pageStyle } = usePrintPreviewScale({
     containerRef: printAreaRef,
@@ -89,39 +151,29 @@ export const usePrintLegerPageLogic = (props: any) => {
   const activeSubjects = useMemo(() => (subjects || []).filter((s: any) => s.active), [subjects]);
 
   const displaySubjects = useMemo(() => {
-    const finalDisplaySubjects = [];
-    const addedGroupPrefixes = new Set();
-    const groups = [
-      { prefix: 'Pendidikan Agama dan Budi Pekerti', base: { id: 'PABP', label: 'PABP', fullName: 'Pendidikan Agama dan Budi Pekerti', active: true } },
-      { prefix: 'Seni Budaya', base: { id: 'SB', label: 'S. Rupa', fullName: 'Seni Budaya', active: true } },
-      { prefix: 'Muatan Lokal', base: { id: 'Mulok', label: 'B. Bali', fullName: 'Muatan Lokal', active: true } }
-    ];
-    for (const subject of activeSubjects) {
-      let group = groups.find(g => subject.fullName.startsWith(g.prefix));
-      
-      if (!group && (subject.id === 'PAKTTMYME' || subject.fullName.toLowerCase().includes('kepercayaan terhadap tuhan'))) {
-        group = groups.find(g => g.base.id === 'PABP');
-      }
+    const labelMap: Record<string, string> = { BIndo: 'B. INDO', BIng: 'B. ING', Mulok: 'B. BALI' };
 
-      if (group) {
-        if (!addedGroupPrefixes.has(group.prefix)) {
-          finalDisplaySubjects.push(group.base);
-          addedGroupPrefixes.add(group.prefix);
-        }
-      } else {
-        finalDisplaySubjects.push(subject);
-      }
-    }
-    const sortOrder: Record<string, number> = { 'PABP': 1, 'PP': 2, 'BIndo': 3, 'MTK': 4, 'IPAS': 5, 'SB': 6, 'PJOK': 7, 'BIng': 8, 'Mulok': 9 };
-    finalDisplaySubjects.sort((a, b) => (sortOrder[a.id] || 99) - (sortOrder[b.id] || 99));
-
-    const labelMap: Record<string, string> = { 'BIndo': 'B. INDO', 'BIng': 'B. ING', 'Mulok': 'B. BALI' };
-    
-    return finalDisplaySubjects.map(s => ({
+    return buildCanonicalDisplaySubjects(activeSubjects).map(s => ({
       ...s,
       label: labelMap[s.id] || s.label.toUpperCase().replace(/\./g, '')
     }));
   }, [activeSubjects]);
+
+  const kopLayout = useMemo(
+    () => resolveKopLayout(settings, settings?.semester || 'Ganjil'),
+    [settings]
+  );
+
+  const paperWidthCm = parseFloat(PAPER_SIZES[paperSize].width);
+  const paperHeightCm = parseFloat(PAPER_SIZES[paperSize].height);
+  const contentWidthCm = Math.max(10, paperWidthCm - 3.0);
+  const kopVisualHeightCm = useMemo(
+    () => computeKopVisualHeightCm(kopLayout, contentWidthCm),
+    [kopLayout, contentWidthCm]
+  );
+  const contentTopCm = Number(
+    (topMarginCm + kopVisualHeightCm + activeTierConfig.kopGapCm).toFixed(3)
+  );
 
   const processedData = useMemo(() => {
     if (!students || !grades) return [];
@@ -130,73 +182,31 @@ export const usePrintLegerPageLogic = (props: any) => {
       if (g?.studentId) gradeMap.set(String(g.studentId), g);
     });
 
-    const beliefSubject = activeSubjects.find((s: any) => s.id === 'PAKTTMYME');
-    const religionSubjectByRel = new Map<string, any>();
-    const groupMembersByFullName = new Map<string, any[]>();
-    displaySubjects.forEach((ds) => {
-      if (ds.id === 'PABP') {
-        activeSubjects.forEach((s: any) => {
-          if (s.fullName.startsWith(ds.fullName)) {
-            const m = s.fullName.toLowerCase().match(/\(([^)]+)\)/);
-            if (m) religionSubjectByRel.set(m[1].trim(), s);
-          }
-        });
-      } else if (ds.id === 'SB' || ds.id === 'Mulok') {
-        groupMembersByFullName.set(
-          ds.fullName,
-          activeSubjects.filter((s: any) => s.fullName.startsWith(ds.fullName))
-        );
-      }
-    });
-
     const dataWithScores = students.map((student: any, index: number) => {
       const finalGrades = gradeMap.get(String(student.id))?.finalGrades || {};
-      let total = 0, count = 0;
-      const studentGrades: Record<string, any> = {};
-
-      displaySubjects.forEach(ds => {
-        let grade;
-        if (ds.id === 'PABP') {
-          const religion = String(student.agama || '').trim().toLowerCase();
-          if (religion) {
-            if (religion === 'kepercayaan') {
-              if (beliefSubject) grade = finalGrades[beliefSubject.id];
-            } else {
-              const relSubject = religionSubjectByRel.get(religion);
-              if (relSubject) grade = finalGrades[relSubject.id];
-            }
-          }
-        } else if (['SB', 'Mulok'].includes(ds.id)) {
-          const memberSubjects = groupMembersByFullName.get(ds.fullName) || [];
-          grade = memberSubjects.map(ms => finalGrades[ms.id]).find(g => g != null);
-        } else {
-          grade = finalGrades[ds.id];
-        }
-
-        if (typeof grade === 'number') { total += grade; count++; }
-        studentGrades[ds.id] = grade;
-      });
-      return { id: student.id, no: index + 1, namaLengkap: student.namaLengkap, nisn: student.nisn, nis: student.nis, grades: studentGrades, total, average: count > 0 ? (total / count).toFixed(2) : "0.00" };
+      const resolved = resolveStudentDisplayGrades(
+        student,
+        finalGrades,
+        activeSubjects,
+        displaySubjects
+      );
+      return {
+        id: student.id,
+        no: index + 1,
+        namaLengkap: student.namaLengkap,
+        nisn: student.nisn,
+        nis: student.nis,
+        grades: resolved.grades,
+        total: resolved.total,
+        average: resolved.average,
+      };
     });
 
-    const sortedData = [...dataWithScores].sort((a, b) => b.total - a.total);
-    const rankMap = new Map();
-    if (sortedData.length > 0) {
-      let currentRank = 1;
-      rankMap.set(sortedData[0].id, currentRank);
-      for (let i = 1; i < sortedData.length; i++) {
-        if (sortedData[i].total < sortedData[i - 1].total) {
-          currentRank = i + 1;
-        }
-        rankMap.set(sortedData[i].id, currentRank);
-      }
-    }
-
-    return dataWithScores.map(d => ({
-      ...d,
-      rank: rankMap.get(d.id)
-    }));
-  }, [students, grades, activeSubjects, displaySubjects]);
+    return computeCompetitionRanksWithTies(dataWithScores, {
+      tieBreakerMode: settings?.tieBreakerMode || 'none',
+      subjectIds: displaySubjects.map((s) => s.id),
+    });
+  }, [students, grades, activeSubjects, displaySubjects, settings?.tieBreakerMode]);
 
   const statistics = useMemo(() => {
     if (!processedData.length) return null;
@@ -232,46 +242,97 @@ export const usePrintLegerPageLogic = (props: any) => {
     };
   }, [processedData, displaySubjects]);
 
+  const { page1Data, page2Data } = useMemo(() => {
+    if (layoutMode !== 'two_pages') {
+      return { page1Data: processedData, page2Data: [] };
+    }
+    const { page1Count } = calculateLegerPagePartition(processedData.length);
+    return {
+      page1Data: processedData.slice(0, page1Count),
+      page2Data: processedData.slice(page1Count),
+    };
+  }, [processedData, layoutMode]);
+
   useEffect(() => {
     setNameFontSize(null);
-  }, [processedData, isCompact, paperSize]);
+  }, [processedData, layoutMode, paperSize]);
 
+  // Reset to Tier 0 (standard aesthetic) whenever inputs change so we always find the loosest fit
   useLayoutEffect(() => {
     if (!processedData.length || !cmToPx) {
+      setLayoutMode('single_standard');
       setIsMeasuring(false);
-      setIsCompact(false);
+      return;
+    }
+    setLayoutMode('single_standard');
+    setIsMeasuring(true);
+    setCalibrationNonce((n) => n + 1);
+  }, [
+    processedData,
+    paperSize,
+    cmToPx,
+    kopVisualHeightCm,
+    printOptions.showPrincipalSignature,
+    printOptions.showTeacherSignature,
+  ]);
+
+  // Progressive real-height calibration across single-page tiers down to 0.5cm minimum margin
+  useEffect(() => {
+    if (!isMeasuring || layoutMode === 'two_pages' || !processedData.length || !cmToPx) {
       return;
     }
 
-    setIsMeasuring(true);
-    setIsCompact(false);
+    let rafId = 0;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
 
-    const timer = setTimeout(() => {
-      if (contentRef.current && cmToPx > 0) {
-        const pageHeightInCm = parseFloat(PAPER_SIZES[paperSize].height);
-        const availableHeightInCm = pageHeightInCm - HEADER_HEIGHT_CM - PAGE_BOTTOM_MARGIN_CM;
-        const availableHeightInPx = availableHeightInCm * cmToPx;
-        
-        const contentHeight = contentRef.current.scrollHeight;
-        
-        if (contentHeight > availableHeightInPx) {
-          setIsCompact(true);
-        } else {
-          setIsCompact(false);
+    rafId = requestAnimationFrame(() => {
+      timerId = setTimeout(() => {
+        if (!contentRef.current || cmToPx <= 0) {
+          setIsMeasuring(false);
+          return;
         }
-      }
-      setIsMeasuring(false);
-    }, 150);
 
-    return () => clearTimeout(timer);
-  }, [processedData, paperSize, cmToPx]);
+        const availableHeightCm = paperHeightCm - contentTopCm - bottomMarginCm;
+        const availableHeightPx = availableHeightCm * cmToPx;
+        const measuredHeight = contentRef.current.scrollHeight;
+
+        if (measuredHeight <= availableHeightPx + 1) {
+          setIsMeasuring(false);
+          return;
+        }
+
+        const currentIdx = LEGER_SINGLE_PAGE_TIERS.findIndex((t) => t.mode === layoutMode);
+        if (currentIdx >= 0 && currentIdx < LEGER_SINGLE_PAGE_TIERS.length - 1) {
+          setLayoutMode(LEGER_SINGLE_PAGE_TIERS[currentIdx + 1].mode);
+        } else {
+          // Even at maximum single-page density and 0.5cm min margins, content still overflows -> revert to spacious 2-page layout
+          setLayoutMode('two_pages');
+          setIsMeasuring(false);
+        }
+      }, 35);
+    });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [
+    isMeasuring,
+    layoutMode,
+    calibrationNonce,
+    processedData.length,
+    cmToPx,
+    paperHeightCm,
+    contentTopCm,
+    bottomMarginCm,
+  ]);
 
   useLayoutEffect(() => {
     if (isMeasuring || !processedData.length || !cmToPx) return;
 
     nameCellRefs.current = nameCellRefs.current.slice(0, processedData.length);
 
-    const initialSize = isCompact ? 7.5 : 8;
+    const initialSize = compactLevel === 2 ? 6.8 : compactLevel === 1 ? 7.5 : 8;
     const currentSize = nameFontSize ?? initialSize;
 
     if (nameFontSize === null) {
@@ -290,7 +351,7 @@ export const usePrintLegerPageLogic = (props: any) => {
     if (needsResize && currentSize > 5) { 
       setNameFontSize(size => Math.max(5, (size || 8) - 0.2));
     }
-  }, [isMeasuring, processedData, isCompact, nameFontSize, cmToPx]);
+  }, [isMeasuring, processedData, compactLevel, nameFontSize, cmToPx]);
 
   const handlePrintOptionChange = (key: 'showPrincipalSignature' | 'showTeacherSignature') => {
     setPrintOptions(prev => ({
@@ -314,6 +375,17 @@ export const usePrintLegerPageLogic = (props: any) => {
 
     const kopElements = resolveKopLayout(settings, settings?.semester || 'Ganjil');
     const kkm = parseInt(settings?.predikats?.c || '70', 10);
+    const mapRow = (row: any) => ({
+      no: row.no,
+      namaLengkap: row.namaLengkap,
+      nisn: row.nisn,
+      nis: row.nis,
+      grades: row.grades,
+      total: row.total,
+      average: row.average,
+      rank: row.rank,
+      isTiedRank: row.isTiedRank,
+    });
 
     return {
       kind: 'leger',
@@ -321,21 +393,18 @@ export const usePrintLegerPageLogic = (props: any) => {
       formatHeight,
       orientation: 'portrait',
       settings,
+      layoutMode,
+      topMarginCm,
+      bottomMarginCm,
+      contentTopCm,
+      page1Data: page1Data.map(mapRow),
+      page2Data: page2Data.map(mapRow),
       displaySubjects: displaySubjects.map((s: any) => ({
         id: s.id,
         label: s.label,
         fullName: s.fullName,
       })),
-      processedData: processedData.map((row: any) => ({
-        no: row.no,
-        namaLengkap: row.namaLengkap,
-        nisn: row.nisn,
-        nis: row.nis,
-        grades: row.grades,
-        total: row.total,
-        average: row.average,
-        rank: row.rank,
-      })),
+      processedData: processedData.map(mapRow),
       statistics: statistics
         ? {
             subjects: statistics.subjects,
@@ -359,7 +428,15 @@ export const usePrintLegerPageLogic = (props: any) => {
     showToast('Mempersiapkan PDF (Ini mungkin memakan waktu)...', 'info');
 
     try {
-      if (pageRef.current) {
+      const pages = Array.from(
+        printAreaRef.current?.querySelectorAll('.leger-page') || []
+      ) as HTMLElement[];
+
+      if (pages.length === 0 && pageRef.current) {
+        pages.push(pageRef.current);
+      }
+
+      if (pages.length > 0) {
         const pxPerCm = 37.7952755906;
         const formatWidth = parseFloat(PAPER_SIZES[paperSize].width);
         const formatHeight = parseFloat(PAPER_SIZES[paperSize].height);
@@ -368,7 +445,7 @@ export const usePrintLegerPageLogic = (props: any) => {
         const fileName = `Leger_${settings.nama_kelas || 'Kelas'}_${settings.semester || 'Semester'}.pdf`;
 
         const result = await runHybridPdfExportWithFallback({
-          pages: [pageRef.current],
+          pages,
           widthPx,
           heightPx,
           formatWidth,
@@ -430,6 +507,19 @@ export const usePrintLegerPageLogic = (props: any) => {
         ${paperSizeCss} 
         margin: 0 !important; 
       }
+      @media print {
+        .leger-page {
+          transform: none !important;
+          margin-top: 0 !important;
+          margin-bottom: 0 !important;
+          page-break-after: always !important;
+          break-after: page !important;
+        }
+        .leger-page:last-child {
+          page-break-after: avoid !important;
+          break-after: avoid !important;
+        }
+      }
     `;
     document.head.appendChild(style);
 
@@ -453,6 +543,13 @@ export const usePrintLegerPageLogic = (props: any) => {
     isPrinting,
     isPrintingState,
     exportProgress,
+    layoutMode,
+    topMarginCm,
+    bottomMarginCm,
+    contentTopCm,
+    compactLevel,
+    page1Data,
+    page2Data,
     isCompact,
     isMeasuring,
     nameFontSize,
@@ -461,6 +558,7 @@ export const usePrintLegerPageLogic = (props: any) => {
     cmToPx,
     nameCellRefs,
     pageRef,
+    page2Ref,
     contentRef,
     cmRef,
     printAreaRef,

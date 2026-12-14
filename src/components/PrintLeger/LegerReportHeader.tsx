@@ -1,10 +1,36 @@
 import React from 'react';
 import { resolveKopLayout } from '../../utils/TransliterationUtil';
 
-const PAGE_TOP_MARGIN_CM = 1.5;
+const DEFAULT_TOP_MARGIN_CM = 1.5;
 const PAGE_LEFT_RIGHT_MARGIN_CM = 1.5;
 
-export const LegerReportHeader = ({ settings }: { settings: any }) => {
+export function computeKopVisualHeightCm(kopElements: any[], contentWidthCm: number): number {
+    if (!Array.isArray(kopElements) || kopElements.length === 0) {
+        return contentWidthCm * (200 / 800);
+    }
+    let maxY = 0;
+    for (const el of kopElements) {
+        if (!el) continue;
+        if (el.type === 'line' || el.type === 'rect') {
+            maxY = Math.max(maxY, (el.y || 0) + (el.height || 3));
+        } else if (el.type === 'image') {
+            maxY = Math.max(maxY, (el.y || 0) + (el.height || 80));
+        } else if (el.type === 'text') {
+            const fs = el.fontSize ?? 14;
+            maxY = Math.max(maxY, (el.y || 0) + fs * 1.25);
+        }
+    }
+    const clampedViewBoxY = Math.min(200, Math.max(80, maxY));
+    return contentWidthCm * (clampedViewBoxY / 800);
+}
+
+export const LegerReportHeader = ({
+    settings,
+    topMarginCm = DEFAULT_TOP_MARGIN_CM,
+}: {
+    settings: any;
+    topMarginCm?: number;
+}) => {
     const currentSemester = settings?.semester || 'Ganjil';
     const layout = resolveKopLayout(settings, currentSemester);
 
@@ -12,7 +38,7 @@ export const LegerReportHeader = ({ settings }: { settings: any }) => {
         <div
             className="absolute"
             style={{
-                top: `${PAGE_TOP_MARGIN_CM}cm`,
+                top: `${topMarginCm}cm`,
                 left: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
                 right: `${PAGE_LEFT_RIGHT_MARGIN_CM}cm`,
             }}

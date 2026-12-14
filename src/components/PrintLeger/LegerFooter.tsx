@@ -4,13 +4,21 @@ import { getTanggalRaporValue, getContextualValue } from '../../constants';
 interface LegerFooterProps {
     settings: any;
     isCompact: boolean;
+    compactLevel?: 0 | 1 | 2;
     printOptions?: {
         showPrincipalSignature?: boolean;
         showTeacherSignature?: boolean;
     };
 }
 
-export const LegerFooter = React.forwardRef<HTMLDivElement, LegerFooterProps>(({ settings, isCompact, printOptions }, ref) => {
+export const LegerFooter = React.forwardRef<HTMLDivElement, LegerFooterProps>(({ settings, isCompact, compactLevel, printOptions }, ref) => {
+    const level = compactLevel ?? (isCompact ? 1 : 0);
+    const sigBoxHeight = level === 2 ? '1.35rem' : level === 1 ? '1.8rem' : '3.5rem';
+    const outerClass = level === 2 ? 'mt-0 text-[10.5px] leading-tight' : level === 1 ? 'mt-0.5 text-xs' : 'mt-2 text-sm';
+    const innerPadClass = level === 2 ? 'pt-1' : 'pt-2';
+    const kepImgClass = level === 2 ? 'h-8' : level === 1 ? 'h-10' : 'h-16';
+    const waliImgClass = level === 2 ? 'h-7' : level === 1 ? 'h-8' : 'h-14';
+
     const getTanggalRapor = () => {
         const rawTanggalRapor = getTanggalRaporValue(settings) || '';
         
@@ -24,17 +32,17 @@ export const LegerFooter = React.forwardRef<HTMLDivElement, LegerFooterProps>(({
     };
 
     return (
-        <div ref={ref} className={`font-times w-full ${isCompact ? 'mt-0.5 text-xs' : 'mt-2 text-sm'}`}>
-            <div className="pt-2 flex justify-between">
+        <div ref={ref} className={`font-times w-full ${outerClass}`}>
+            <div className={`${innerPadClass} flex justify-between`}>
                 <div className="text-center w-2/5 relative">
                     <p>Mengetahui,</p>
                     <p>Kepala Sekolah,</p>
-                    <div style={{ height: isCompact ? '1.8rem' : '3.5rem' }} className="flex justify-center items-center relative">
+                    <div style={{ height: sigBoxHeight }} className="flex justify-center items-center relative">
                         {settings.ttd_kepala_sekolah && printOptions?.showPrincipalSignature && (
                             <img
                                 src={settings.ttd_kepala_sekolah}
                                 alt="TTD Kepala Sekolah"
-                                className={`object-contain absolute z-10 ${isCompact ? 'h-10' : 'h-16'}`}
+                                className={`object-contain absolute z-10 ${kepImgClass}`}
                             />
                         )}
                     </div>
@@ -44,12 +52,12 @@ export const LegerFooter = React.forwardRef<HTMLDivElement, LegerFooterProps>(({
                 <div className="text-center w-2/5 relative">
                     <p>{getTanggalRapor()}</p>
                     <p>Wali Kelas,</p>
-                    <div style={{ height: isCompact ? '1.8rem' : '3.5rem' }} className="flex justify-center items-center relative">
+                    <div style={{ height: sigBoxHeight }} className="flex justify-center items-center relative">
                         {settings.ttd_wali_kelas && printOptions?.showTeacherSignature && (
                             <img
                                 src={settings.ttd_wali_kelas}
                                 alt="TTD Wali Kelas"
-                                className={`object-contain absolute z-10 ${isCompact ? 'h-8' : 'h-14'}`}
+                                className={`object-contain absolute z-10 ${waliImgClass}`}
                             />
                         )}
                     </div>
