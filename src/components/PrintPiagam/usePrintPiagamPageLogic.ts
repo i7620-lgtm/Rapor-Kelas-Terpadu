@@ -5,6 +5,11 @@ import { generateInitialPiagamLayout, PAPER_SIZES } from './utils';
 import { useDashboardLogic } from '../Dashboard/useDashboardLogic';
 import { resolveImageForVectorPdf, runHybridPdfExportWithFallback } from '../../utils/pdfExportCoordinator';
 import type { VectorPiagamPayload } from '../../types/pdfExport';
+import {
+    buildCanonicalDisplaySubjects,
+    computeCompetitionRanksWithTies,
+    resolveStudentDisplayGrades,
+} from '../../utils/nilaiHelpers';
 
 const NOOP = () => {};
 
@@ -94,51 +99,46 @@ export const usePrintPiagamPageLogic = ({
     });
 
     const studentRankings = useMemo(() => {
-        const allActiveSubjects = subjects.filter(s => s.active);
-        const activeSubjectMap = new Map<string, any>();
-        allActiveSubjects.forEach((s) => activeSubjectMap.set(s.id, s));
+        const allActiveSubjects = (subjects || []).filter((s: any) => s.active);
+        const canonicalSubjects = buildCanonicalDisplaySubjects(allActiveSubjects);
+        const canonicalSubjectIds = canonicalSubjects.map((s) => s.id);
 
         const gradeMap = new Map<string, any>();
-        grades.forEach((g) => {
+        grades.forEach((g: any) => {
             if (g?.studentId) gradeMap.set(String(g.studentId), g);
         });
 
-        const studentsWithScores = students.map(student => {
+        const studentsWithScores = students.map((student: any) => {
             const gradeData = gradeMap.get(String(student.id));
-            if (!gradeData || !gradeData.finalGrades) return { studentId: student.id, total: 0, count: 0 };
-
-            const studentReligion = String(student.agama || '').trim().toLowerCase();
-            let total = 0, count = 0;
-            
-            Object.entries(gradeData.finalGrades).forEach(([subjectId, score]) => {
-                const subjectInfo = activeSubjectMap.get(subjectId);
-                if (subjectInfo && typeof score === 'number') {
-                    if (subjectInfo.fullName.startsWith('Pendidikan Agama')) {
-                        if (studentReligion && subjectInfo.fullName.toLowerCase().includes(`(${studentReligion})`)) {
-                            total += score;
-                            count++;
-                        }
-                    } else {
-                        total += score;
-                        count++;
-                    }
-                }
-            });
-            return { studentId: student.id, total, count, average: count > 0 ? (total / count).toFixed(2) : "0.00" };
+            const resolved = resolveStudentDisplayGrades(
+                student,
+                gradeData?.finalGrades,
+                allActiveSubjects,
+                canonicalSubjects
+            );
+            return {
+                studentId: student.id,
+                grades: resolved.grades,
+                total: resolved.total,
+                count: resolved.subjectCount,
+                average: resolved.average,
+            };
         });
 
-        const sortedStudents = [...studentsWithScores].sort((a, b) => b.total - a.total);
+        const rankedStudents = computeCompetitionRanksWithTies(studentsWithScores, {
+            tieBreakerMode: settings?.tieBreakerMode || 'none',
+            subjectIds: canonicalSubjectIds,
+        });
+
         const rankMap = new Map();
-        if (sortedStudents.length > 0) {
-            let currentRank = 1;
-            rankMap.set(sortedStudents[0].studentId, { ...sortedStudents[0], rank: sortedStudents[0].total > 0 ? currentRank : null });
-            for (let i = 1; i < sortedStudents.length; i++) {
-                if (sortedStudents[i].total < sortedStudents[i - 1].total) currentRank = i + 1;
-                rankMap.set(sortedStudents[i].studentId, { ...sortedStudents[i], rank: sortedStudents[i].total > 0 ? currentRank : null });
-            }
-        }
+        rankedStudents.forEach((item) => {
+            rankMap.set(item.studentId, {
+                ...item,
+                rank: item.total > 0 ? item.rank : null,
+            });
+        });
         return rankMap;
-    }, [students, grades, subjects]);
+    }, [students, grades, subjects, settings?.tieBreakerMode]);
 
     const handlePrintOptionChange = (key) => {
         setPrintOptions(prev => ({
