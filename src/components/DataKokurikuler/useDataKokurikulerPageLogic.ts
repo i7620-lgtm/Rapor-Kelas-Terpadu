@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useCallback } from "react";
 import { COCURRICULAR_DIMENSIONS } from "../../constants";
-import { getClipboardText } from "../../utils/clipboard";
+import {
+  computeCursorInsertResult,
+  isEditableTextControlElement,
+  resolvePasteIntent,
+  restoreInputCaretPosition,
+} from "../../utils/clipboard";
 import { useGridSelection } from "../../hooks/useGridSelection";
 import { useTableVirtualizer } from "../../hooks/useTableVirtualizer";
 import { useTableUndoRedo } from "../../hooks/useTableUndoRedo";
@@ -123,6 +128,8 @@ export const useDataKokurikulerPageLogic = (props: any) => {
       .recordHistory("kokurikuler", label, before, nextData);
   };
 
+  const onGridPasteRef = useRef<((e: ClipboardEvent, anchor: { r: number; c: number }) => void) | null>(null);
+
   const {
     isSelecting,
     setIsSelecting,
@@ -137,6 +144,7 @@ export const useDataKokurikulerPageLogic = (props: any) => {
     minColIndex: -2,
     containerClass: "cocurricular-table-container",
     onEnsureRowVisible: scrollToIndex,
+    onGridPaste: (e, anchor) => onGridPasteRef.current?.(e, anchor),
     onDeleteSelection: (bounds) => {
       const before = cocurricularData;
       const nextData: Record<string, any> = { ...before };
@@ -265,8 +273,46 @@ export const useDataKokurikulerPageLogic = (props: any) => {
   };
 
   const handlePaste = async (e: any, startStudentId: string, startDimensionId: string) => {
-    e.preventDefault();
-    const pasteData = await getClipboardText(e);
+    const rawTarget = (e?.currentTarget || e?.target) as HTMLElement | null;
+    const targetEl = isEditableTextControlElement(rawTarget) ? rawTarget : null;
+    const selStart = targetEl ? targetEl.selectionStart : null;
+    const selEnd = targetEl ? targetEl.selectionEnd : null;
+    const currentVal = targetEl ? targetEl.value : "";
+
+    if (e?.preventDefault) {
+      e.preventDefault();
+    }
+
+    const bounds = getSelectionBounds();
+    const hasMultiCellSelection = Boolean(bounds && (bounds.maxR > bounds.minR || bounds.maxC > bounds.minC));
+    const intent = await resolvePasteIntent(e, {
+      hasMultiCellSelection,
+      allowSemicolonGridSplit: true,
+      allowWhitespaceNumericGridSplit: false,
+      activeElement: targetEl,
+    });
+
+    const spaceParts = intent.text.trim().split(/\s+/);
+    const isSpaceSeparatedRatingList =
+      spaceParts.length > 1 &&
+      spaceParts.every((part) => {
+        const clean = part.toUpperCase().trim();
+        return clean === "" || clean === "-" || ["SB", "BSH", "MB", "BB"].includes(clean);
+      });
+
+    if (intent.mode === "cursor" && !isSpaceSeparatedRatingList && targetEl) {
+      const { nextValue, nextCaret } = computeCursorInsertResult(
+        currentVal,
+        selStart,
+        selEnd,
+        intent.text,
+      );
+      handleRatingChange(startStudentId, startDimensionId, nextValue);
+      restoreInputCaretPosition(targetEl, nextCaret);
+      return;
+    }
+
+    const pasteData = intent.text;
     if (!pasteData) return;
 
     let rows = pasteData.split(/\r\n|\n|\r/);
@@ -359,6 +405,13 @@ export const useDataKokurikulerPageLogic = (props: any) => {
         showToast(`${updatedCount} nilai berhasil ditempel.`, "success");
       }
     }
+  };
+
+  onGridPasteRef.current = (e, anchor) => {
+    const student = students[anchor.r];
+    const dim = COCURRICULAR_DIMENSIONS[anchor.c];
+    if (!student || !dim) return;
+    handlePaste(e, student.id, dim.id);
   };
 
   const handleSetAllRatings = (dimensionId: string, rating: string) => {
