@@ -1,5 +1,10 @@
 import { useMemo, useEffect, useRef, useState } from 'react';
-import { getGradeNumber } from '../../utils/nilaiHelpers';
+import {
+  buildCanonicalDisplaySubjects,
+  computeCompetitionRanksWithTies,
+  getGradeNumber,
+  resolveStudentDisplayGrades,
+} from '../../utils/nilaiHelpers';
 import { capitalize, generateDescription, PAPER_SIZES } from './raporUtils';
 import { getFontEmbedCSS, waitForDocumentFontsReady } from '../../utils/pdfFonts';
 import { usePrintPreviewScale } from '../../hooks/usePrintPreviewScale';
@@ -242,9 +247,9 @@ export const usePrintRaporPageLogic = ({ showToast }: UsePrintRaporPageLogicProp
       return new Map();
     }
 
-    const allActiveSubjects = subjects.filter((s) => s.active);
-    const activeSubjectMap = new Map<string, any>();
-    allActiveSubjects.forEach((s) => activeSubjectMap.set(s.id, s));
+    const allActiveSubjects = (subjects || []).filter((s) => s.active);
+    const canonicalSubjects = buildCanonicalDisplaySubjects(allActiveSubjects);
+    const canonicalSubjectIds = canonicalSubjects.map((s) => s.id);
 
     const gradeMap = new Map<string, any>();
     grades.forEach((g) => {
@@ -253,59 +258,35 @@ export const usePrintRaporPageLogic = ({ showToast }: UsePrintRaporPageLogicProp
 
     const studentsWithTotals = students.map((student) => {
       const gradeData = gradeMap.get(String(student.id));
-      if (!gradeData || !gradeData.finalGrades) {
-        return { studentId: student.id, totalScore: 0 };
-      }
-
-      const studentReligionLower = String(student.agama || '').trim().toLowerCase();
-
-      const totalScore = Object.entries(gradeData.finalGrades).reduce((sum, [subjectId, score]) => {
-        const subjectInfo = activeSubjectMap.get(subjectId);
-        if (subjectInfo && typeof score === 'number') {
-          const subjectFullNameLower = subjectInfo.fullName.toLowerCase();
-
-          if (subjectFullNameLower.startsWith('pendidikan agama')) {
-            if (!studentReligionLower) return sum;
-
-            const religionMatch = subjectFullNameLower.match(/\(([^)]+)\)/);
-            if (religionMatch) {
-              if (religionMatch[1].trim().toLowerCase() === studentReligionLower) {
-                return sum + score;
-              }
-            } else if (subjectInfo.id === 'PAKTTMYME' && studentReligionLower === 'kepercayaan') {
-              return sum + score;
-            }
-            return sum;
-          }
-          return sum + score;
-        }
-        return sum;
-      }, 0);
-
-      return { studentId: student.id, totalScore };
+      const resolved = resolveStudentDisplayGrades(
+        student,
+        gradeData?.finalGrades,
+        allActiveSubjects,
+        canonicalSubjects
+      );
+      return {
+        studentId: student.id,
+        grades: resolved.grades,
+        total: resolved.total,
+        totalScore: resolved.total,
+      };
     });
 
-    const sortedStudents = studentsWithTotals.sort((a, b) => b.totalScore - a.totalScore);
+    const rankedStudents = computeCompetitionRanksWithTies(studentsWithTotals, {
+      tieBreakerMode: settings?.tieBreakerMode || 'none',
+      subjectIds: canonicalSubjectIds,
+    });
 
     const ranksMap = new Map();
-    if (sortedStudents.length > 0) {
-      let currentRank = 1;
-      ranksMap.set(sortedStudents[0].studentId, {
-        ...sortedStudents[0],
-        rank: sortedStudents[0].totalScore > 0 ? currentRank : null,
+    rankedStudents.forEach((item) => {
+      ranksMap.set(item.studentId, {
+        ...item,
+        rank: item.total > 0 ? item.rank : null,
       });
-      for (let i = 1; i < sortedStudents.length; i++) {
-        if (sortedStudents[i].totalScore < sortedStudents[i - 1].totalScore) {
-          currentRank = i + 1;
-        }
-        if (sortedStudents[i].totalScore > 0) {
-          ranksMap.set(sortedStudents[i].studentId, { ...sortedStudents[i], rank: currentRank });
-        }
-      }
-    }
+    });
 
     return ranksMap;
-  }, [rankingOption, students, grades, subjects]);
+  }, [rankingOption, students, grades, subjects, settings?.tieBreakerMode]);
 
   const isMobileDevice = useMemo(() => {
     return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
