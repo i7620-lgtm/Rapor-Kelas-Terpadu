@@ -227,6 +227,7 @@ const PrintPiagamPage: React.FC<PrintPiagamPageProps> = ({
                                 key={student.id}
                                 student={student}
                                 settings={settings}
+                                paperSize={paperSize}
                                 frameStyle={frameStyle}
                                 pageStyle={pageStyle}
                                 rank={studentData?.rank}
