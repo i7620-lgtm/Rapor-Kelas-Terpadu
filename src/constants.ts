@@ -21,6 +21,13 @@ export const defaultSubjects = [
     { id: 'KodingAI', fullName: 'Koding dan Kecerdasan Artifisial', label: 'KKA', active: true, curriculumKey: 'Koding dan Kecerdasan Artifisial' },
 ];
 
+export const NONE_EXTRACURRICULAR_ID = '-';
+export const NONE_EXTRACURRICULAR_OPTION = {
+    id: NONE_EXTRACURRICULAR_ID,
+    name: '-',
+    active: true,
+};
+
 export const initialSettings = {
   nama_dinas_pendidikan: '', nama_sekolah: '', npsn: '', alamat_sekolah: '', desa_kelurahan: '',
   kecamatan: '', kota_kabupaten: '', provinsi: '', kode_pos: '', email_sekolah: '',
