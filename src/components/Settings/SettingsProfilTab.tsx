@@ -11,6 +11,7 @@ interface SettingsProfilTabProps {
     handleKeyDown: (e: any) => void;
     getStatus: (value: any) => any;
     setIsEditorOpen: (val: boolean) => void;
+    setIsPiagamEditorOpen: (val: boolean) => void;
     handleMakeTransparent: (id: string) => void;
 }
 
@@ -21,6 +22,7 @@ export const SettingsProfilTab: React.FC<SettingsProfilTabProps> = ({
     handleKeyDown,
     getStatus,
     setIsEditorOpen,
+    setIsPiagamEditorOpen,
     handleMakeTransparent
 }) => {
     return (
@@ -206,6 +208,16 @@ export const SettingsProfilTab: React.FC<SettingsProfilTabProps> = ({
                             onMakeTransparent={handleMakeTransparent} 
                             autoTransparent={false}
                             variant="landscape-preview"
+                            extraActions={
+                                <button
+                                    type="button"
+                                    id="btn-design-piagam"
+                                    onClick={() => setIsPiagamEditorOpen(true)}
+                                    className="px-2.5 py-1 h-8 text-xs font-medium text-white bg-indigo-600 border border-transparent rounded-md shadow-sm hover:bg-indigo-700 transition whitespace-nowrap shrink-0"
+                                >
+                                    Desain Piagam
+                                </button>
+                            }
                             renderPreview={({ imagePreview }) => (
                                 <PiagamPreview settings={settings} backgroundUrl={imagePreview} />
                             )}
