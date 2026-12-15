@@ -217,6 +217,21 @@ export const useSettingsPageLogic = ({
         recordSettingsChange('Ubah Desain Kop Surat', beforeSnapshot, afterSnapshot);
     }, [captureSnapshot, propOnUpdateKopLayout, recordSettingsChange, setSettingsStore]);
 
+    const onUpdatePiagamLayout = useCallback((layout: any[]) => {
+        const beforeSnapshot = captureSnapshot();
+        const nextSettings = { ...beforeSnapshot.settings, piagam_layout: layout };
+        setSettingsStore(nextSettings);
+        if (onSave) {
+            onSave();
+        }
+        const afterSnapshot: SettingsHistorySnapshot = {
+            settings: nextSettings,
+            subjects: beforeSnapshot.subjects,
+            extracurriculars: beforeSnapshot.extracurriculars,
+        };
+        recordSettingsChange('Ubah Desain Piagam', beforeSnapshot, afterSnapshot);
+    }, [captureSnapshot, onSave, recordSettingsChange, setSettingsStore]);
+
     const handleImageSettingChange = useCallback(async (key: string, value: string | null) => {
         const beforeSnapshot = captureSnapshot();
         const prevUrl = beforeSnapshot.settings?.[key];
@@ -331,6 +346,7 @@ export const useSettingsPageLogic = ({
     }, [captureSnapshot, handleImageSettingChange, propOnSettingsChange, recordSettingsChange, setSettingsStore]);
 
     const [isEditorOpen, setIsEditorOpen] = useState(false);
+    const [isPiagamEditorOpen, setIsPiagamEditorOpen] = useState(false);
     const [activeTab, setActiveTabState] = useState('profil');
     const [localClassName, setLocalClassName] = useState(settings.nama_kelas || '');
     const localClassNameRef = useRef(settings.nama_kelas || '');
@@ -492,9 +508,12 @@ export const useSettingsPageLogic = ({
         extracurriculars,
         setExtracurriculars,
         onUpdateKopLayout,
+        onUpdatePiagamLayout,
         onSettingsChange,
         isEditorOpen,
         setIsEditorOpen,
+        isPiagamEditorOpen,
+        setIsPiagamEditorOpen,
         activeTab,
         setActiveTab,
         localClassName,
