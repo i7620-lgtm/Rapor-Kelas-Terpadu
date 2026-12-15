@@ -13,6 +13,11 @@ interface FileInputFieldProps {
     variant?: 'compact' | 'landscape-preview';
     helperText?: string;
     containerClassName?: string;
+    renderPreview?: (ctx: {
+        imagePreview: string | null;
+        hasValidPreview: boolean;
+        isProcessing: boolean;
+    }) => React.ReactNode;
 }
 
 export const FileInputField: React.FC<FileInputFieldProps> = ({ 
@@ -25,7 +30,8 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
     autoTransparent = false,
     variant = 'compact',
     helperText,
-    containerClassName 
+    containerClassName,
+    renderPreview
 }) => {
     const [isProcessing, setIsProcessing] = useState(false);
 
@@ -80,13 +86,13 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
 
     if (variant === 'landscape-preview') {
         return (
-            <div className={`w-full flex flex-col text-left ${containerClassName || ''}`} id={`field-container-${id}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div className={`w-full flex-1 flex flex-col text-left ${containerClassName || ''}`} id={`field-container-${id}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
                     <div>
                         <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{label}</h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {helperText || 'Format PNG atau JPG. Pratinjau otomatis menyesuaikan lebar piagam.'}
-                        </p>
+                        {helperText && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400">{helperText}</p>
+                        )}
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -153,26 +159,32 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
                     </div>
                 </div>
 
-                <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 sm:p-3 rounded-lg border border-slate-200 dark:border-slate-700 w-full">
-                    <div className="bg-white dark:bg-slate-900 shadow-inner relative w-full overflow-hidden rounded-sm flex items-center justify-center aspect-[16/10] max-h-[250px]">
-                        {isProcessing ? (
+                <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 sm:p-3 rounded-lg border border-slate-200 dark:border-slate-700 w-full flex-1 flex flex-col justify-center">
+                    {isProcessing ? (
+                        <div className="bg-white dark:bg-slate-900 shadow-inner relative w-full overflow-hidden rounded-sm flex items-center justify-center aspect-[297/210]">
                             <div className="flex flex-col items-center justify-center text-indigo-600 dark:text-indigo-400 gap-1.5 text-xs">
                                 <Loader2 className="w-6 h-6 animate-spin" />
                                 <span>Memproses transparansi...</span>
                             </div>
-                        ) : hasValidPreview ? (
-                            <img
-                                src={imagePreview!}
-                                alt={`Pratinjau ${label}`}
-                                className="w-full h-full object-contain"
-                            />
-                        ) : (
-                            <div className="flex flex-col items-center justify-center text-center px-4 text-slate-400 dark:text-slate-500 text-xs gap-1 border border-dashed border-slate-200 dark:border-slate-700 rounded w-[calc(100%-1rem)] h-[calc(100%-1rem)]">
-                                <span className="font-medium text-slate-500 dark:text-slate-400">Pratinjau Background Piagam</span>
-                                <span>Unggah file PNG atau JPG melalui tombol di atas</span>
-                            </div>
-                        )}
-                    </div>
+                        </div>
+                    ) : renderPreview ? (
+                        renderPreview({ imagePreview, hasValidPreview, isProcessing })
+                    ) : (
+                        <div className="bg-white dark:bg-slate-900 shadow-inner relative w-full overflow-hidden rounded-sm flex items-center justify-center aspect-[297/210]">
+                            {hasValidPreview ? (
+                                <img
+                                    src={imagePreview!}
+                                    alt={`Pratinjau ${label}`}
+                                    className="w-full h-full object-cover"
+                                />
+                            ) : (
+                                <div className="flex flex-col items-center justify-center text-center px-4 text-slate-400 dark:text-slate-500 text-xs gap-1 border border-dashed border-slate-200 dark:border-slate-700 rounded w-[calc(100%-1rem)] h-[calc(100%-1rem)]">
+                                    <span className="font-medium text-slate-500 dark:text-slate-400">Pratinjau Background Piagam</span>
+                                    <span>Unggah file PNG atau JPG melalui tombol di atas</span>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
         );
