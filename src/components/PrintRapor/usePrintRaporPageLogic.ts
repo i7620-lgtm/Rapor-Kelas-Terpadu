@@ -17,7 +17,7 @@ import { useNotesStore } from '../../stores/useNotesStore';
 import { useExtracurricularStore } from '../../stores/useExtracurricularStore';
 import { useCurriculumStore } from '../../stores/useCurriculumStore';
 import { useCocurricularStore } from '../../stores/useCocurricularStore';
-import { COCURRICULAR_DIMENSIONS } from '../../constants';
+import { COCURRICULAR_DIMENSIONS, NONE_EXTRACURRICULAR_ID } from '../../constants';
 import { resolveKopLayout } from '../../utils/TransliterationUtil';
 import { resolveImageForVectorPdf, runHybridPdfExportWithFallback } from '../../utils/pdfExportCoordinator';
 import type { VectorRaporPayload, VectorRaporStudentEntry } from '../../types/pdfExport';
@@ -349,6 +349,13 @@ export const usePrintRaporPageLogic = ({ showToast }: UsePrintRaporPageLogicProp
         const extraActivities = (studentExtra?.assignedActivities || [])
           .filter(Boolean)
           .map((activityId: string) => {
+            if (activityId === NONE_EXTRACURRICULAR_ID) {
+              return {
+                id: activityId,
+                name: '-',
+                description: studentExtra?.descriptions?.[activityId] || '-',
+              };
+            }
             const act = currentExtracurriculars.find((e: any) => e.id === activityId);
             return {
               id: activityId,
