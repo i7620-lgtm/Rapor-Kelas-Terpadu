@@ -18,6 +18,7 @@ interface FileInputFieldProps {
         hasValidPreview: boolean;
         isProcessing: boolean;
     }) => React.ReactNode;
+    extraActions?: React.ReactNode;
 }
 
 export const FileInputField: React.FC<FileInputFieldProps> = ({ 
@@ -31,7 +32,8 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
     variant = 'compact',
     helperText,
     containerClassName,
-    renderPreview
+    renderPreview,
+    extraActions
 }) => {
     const [isProcessing, setIsProcessing] = useState(false);
 
@@ -95,14 +97,14 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
                         )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                         {hasValidPreview ? (
                             <>
                                 <button
                                     type="button"
                                     onClick={handleManualMakeTransparent}
                                     disabled={isProcessing}
-                                    className="px-2.5 py-1 h-8 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-md hover:bg-indigo-200 dark:hover:bg-indigo-900/70 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                                    className="px-2.5 py-1 h-8 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-md hover:bg-indigo-200 dark:hover:bg-indigo-900/70 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                                     title="Hapus latar belakang gambar menjadi transparan"
                                 >
                                     {isProcessing ? (
@@ -114,7 +116,7 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
                                 </button>
                                 <label
                                     htmlFor={String(id)}
-                                    className="cursor-pointer px-2.5 py-1 h-8 inline-flex items-center gap-1.5 text-xs font-medium bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-md border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors whitespace-nowrap"
+                                    className="cursor-pointer px-2.5 py-1 h-8 inline-flex items-center gap-1.5 text-xs font-medium bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-md border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors whitespace-nowrap shrink-0"
                                     title="Ubah Gambar"
                                 >
                                     <Upload size={14} />
@@ -132,7 +134,7 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
                                     type="button"
                                     onClick={handleRemove}
                                     disabled={isProcessing}
-                                    className="p-1.5 h-8 w-8 inline-flex items-center justify-center bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 rounded-md border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/60 transition-colors disabled:opacity-50"
+                                    className="p-1.5 h-8 w-8 inline-flex items-center justify-center bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 rounded-md border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/60 transition-colors disabled:opacity-50 shrink-0"
                                     title="Hapus Gambar"
                                     aria-label={`Hapus ${label}`}
                                 >
@@ -142,7 +144,7 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
                         ) : (
                             <label
                                 htmlFor={String(id)}
-                                className="cursor-pointer bg-white dark:bg-slate-800 px-3 py-1 h-8 inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200 dark:border-slate-700 transition-colors whitespace-nowrap"
+                                className="cursor-pointer bg-white dark:bg-slate-800 px-3 py-1 h-8 inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200 dark:border-slate-700 transition-colors whitespace-nowrap shrink-0"
                             >
                                 <Upload size={14} />
                                 <span>Unggah file</span>
@@ -156,6 +158,7 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
                                 />
                             </label>
                         )}
+                        {extraActions}
                     </div>
                 </div>
 
