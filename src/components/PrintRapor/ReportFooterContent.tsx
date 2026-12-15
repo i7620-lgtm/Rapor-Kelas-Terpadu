@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { COCURRICULAR_DIMENSIONS, getTanggalRaporValue } from '../../constants';
+import { COCURRICULAR_DIMENSIONS, NONE_EXTRACURRICULAR_ID, getTanggalRaporValue } from '../../constants';
 import { capitalize } from './raporUtils';
 import { EditableDescription } from './EditableDescription';
 import { DecisionSection, CocurricularSection, ExtracurricularSection, SignaturesSection, HeadmasterSignatureSection, AttendanceAndNotesSection } from "./ReportFooterParts";
@@ -107,6 +107,10 @@ export const ReportFooterContent = React.forwardRef<ReportFooterSectionRefs, Rep
     const extraActivities = (studentExtraData?.assignedActivities || [])
         .map((activityId: string) => {
             if (!activityId) return null;
+            if (activityId === NONE_EXTRACURRICULAR_ID) {
+                const description = studentExtraData.descriptions?.[activityId] || '-';
+                return { id: activityId, name: '-', description };
+            }
             const activity = extracurriculars.find(e => e.id === activityId);
             const description = studentExtraData.descriptions?.[activityId] || 'Mengikuti kegiatan dengan baik.';
             return { id: activityId, name: activity?.name, description };
