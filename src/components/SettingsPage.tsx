@@ -153,6 +153,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                                 setSubjects={setSubjects}
                                 extracurriculars={extracurriculars}
                                 setExtracurriculars={setExtracurriculars}
+                                showToast={showToast}
                             />
                         )}
                         {activeTab === 'penilaian' && (
