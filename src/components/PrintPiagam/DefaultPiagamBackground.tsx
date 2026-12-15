@@ -1,12 +1,12 @@
-import React from 'react';
+import React, { useId } from 'react';
 
-export const DefaultPiagamBackground = ({ PIAGAM_WIDTH, PIAGAM_HEIGHT }) => {
+export const DefaultPiagamBackground = ({ PIAGAM_WIDTH, PIAGAM_HEIGHT }: { PIAGAM_WIDTH: number; PIAGAM_HEIGHT: number }) => {
     const width = PIAGAM_WIDTH;
     const height = PIAGAM_HEIGHT;
     // Reduced from 20 to 10 to push borders closer to the viewbox edge
     const margin = 10; 
-
-    const ornamentGradientId = "ornamentGradient";
+    const uid = useId().replace(/:/g, '');
+    const ornamentGradientId = `ornamentGradient_${uid}`;
 
     // Design sudut yang lebih tegas dan tebal
     const cornerPath = "M 0,120 L 0,30 Q 0,0 30,0 L 120,0 M 80,0 Q 100,0 100,20 L 100,60 M 0,80 Q 0,100 20,100 L 60,100";
