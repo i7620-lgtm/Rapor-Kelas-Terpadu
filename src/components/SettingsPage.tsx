@@ -4,6 +4,7 @@ import { UndoRedoButtons } from './ui/TableHistoryToolbar';
 
 // Modular Sub-components
 import { KopSuratEditorModal } from './Settings/KopSuratEditorModal';
+import { PiagamEditorModal } from './PrintPiagam/PiagamEditorModal';
 
 import { SettingsProfilTab } from './Settings/SettingsProfilTab';
 import { SettingsAkademikTab } from './Settings/SettingsAkademikTab';
@@ -38,9 +39,12 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
         setSubjects,
         setExtracurriculars,
         onUpdateKopLayout,
+        onUpdatePiagamLayout,
         onSettingsChange,
         isEditorOpen,
         setIsEditorOpen,
+        isPiagamEditorOpen,
+        setIsPiagamEditorOpen,
         activeTab,
         setActiveTab,
         localClassName,
@@ -76,6 +80,13 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                 onClose={() => setIsEditorOpen(false)}
                 settings={settings}
                 onSaveLayout={onUpdateKopLayout}
+            />
+
+            <PiagamEditorModal
+                isOpen={isPiagamEditorOpen}
+                onClose={() => setIsPiagamEditorOpen(false)}
+                settings={settings}
+                onSaveLayout={onUpdatePiagamLayout}
             />
 
             <div ref={pageContainerRef} className="space-y-4" id="settings-page-root">
@@ -129,6 +140,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                                 handleKeyDown={handleKeyDown}
                                 getStatus={getStatus}
                                 setIsEditorOpen={setIsEditorOpen}
+                                setIsPiagamEditorOpen={setIsPiagamEditorOpen}
                                 handleMakeTransparent={handleMakeTransparent}
                             />
                         )}
