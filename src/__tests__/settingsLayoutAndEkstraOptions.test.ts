@@ -131,8 +131,9 @@ describe('Pengaturan Mapel/Ekstra Delete Buttons, Dropdown "-" Option & Profil L
       'utf-8'
     );
     expect(piagamPreviewContent).toContain("aspectRatio: '297 / 210'");
-    expect(piagamPreviewContent).toContain("top: '2.381%'");
-    expect(piagamPreviewContent).toContain("left: '1.6835%'");
+    expect(piagamPreviewContent).toContain('computePiagamMarginPercentages');
+    expect(piagamPreviewContent).toContain('computePiagamFrameDimensions');
+    expect(piagamPreviewContent).toContain('computePiagamVerticalCenterOffset');
     expect(piagamPreviewContent).toContain('{!hasBackground && (');
     expect(piagamPreviewContent).toContain('<DefaultPiagamBackground');
     expect(piagamPreviewContent).toContain('object-cover');
