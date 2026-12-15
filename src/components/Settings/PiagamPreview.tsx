@@ -5,12 +5,29 @@ import {
     toRoman,
     getTextWidth,
     PIAGAM_WIDTH,
-    PIAGAM_HEIGHT,
     PIAGAM_VIEWBOX,
+    PAPER_SIZES,
+    getTextLineHeight,
+    normalizePiagamLayoutElements,
+    computePiagamFrameDimensions,
+    computePiagamMarginPercentages,
+    computePiagamVerticalCenterOffset,
 } from '../PrintPiagam/utils';
 import { getTanggalRaporValue, getContextualValue } from '../../constants';
 import { resolvePiagamFontFamily } from '../../utils/fontStacks';
 import { useStudentsStore } from '../../stores/useStudentsStore';
+
+const renderMultilineSvgContent = (text: string, xPos: number, lineHeight: number) => {
+    const lines = String(text ?? '').split('\n');
+    if (lines.length <= 1) {
+        return lines[0] ?? '';
+    }
+    return lines.map((line, idx) => (
+        <tspan key={idx} x={xPos} dy={idx === 0 ? 0 : lineHeight}>
+            {line === '' ? '\u00A0' : line}
+        </tspan>
+    ));
+};
 
 interface PiagamPreviewProps {
     settings: any;
@@ -30,8 +47,29 @@ export const PiagamPreview: React.FC<PiagamPreviewProps> = ({ settings, backgrou
     }
 
     const layout = Array.isArray(rawLayout) && rawLayout.length > 0
-        ? rawLayout
+        ? normalizePiagamLayoutElements(rawLayout)
         : generateInitialPiagamLayout(settings);
+
+    const visibleElements = useMemo(() => {
+        return layout.filter((el: any) => {
+            if (settings?.show_aksara_bali === false) {
+                if (el.id?.includes('aksara_') || el.fontFamily === 'Noto Sans Balinese') return false;
+            }
+            return true;
+        });
+    }, [layout, settings?.show_aksara_bali]);
+
+    const verticalDeltaY = useMemo(() => {
+        return computePiagamVerticalCenterOffset(visibleElements, {
+            showPrincipalSignature: Boolean(settings?.ttd_kepala_sekolah),
+            hasPrincipalSignature: Boolean(settings?.ttd_kepala_sekolah),
+            showTeacherSignature: Boolean(settings?.ttd_wali_kelas),
+            hasTeacherSignature: Boolean(settings?.ttd_wali_kelas),
+        });
+    }, [visibleElements, settings?.ttd_kepala_sekolah, settings?.ttd_wali_kelas]);
+
+    const { frameWidth, frameHeight, frameViewBox } = computePiagamFrameDimensions(PAPER_SIZES.A4);
+    const marginPcts = computePiagamMarginPercentages(PAPER_SIZES.A4);
 
     const sampleStudentName = students?.[0]?.namaLengkap?.trim() || 'I Made Hermawan Surya Putra';
     const rank = 1;
@@ -142,40 +180,43 @@ export const PiagamPreview: React.FC<PiagamPreviewProps> = ({ settings, backgrou
             <div
                 style={{
                     position: 'absolute',
-                    top: '2.381%',
-                    bottom: '2.381%',
-                    left: '1.6835%',
-                    right: '1.6835%',
+                    top: marginPcts.top,
+                    bottom: marginPcts.bottom,
+                    left: marginPcts.left,
+                    right: marginPcts.right,
                 }}
             >
+                {!hasBackground && (
+                    <svg
+                        width="100%"
+                        height="100%"
+                        viewBox={frameViewBox}
+                        preserveAspectRatio="xMidYMid meet"
+                        className="absolute inset-0 pointer-events-none"
+                    >
+                        <DefaultPiagamBackground PIAGAM_WIDTH={frameWidth} PIAGAM_HEIGHT={frameHeight} />
+                    </svg>
+                )}
+
                 <svg
                     width="100%"
                     height="100%"
                     viewBox={PIAGAM_VIEWBOX}
                     preserveAspectRatio="xMidYMid meet"
+                    className="relative z-10"
                 >
-                    {!hasBackground && (
-                        <DefaultPiagamBackground PIAGAM_WIDTH={PIAGAM_WIDTH} PIAGAM_HEIGHT={PIAGAM_HEIGHT} />
-                    )}
-
-                    {layout
-                        .filter((el: any) => {
-                            if (settings?.show_aksara_bali === false) {
-                                if (el.id?.includes('aksara_') || el.fontFamily === 'Noto Sans Balinese') return false;
-                            }
-                            return true;
-                        })
-                        .map((el: any) => {
-                            const currentEl = { ...el };
+                    {visibleElements.map((el: any) => {
+                            const baseY = (typeof el.y === 'number' ? el.y : 0) + verticalDeltaY;
+                            const currentEl = { ...el, y: baseY };
 
                             if (el.id === 'rank_box') {
                                 currentEl.width = dynamicBoxWidth;
                                 currentEl.x = dynamicBoxX;
-                                currentEl.y = el.y + 1;
+                                currentEl.y = baseY + 1;
                             }
 
                             if (el.id === 'rank_text') {
-                                currentEl.y = el.y + 3;
+                                currentEl.y = baseY + 3;
                             }
 
                             const elementsToRender: React.ReactNode[] = [];
@@ -192,6 +233,8 @@ export const PiagamPreview: React.FC<PiagamPreviewProps> = ({ settings, backgrou
                                 }
 
                                 const resolvedFontFamily = resolvePiagamFontFamily(currentEl.fontFamily, currentEl.id);
+                                const lineHeight = getTextLineHeight(currentEl);
+                                const resolvedText = replacePlaceholders(currentEl.content);
 
                                 if (currentEl.id === 'piagam_title') {
                                     elementsToRender.push(
@@ -207,7 +250,7 @@ export const PiagamPreview: React.FC<PiagamPreviewProps> = ({ settings, backgrou
                                             dominantBaseline={currentEl.dominantBaseline || 'auto'}
                                             style={{ userSelect: 'none', letterSpacing: '0.15em' }}
                                         >
-                                            {replacePlaceholders(currentEl.content)}
+                                            {renderMultilineSvgContent(resolvedText, xPos + 3, lineHeight)}
                                         </text>
                                     );
                                     elementsToRender.push(
@@ -223,7 +266,7 @@ export const PiagamPreview: React.FC<PiagamPreviewProps> = ({ settings, backgrou
                                             dominantBaseline={currentEl.dominantBaseline || 'auto'}
                                             style={{ userSelect: 'none', letterSpacing: '0.15em' }}
                                         >
-                                            {replacePlaceholders(currentEl.content)}
+                                            {renderMultilineSvgContent(resolvedText, xPos, lineHeight)}
                                         </text>
                                     );
                                 } else {
@@ -240,7 +283,7 @@ export const PiagamPreview: React.FC<PiagamPreviewProps> = ({ settings, backgrou
                                             dominantBaseline={currentEl.dominantBaseline || 'auto'}
                                             style={{ textDecoration: currentEl.textDecoration || 'none', ...(currentEl.style || {}) }}
                                         >
-                                            {replacePlaceholders(currentEl.content)}
+                                            {renderMultilineSvgContent(resolvedText, xPos, lineHeight)}
                                         </text>
                                     );
                                 }
