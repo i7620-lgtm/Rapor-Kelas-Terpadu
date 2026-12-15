@@ -11,12 +11,12 @@ export const KopSuratPreview: React.FC<KopSuratPreviewProps> = ({ settings }) =>
     const layout = resolveKopLayout(settings);
 
     return (
-        React.createElement('div', { className: "bg-slate-50 p-4 rounded-lg border text-left" },
-            React.createElement('div', { className: "bg-white shadow-inner relative w-full max-w-[800px] mx-auto overflow-hidden", style: { aspectRatio: '800 / 200' } },
-                React.createElement('svg', { width: "100%", height: "100%", viewBox: "0 0 800 200", preserveAspectRatio: "xMidYMin meet", className: "absolute top-0 left-0" },
-                    layout.map((el: any) => {
+        <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 sm:p-3 rounded-lg border border-slate-200 dark:border-slate-700 text-left w-full">
+            <div className="bg-white shadow-inner relative w-full mx-auto overflow-hidden rounded-sm" style={{ aspectRatio: '800 / 200' }}>
+                <svg width="100%" height="100%" viewBox="0 0 800 200" preserveAspectRatio="xMidYMin meet" className="absolute top-0 left-0">
+                    {layout.map((el: any) => {
                         if (el.type === 'text') {
-                            let textAnchor = "start";
+                            let textAnchor: 'start' | 'middle' | 'end' = "start";
                             let xPos = el.x;
                             if (el.textAlign === 'center') {
                                 textAnchor = "middle";
@@ -26,47 +26,49 @@ export const KopSuratPreview: React.FC<KopSuratPreviewProps> = ({ settings }) =>
                                 xPos = el.x + (el.width ?? 0);
                             }
                             return (
-                                React.createElement('text', {
-                                    key: el.id,
-                                    x: xPos,
-                                    y: el.y + (el.fontSize ?? 14),
-                                    fontSize: el.fontSize,
-                                    fontWeight: el.fontWeight,
-                                    textAnchor: textAnchor,
-                                    fill: "black",
-                                    fontFamily: el.fontFamily === 'Noto Sans Balinese' ? 'Noto Sans Balinese' : 'system-ui'
-                                }, el.content)
+                                <text
+                                    key={el.id}
+                                    x={xPos}
+                                    y={el.y + (el.fontSize ?? 14)}
+                                    fontSize={el.fontSize}
+                                    fontWeight={el.fontWeight}
+                                    textAnchor={textAnchor}
+                                    fill="black"
+                                    fontFamily={el.fontFamily === 'Noto Sans Balinese' ? 'Noto Sans Balinese' : 'system-ui'}
+                                >
+                                    {el.content}
+                                </text>
                             );
                         }
                         if (el.type === 'image') {
                             const imageUrl = String(settings[el.content] || placeholderSvg);
                             return (
-                                React.createElement('image', {
-                                    key: el.id,
-                                    href: imageUrl,
-                                    x: el.x,
-                                    y: el.y,
-                                    width: el.width,
-                                    height: el.height
-                                })
+                                <image
+                                    key={el.id}
+                                    href={imageUrl}
+                                    x={el.x}
+                                    y={el.y}
+                                    width={el.width}
+                                    height={el.height}
+                                />
                             );
                         }
                         if (el.type === 'line') {
                             return (
-                                React.createElement('rect', {
-                                    key: el.id,
-                                    x: el.x,
-                                    y: el.y,
-                                    width: el.width,
-                                    height: el.height,
-                                    fill: "black"
-                                })
+                                <rect
+                                    key={el.id}
+                                    x={el.x}
+                                    y={el.y}
+                                    width={el.width}
+                                    height={el.height}
+                                    fill="black"
+                                />
                             );
                         }
                         return null;
-                    })
-                )
-            )
-        )
+                    })}
+                </svg>
+            </div>
+        </div>
     );
 };
