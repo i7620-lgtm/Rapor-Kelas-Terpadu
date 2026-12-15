@@ -213,6 +213,7 @@ export const SettingsAkademikTab: React.FC<SettingsAkademikTabProps> = ({
                                                 onSave={resolvedOnSave} 
                                                 imagePreview={typeof settings.ttd_kepala_sekolah === 'string' ? settings.ttd_kepala_sekolah : null} 
                                                 onMakeTransparent={handleMakeTransparent}
+                                                autoTransparent={true}
                                             />
                                             <FileInputField 
                                                 label="Tanda Tangan Wali Kelas" 
@@ -221,6 +222,7 @@ export const SettingsAkademikTab: React.FC<SettingsAkademikTabProps> = ({
                                                 onSave={resolvedOnSave} 
                                                 imagePreview={typeof settings.ttd_wali_kelas === 'string' ? settings.ttd_wali_kelas : null} 
                                                 onMakeTransparent={handleMakeTransparent}
+                                                autoTransparent={true}
                                             />
                                         </div>
                                     </div>

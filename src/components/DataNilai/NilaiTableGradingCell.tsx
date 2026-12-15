@@ -12,7 +12,8 @@ interface NilaiTableGradingCellProps {
     predikats?: { c?: number; [key: string]: any };
   };
   onCommit: (newValue: any) => void;
-  onPaste?: (e: React.ClipboardEvent) => void;
+  onPaste?: (e: React.ClipboardEvent | any) => void;
+  getHasMultiCellSelection?: () => boolean;
   onFocus: () => void;
   onMouseDown?: (e: React.MouseEvent) => void;
   showTransparentInput: boolean;
@@ -26,6 +27,7 @@ export const NilaiTableGradingCell: React.FC<NilaiTableGradingCellProps> = React
   settings,
   onCommit,
   onPaste,
+  getHasMultiCellSelection,
   onFocus,
   onMouseDown,
   showTransparentInput,
@@ -41,12 +43,12 @@ export const NilaiTableGradingCell: React.FC<NilaiTableGradingCellProps> = React
         id={id}
         value={qualitativeCode}
         onChange={(e) => onCommit(e.target.value)}
+        onPaste={onPaste}
         onFocus={onFocus}
         onMouseDown={(e) => {
-          if (e.shiftKey) {
-            e.preventDefault();
-            if (onMouseDown) onMouseDown(e);
-          }
+          if (e.button !== 0) return;
+          if (e.shiftKey) e.preventDefault();
+          if (onMouseDown) onMouseDown(e);
         }}
         className={`w-full p-2 text-sm tabular-nums border rounded-md transition-all relative z-10 bg-white dark:bg-slate-800 ${
           showTransparentInput
@@ -78,6 +80,7 @@ export const NilaiTableGradingCell: React.FC<NilaiTableGradingCellProps> = React
       value={numericValue}
       onCommit={onCommit}
       onPaste={onPaste}
+      getHasMultiCellSelection={getHasMultiCellSelection}
       onFocus={onFocus}
       onMouseDown={(e) => {
         if (e.button !== 0) return;

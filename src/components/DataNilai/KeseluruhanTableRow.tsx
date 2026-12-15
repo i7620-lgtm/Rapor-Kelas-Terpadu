@@ -26,6 +26,7 @@ export interface KeseluruhanTableRowProps {
   showBelowKkmHighlight: boolean;
   showMaxHighlight: boolean;
   showMinHighlight: boolean;
+  showTiedRankHighlight?: boolean;
   onRowRef?: (index: number, el: HTMLTableRowElement | null) => void;
 }
 
@@ -45,16 +46,20 @@ export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
     showBelowKkmHighlight,
     showMaxHighlight,
     showMinHighlight,
+    showTiedRankHighlight = true,
     onRowRef,
   }) => {
     const predicateCValue = parseInt(predikats?.c, 10);
     const isStudentMissing = data.hasMissingGrade && showIncompleteHighlight;
     const isStudentFailing = data.hasFailingGrade && showBelowKkmHighlight;
+    const isStudentTiedRank = Boolean(data.isTiedRank) && showTiedRankHighlight;
     const studentHighlightClass = isStudentMissing
       ? "bg-amber-100 text-amber-900 font-bold dark:bg-amber-900/40 dark:text-amber-200"
       : isStudentFailing
         ? "bg-rose-100 text-red-700 font-bold dark:bg-rose-900/40 dark:text-red-200"
-        : "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70";
+        : isStudentTiedRank
+          ? "bg-purple-100 text-purple-900 font-bold dark:bg-purple-900/40 dark:text-purple-200"
+          : "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70";
 
     return (
       <tr
@@ -215,6 +220,7 @@ export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
     if (prev.showBelowKkmHighlight !== next.showBelowKkmHighlight) return false;
     if (prev.showMaxHighlight !== next.showMaxHighlight) return false;
     if (prev.showMinHighlight !== next.showMinHighlight) return false;
+    if (prev.showTiedRankHighlight !== next.showTiedRankHighlight) return false;
 
     if (JSON.stringify(prev.data) !== JSON.stringify(next.data)) return false;
 

@@ -1,58 +1,174 @@
+let dbPromise: Promise<IDBDatabase> | null = null;
+
+export const resetImageDBConnection = async (): Promise<void> => {
+    if (!dbPromise) return;
+    const current = dbPromise;
+    dbPromise = null;
+    try {
+        const db = await current;
+        db.close();
+    } catch {
+        // Ignore failed connection during reset
+    }
+};
+
 const initDB = (): Promise<IDBDatabase> => {
-    return new Promise((resolve, reject) => {
-        const request = indexedDB.open('RKT_ImagesDB', 1);
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve(request.result);
+    if (dbPromise) return dbPromise;
+
+    dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') {
+            dbPromise = null;
+            reject(new Error('IndexedDB is not available'));
+            return;
+        }
+
+        let request: IDBOpenDBRequest;
+        try {
+            request = indexedDB.open('RKT_ImagesDB', 1);
+        } catch (err) {
+            dbPromise = null;
+            reject(err);
+            return;
+        }
+
+        request.onerror = () => {
+            dbPromise = null;
+            reject(request.error);
+        };
+
+        request.onblocked = () => {
+            dbPromise = null;
+            reject(new Error('IndexedDB open request was blocked'));
+        };
+
         request.onupgradeneeded = (e: IDBVersionChangeEvent) => {
             const db = (e.target as IDBOpenDBRequest).result;
             if (!db.objectStoreNames.contains('images')) {
                 db.createObjectStore('images');
             }
         };
+
+        request.onsuccess = () => {
+            const db = request.result;
+            db.onversionchange = () => {
+                dbPromise = null;
+                db.close();
+            };
+            db.onclose = () => {
+                dbPromise = null;
+            };
+            resolve(db);
+        };
     });
+
+    return dbPromise;
+};
+
+const openImagesTransaction = async (mode: IDBTransactionMode): Promise<IDBTransaction> => {
+    const db = await initDB();
+    try {
+        return db.transaction(['images'], mode);
+    } catch {
+        // Connection may have been closed externally; clear cache and retry once
+        dbPromise = null;
+        const freshDb = await initDB();
+        return freshDb.transaction(['images'], mode);
+    }
 };
 
 export const saveImageToDB = async (key: string, blob: Blob): Promise<void> => {
-    const db = await initDB();
+    const transaction = await openImagesTransaction('readwrite');
     return new Promise((resolve, reject) => {
-        const transaction = db.transaction(['images'], 'readwrite');
+        let settled = false;
+        const fail = (err: unknown) => {
+            if (settled) return;
+            settled = true;
+            reject(err ?? new Error('Failed to save image to IndexedDB'));
+        };
+
+        transaction.oncomplete = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+        };
+        transaction.onerror = () => fail(transaction.error);
+        transaction.onabort = () => fail(transaction.error ?? new Error('IndexedDB transaction aborted'));
+
         const store = transaction.objectStore('images');
         const request = store.put(blob, key);
-        request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error);
+        request.onerror = () => fail(request.error);
     });
 };
 
 export const loadImageFromDB = async (key: string): Promise<Blob | undefined> => {
-    const db = await initDB();
+    const transaction = await openImagesTransaction('readonly');
     return new Promise((resolve, reject) => {
-        const transaction = db.transaction(['images'], 'readonly');
+        let settled = false;
+        const fail = (err: unknown) => {
+            if (settled) return;
+            settled = true;
+            reject(err ?? new Error('Failed to load image from IndexedDB'));
+        };
+
+        transaction.onerror = () => fail(transaction.error);
+        transaction.onabort = () => fail(transaction.error ?? new Error('IndexedDB transaction aborted'));
+
         const store = transaction.objectStore('images');
         const request = store.get(key);
-        request.onsuccess = () => resolve(request.result as Blob | undefined);
-        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+            if (settled) return;
+            settled = true;
+            resolve(request.result as Blob | undefined);
+        };
+        request.onerror = () => fail(request.error);
     });
 };
 
 export const deleteImageFromDB = async (key: string): Promise<void> => {
-    const db = await initDB();
+    const transaction = await openImagesTransaction('readwrite');
     return new Promise((resolve, reject) => {
-        const transaction = db.transaction(['images'], 'readwrite');
+        let settled = false;
+        const fail = (err: unknown) => {
+            if (settled) return;
+            settled = true;
+            reject(err ?? new Error('Failed to delete image from IndexedDB'));
+        };
+
+        transaction.oncomplete = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+        };
+        transaction.onerror = () => fail(transaction.error);
+        transaction.onabort = () => fail(transaction.error ?? new Error('IndexedDB transaction aborted'));
+
         const store = transaction.objectStore('images');
         const request = store.delete(key);
-        request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error);
+        request.onerror = () => fail(request.error);
     });
 };
 
 const listAllImageKeys = async (): Promise<string[]> => {
-    const db = await initDB();
+    const transaction = await openImagesTransaction('readonly');
     return new Promise((resolve, reject) => {
-        const transaction = db.transaction(['images'], 'readonly');
+        let settled = false;
+        const fail = (err: unknown) => {
+            if (settled) return;
+            settled = true;
+            reject(err ?? new Error('Failed to list image keys from IndexedDB'));
+        };
+
+        transaction.onerror = () => fail(transaction.error);
+        transaction.onabort = () => fail(transaction.error ?? new Error('IndexedDB transaction aborted'));
+
         const store = transaction.objectStore('images');
         const request = store.getAllKeys();
-        request.onsuccess = () => resolve((request.result || []).map((k) => String(k)));
-        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+            if (settled) return;
+            settled = true;
+            resolve((request.result || []).map((k) => String(k)));
+        };
+        request.onerror = () => fail(request.error);
     });
 };
 

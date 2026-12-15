@@ -1,6 +1,11 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useGridSelection } from "../../hooks/useGridSelection";
 import { useTableVirtualizer } from "../../hooks/useTableVirtualizer";
+import {
+  buildCanonicalDisplaySubjects,
+  computeCompetitionRanksWithTies,
+  resolveStudentDisplayGrades,
+} from "../../utils/nilaiHelpers";
 
 export const useNilaiKeseluruhanLogic = ({
   students,
@@ -16,78 +21,16 @@ export const useNilaiKeseluruhanLogic = ({
   const [showBelowKkmHighlight, setShowBelowKkmHighlight] = useState(true);
   const [showMaxHighlight, setShowMaxHighlight] = useState(true);
   const [showMinHighlight, setShowMinHighlight] = useState(true);
+  const [showTiedRankHighlight, setShowTiedRankHighlight] = useState(true);
   const activeSubjects = useMemo(
     () => subjects.filter((s) => s.active),
     [subjects],
   );
 
-  const displaySubjects = useMemo(() => {
-    const finalDisplaySubjects = [];
-    const addedGroupPrefixes = new Set();
-    const groups = [
-      {
-        prefix: "Pendidikan Agama dan Budi Pekerti",
-        base: {
-          id: "PABP",
-          label: "PABP",
-          fullName: "Pendidikan Agama dan Budi Pekerti",
-          active: true,
-        },
-      },
-      {
-        prefix: "Seni Budaya",
-        base: {
-          id: "SB",
-          label: "S. Rupa",
-          fullName: "Seni Budaya",
-          active: true,
-        },
-      },
-      {
-        prefix: "Muatan Lokal",
-        base: {
-          id: "Mulok",
-          label: "B. Bali",
-          fullName: "Muatan Lokal",
-          active: true,
-        },
-      },
-    ];
-    for (const subject of activeSubjects) {
-      let group = groups.find((g) => subject.fullName.startsWith(g.prefix));
-
-      // Map Kepercayaan to PABP group
-      if (
-        !group &&
-        (subject.id === "PAKTTMYME" ||
-          subject.fullName.toLowerCase().includes("kepercayaan terhadap tuhan"))
-      ) {
-        group = groups.find((g) => g.base.id === "PABP");
-      }
-
-      if (group) {
-        if (!addedGroupPrefixes.has(group.prefix)) {
-          finalDisplaySubjects.push(group.base);
-          addedGroupPrefixes.add(group.prefix);
-        }
-      } else finalDisplaySubjects.push(subject);
-    }
-    const sortOrder = {
-      PABP: 1,
-      PP: 2,
-      BIndo: 3,
-      MTK: 4,
-      IPAS: 5,
-      SB: 6,
-      PJOK: 7,
-      BIng: 8,
-      Mulok: 9,
-    };
-    finalDisplaySubjects.sort(
-      (a, b) => (sortOrder[a.id] || 99) - (sortOrder[b.id] || 99),
-    );
-    return finalDisplaySubjects;
-  }, [activeSubjects]);
+  const displaySubjects = useMemo(
+    () => buildCanonicalDisplaySubjects(activeSubjects),
+    [activeSubjects],
+  );
 
   const processedData = useMemo(() => {
     const predicateCValue = parseInt(predikats?.c, 10);
@@ -152,94 +95,33 @@ export const useNilaiKeseluruhanLogic = ({
         }
       }
 
-      let total = 0,
-        subjectCount = 0;
-      const displayGrades = displaySubjects.reduce((acc, displaySubject) => {
-        let grade;
-        if (displaySubject.id === "PABP") {
-          const studentReligionLower = String(student.agama || "")
-            .trim()
-            .toLowerCase();
-          if (studentReligionLower) {
-            let matchedSubject = null;
-            if (studentReligionLower === "kepercayaan") {
-              matchedSubject = activeSubjects.find((s) => s.id === "PAKTTMYME");
-            } else {
-              matchedSubject = activeSubjects.find(
-                (s) =>
-                  s.fullName.startsWith("Pendidikan Agama dan Budi Pekerti") &&
-                  s.fullName
-                    .toLowerCase()
-                    .includes(`(${studentReligionLower})`),
-              );
-            }
-            if (matchedSubject) {
-              grade = studentGrades.finalGrades?.[matchedSubject.id];
-            }
-          }
-        } else if (["SB", "Mulok"].includes(displaySubject.id)) {
-          const memberSubjects = activeSubjects.filter((s) =>
-            s.fullName.startsWith(displaySubject.fullName),
-          );
-          for (const member of memberSubjects) {
-            const memberGrade = studentGrades.finalGrades?.[member.id];
-            if (memberGrade !== undefined && memberGrade !== null) {
-              grade = memberGrade;
-              break;
-            }
-          }
-        } else {
-          grade = studentGrades.finalGrades?.[displaySubject.id];
-        }
-
-        if (typeof grade === "number") {
-          total += grade;
-          subjectCount++;
-        }
-        acc[displaySubject.id] = grade;
-        return acc;
-      }, {});
+      const resolved = resolveStudentDisplayGrades(
+        student,
+        studentGrades.finalGrades,
+        activeSubjects,
+        displaySubjects,
+      );
 
       return {
         ...student,
         no: index + 1,
-        grades: displayGrades,
-        total,
-        average: subjectCount > 0 ? (total / subjectCount).toFixed(2) : "0.00",
+        grades: resolved.grades,
+        total: resolved.total,
+        average: resolved.average,
         hasFailingGrade,
         hasMissingGrade,
       };
     });
 
-    const rankedData = [...dataWithCalculations]
-      .sort((a, b) => b.total - a.total)
-      .reduce((acc, student, index) => {
-        const rank =
-          index > 0 && student.total === acc[index - 1].total
-            ? acc[index - 1].rank
-            : index + 1;
-        acc.push({ ...student, rank: student.total > 0 ? rank : "-" });
-        return acc;
-      }, []);
-
-    const rankedMap = new Map<string, any>();
-    rankedData.forEach((s) => rankedMap.set(String(s.id), s.rank));
-
-    const dataWithRanks = dataWithCalculations.map((d) => ({
-      ...d,
-      rank: rankedMap.get(String(d.id)) || "-",
-    }));
+    const dataWithRanks = computeCompetitionRanksWithTies(dataWithCalculations, {
+      tieBreakerMode: settings?.tieBreakerMode || "none",
+      subjectIds: displaySubjects.map((s) => s.id),
+    });
 
     if (sortBy === "rank") {
-      return dataWithRanks.sort((a, b) =>
-        a.rank === "-"
-          ? 1
-          : b.rank === "-"
-            ? -1
-            : a.rank - b.rank || a.no - b.no,
-      );
+      return [...dataWithRanks].sort((a, b) => a.rank - b.rank || a.no - b.no);
     }
-    return dataWithRanks.sort((a, b) => a.no - b.no);
+    return [...dataWithRanks].sort((a, b) => a.no - b.no);
   }, [students, grades, sortBy, activeSubjects, displaySubjects, predikats, settings]);
 
   const subjectStats = useMemo(() => {
@@ -376,6 +258,8 @@ export const useNilaiKeseluruhanLogic = ({
     setShowMaxHighlight,
     showMinHighlight,
     setShowMinHighlight,
+    showTiedRankHighlight,
+    setShowTiedRankHighlight,
     displaySubjects,
     processedData,
     subjectStats,

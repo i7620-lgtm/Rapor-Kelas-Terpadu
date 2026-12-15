@@ -2,9 +2,11 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { produce } from 'immer';
 import { calculateFinalGrade } from "../utils/gradeCalculations";
-import { getGradeNumber } from "../utils/nilaiHelpers";
+import { getGradeNumber, syncDetailedSubjectDescriptions } from "../utils/nilaiHelpers";
+import { resolveSubjectObjectives } from "../utils/slmResolver";
 import { createCustomPersistStorage } from './customPersistStorage';
 import { cloneDetailedGrade, type GradeSnapshotChange } from './useNilaiHistoryStore';
+import { useStudentsStore } from './useStudentsStore';
 
 export interface GradeItem {
   studentId: string;
@@ -17,6 +19,7 @@ export interface GradeCalcContext {
   learningObjectives: any;
   predefinedCurriculum: any;
   subjects: any[];
+  students?: any[];
 }
 
 const buildGradesIndex = (grades: GradeItem[]): Record<string, GradeItem> => {
@@ -55,13 +58,13 @@ const getDraftStudentGrade = (
   return item;
 };
 
-const recomputeStudentSubjectFinal = (
+const recomputeStudentSubjectDerived = (
   item: GradeItem,
   subjectId: string,
   calcContext?: GradeCalcContext
 ) => {
   if (!calcContext) return;
-  const { settings, learningObjectives, predefinedCurriculum, subjects } = calcContext;
+  const { settings, learningObjectives, predefinedCurriculum, subjects, students } = calcContext;
   const detailed = item.detailedGrades?.[subjectId];
   item.finalGrades = item.finalGrades ?? {};
   if (!detailed) {
@@ -82,6 +85,27 @@ const recomputeStudentSubjectFinal = (
     curriculumKey,
     predefinedCurriculum
   );
+
+  const studentList = students || useStudentsStore.getState().students || [];
+  const student = studentList.find((s: any) => String(s?.id) === String(item.studentId)) || {
+    id: item.studentId,
+    namaLengkap: "",
+  };
+  const resolved = resolveSubjectObjectives({
+    settings,
+    subject: subject || { id: subjectId },
+    learningObjectives,
+    predefinedCurriculum,
+    grades: [item],
+  });
+
+  syncDetailedSubjectDescriptions({
+    student,
+    detailedGrade: detailed,
+    objectivesForSubject: resolved.flatObjectives,
+    settings,
+    activeSlmIds: resolved.activeSlmIds,
+  });
 };
 
 interface NilaiState {
@@ -129,7 +153,8 @@ interface NilaiState {
     settings: any,
     learningObjectives: any,
     predefinedCurriculum: any,
-    subjects: any[]
+    subjects: any[],
+    students?: any[]
   ) => void;
 
   bulkAddSlm: (
@@ -196,7 +221,7 @@ export const useNilaiStore = create<NilaiState>()(
               subjectGrades[type] = value;
             }
 
-            recomputeStudentSubjectFinal(grade, subjectId, calcContext);
+            recomputeStudentSubjectDerived(grade, subjectId, calcContext);
           })
         );
       },
@@ -223,15 +248,21 @@ export const useNilaiStore = create<NilaiState>()(
               subjectGrades.descriptions = {
                 highest: fallbackDescriptions?.highest ?? '',
                 lowest: fallbackDescriptions?.lowest ?? '',
+                manualHighest: false,
+                manualLowest: false,
               };
             } else {
               if (
+                descType !== 'highest' &&
+                !subjectGrades.descriptions.manualHighest &&
                 (!subjectGrades.descriptions.highest || !String(subjectGrades.descriptions.highest).trim()) &&
                 fallbackDescriptions?.highest
               ) {
                 subjectGrades.descriptions.highest = fallbackDescriptions.highest;
               }
               if (
+                descType !== 'lowest' &&
+                !subjectGrades.descriptions.manualLowest &&
                 (!subjectGrades.descriptions.lowest || !String(subjectGrades.descriptions.lowest).trim()) &&
                 fallbackDescriptions?.lowest
               ) {
@@ -240,6 +271,11 @@ export const useNilaiStore = create<NilaiState>()(
             }
 
             subjectGrades.descriptions[descType] = value;
+            if (descType === 'highest') {
+              subjectGrades.descriptions.manualHighest = true;
+            } else {
+              subjectGrades.descriptions.manualLowest = true;
+            }
           })
         );
       },
@@ -264,17 +300,31 @@ export const useNilaiStore = create<NilaiState>()(
                 if (change.field === 'desc' && change.descType) {
                   if (direction === 'undo' && change.prevDescriptionsExisted === false) {
                     delete subjectGrades.descriptions;
+                    recomputeStudentSubjectDerived(grade, subjectId, calcContext);
                   } else {
                     if (!subjectGrades.descriptions || typeof subjectGrades.descriptions !== 'object') {
                       subjectGrades.descriptions = {
                         highest: '',
                         lowest: '',
+                        manualHighest: false,
+                        manualLowest: false,
                         ...(change.baselineOtherDescType
                           ? { [change.baselineOtherDescType]: change.baselineOtherDescValue ?? '' }
                           : {}),
                       };
                     }
                     subjectGrades.descriptions[change.descType] = targetValue ?? '';
+                    const manualKey = change.descType === 'highest' ? 'manualHighest' : 'manualLowest';
+                    if (direction === 'redo') {
+                      subjectGrades.descriptions[manualKey] = true;
+                    } else if (change.prevManualFlag !== undefined) {
+                      subjectGrades.descriptions[manualKey] = change.prevManualFlag;
+                    } else {
+                      subjectGrades.descriptions[manualKey] = false;
+                    }
+                    if (!subjectGrades.descriptions[manualKey]) {
+                      recomputeStudentSubjectDerived(grade, subjectId, calcContext);
+                    }
                   }
                 } else if (
                   change.field === 'tp' &&
@@ -294,10 +344,10 @@ export const useNilaiStore = create<NilaiState>()(
                     slmObj.scores.push(null);
                   }
                   slmObj.scores[change.tpIndex] = targetValue ?? null;
-                  recomputeStudentSubjectFinal(grade, subjectId, calcContext);
+                  recomputeStudentSubjectDerived(grade, subjectId, calcContext);
                 } else {
                   subjectGrades[change.field] = targetValue ?? null;
-                  recomputeStudentSubjectFinal(grade, subjectId, calcContext);
+                  recomputeStudentSubjectDerived(grade, subjectId, calcContext);
                 }
               } else {
                 const targetSnapshot = direction === 'undo' ? change.before : change.after;
@@ -317,7 +367,7 @@ export const useNilaiStore = create<NilaiState>()(
                   const targetGrade = getDraftStudentGrade(state, change.studentId, true)!;
                   targetGrade.detailedGrades = targetGrade.detailedGrades ?? {};
                   targetGrade.detailedGrades[subjectId] = clonedSnapshot;
-                  recomputeStudentSubjectFinal(targetGrade, subjectId, calcContext);
+                  recomputeStudentSubjectDerived(targetGrade, subjectId, calcContext);
                 }
               }
             }
@@ -343,7 +393,7 @@ export const useNilaiStore = create<NilaiState>()(
         );
       },
 
-      bulkUpdateGrades: (updates, settings, learningObjectives, predefinedCurriculum, subjects) => {
+      bulkUpdateGrades: (updates, settings, learningObjectives, predefinedCurriculum, subjects, students) => {
         set(
           produce((state: NilaiState) => {
             const calcContext: GradeCalcContext = {
@@ -351,6 +401,7 @@ export const useNilaiStore = create<NilaiState>()(
               learningObjectives,
               predefinedCurriculum,
               subjects,
+              students,
             };
 
             for (const update of updates) {
@@ -372,7 +423,7 @@ export const useNilaiStore = create<NilaiState>()(
               const targetItem = getDraftStudentGrade(state, update.studentId, true)!;
               targetItem.detailedGrades = targetItem.detailedGrades ?? {};
               targetItem.detailedGrades[update.subjectId] = update.newDetailedGrade;
-              recomputeStudentSubjectFinal(targetItem, update.subjectId, calcContext);
+              recomputeStudentSubjectDerived(targetItem, update.subjectId, calcContext);
             }
           })
         );

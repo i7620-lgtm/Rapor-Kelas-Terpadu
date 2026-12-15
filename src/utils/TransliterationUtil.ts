@@ -462,7 +462,45 @@ export function removeImageBackground(base64String: string, tolerance = 20): Pro
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const data = imageData.data;
 
-            // Get the color of the top-left pixel as the background color
+            // Jika piksel sudut kiri-atas sudah transparan, cek sudut lainnya atau simpan apa adanya
+            if (data[3] === 0) {
+                let foundBg = false;
+                let bgR = 0, bgG = 0, bgB = 0;
+                const corners = [
+                    (canvas.width - 1) * 4, // kanan-atas
+                    (canvas.height - 1) * canvas.width * 4, // kiri-bawah
+                    ((canvas.height - 1) * canvas.width + canvas.width - 1) * 4 // kanan-bawah
+                ];
+                for (const cornerIdx of corners) {
+                    if (data[cornerIdx + 3] > 0) {
+                        bgR = data[cornerIdx];
+                        bgG = data[cornerIdx + 1];
+                        bgB = data[cornerIdx + 2];
+                        foundBg = true;
+                        break;
+                    }
+                }
+                if (!foundBg) {
+                    // Latar belakang sudah transparan
+                    resolve(canvas.toDataURL('image/png'));
+                    return;
+                }
+
+                for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    const distance = Math.sqrt(Math.pow(r - bgR, 2) + Math.pow(g - bgG, 2) + Math.pow(b - bgB, 2));
+                    if (distance <= tolerance) {
+                        data[i + 3] = 0;
+                    }
+                }
+                ctx.putImageData(imageData, 0, 0);
+                resolve(canvas.toDataURL('image/png'));
+                return;
+            }
+
+            // Ambil warna piksel kiri-atas sebagai warna latar belakang
             const bgR = data[0];
             const bgG = data[1];
             const bgB = data[2];
@@ -472,11 +510,11 @@ export function removeImageBackground(base64String: string, tolerance = 20): Pro
                 const g = data[i + 1];
                 const b = data[i + 2];
 
-                // Calculate the "distance" between the current pixel's color and the background color
+                // Hitung jarak warna antara piksel saat ini dengan warna latar belakang
                 const distance = Math.sqrt(Math.pow(r - bgR, 2) + Math.pow(g - bgG, 2) + Math.pow(b - bgB, 2));
 
                 if (distance <= tolerance) {
-                    // Make the pixel transparent
+                    // Jadikan piksel transparan
                     data[i + 3] = 0;
                 }
             }

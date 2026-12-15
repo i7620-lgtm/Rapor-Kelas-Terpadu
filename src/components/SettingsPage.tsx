@@ -1,16 +1,16 @@
 import React from 'react';
-
-
 import { useSettingsPageLogic } from './Settings/useSettingsPageLogic';
+import { UndoRedoButtons } from './ui/TableHistoryToolbar';
 
 // Modular Sub-components
-import { ConfirmationModal } from './Settings/ConfirmationModal';
 import { KopSuratEditorModal } from './Settings/KopSuratEditorModal';
+import { PiagamEditorModal } from './PrintPiagam/PiagamEditorModal';
 
 import { SettingsProfilTab } from './Settings/SettingsProfilTab';
 import { SettingsAkademikTab } from './Settings/SettingsAkademikTab';
 import { SettingsMapelTab } from './Settings/SettingsMapelTab';
 import { SettingsPenilaianTab } from './Settings/SettingsPenilaianTab';
+import { SettingsSistemTab } from './Settings/SettingsSistemTab';
 
 interface SettingsPageProps {
     settings?: any;
@@ -39,12 +39,14 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
         setSubjects,
         setExtracurriculars,
         onUpdateKopLayout,
+        onUpdatePiagamLayout,
         onSettingsChange,
         isEditorOpen,
         setIsEditorOpen,
+        isPiagamEditorOpen,
+        setIsPiagamEditorOpen,
         activeTab,
         setActiveTab,
-        confirmationModal,
         localClassName,
         getStatus,
         handleLocalClassNameChange,
@@ -55,6 +57,13 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
         handleGradeMethodChange,
         tabs,
         onSave: resolvedOnSave,
+        canUndo,
+        canRedo,
+        undoLabel,
+        redoLabel,
+        handleUndo,
+        handleRedo,
+        pageContainerRef,
     } = useSettingsPageLogic({
         onSettingsChange: propOnSettingsChange,
         onSave,
@@ -72,16 +81,15 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                 settings={settings}
                 onSaveLayout={onUpdateKopLayout}
             />
-            <ConfirmationModal 
-                isOpen={confirmationModal.isOpen}
-                onClose={confirmationModal.onClose}
-                onConfirm={confirmationModal.onConfirm}
-                title={confirmationModal.title}
-            >
-                {confirmationModal.children}
-            </ConfirmationModal>
 
-            <div className="space-y-4" id="settings-page-root">
+            <PiagamEditorModal
+                isOpen={isPiagamEditorOpen}
+                onClose={() => setIsPiagamEditorOpen(false)}
+                settings={settings}
+                onSaveLayout={onUpdatePiagamLayout}
+            />
+
+            <div ref={pageContainerRef} className="space-y-4" id="settings-page-root">
                 <div className="text-left" id="settings-header">
                     <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight" id="settings-title">Pengaturan</h2>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400" id="settings-desc">
@@ -89,8 +97,22 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                     </p>
                 </div>
 
-                <div className="border-b border-slate-200 dark:border-slate-700" id="settings-tab-nav">
-                    <nav className="-mb-px flex space-x-3 sm:space-x-5 overflow-x-auto scrollbar-hide">
+                <div className="border-b border-slate-200 dark:border-slate-700 flex items-center gap-1 sm:gap-2" id="settings-tab-nav">
+                    <div className="flex items-center pb-1.5 sm:pb-2 lg:pb-2.5 shrink-0" id="settings-undo-redo-container">
+                        <UndoRedoButtons
+                            scopeId="pengaturan"
+                            groupLabel="Riwayat Pengaturan"
+                            canUndo={canUndo}
+                            canRedo={canRedo}
+                            undoLabel={undoLabel}
+                            redoLabel={redoLabel}
+                            onUndo={handleUndo}
+                            onRedo={handleRedo}
+                        />
+                        <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 mx-1.5 sm:mx-2 shrink-0" aria-hidden="true" />
+                    </div>
+
+                    <nav className="-mb-px flex space-x-3 sm:space-x-5 overflow-x-auto scrollbar-hide flex-1">
                         {tabs.map(tab => (
                             <button
                                 key={tab.id}
@@ -118,6 +140,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                                 handleKeyDown={handleKeyDown}
                                 getStatus={getStatus}
                                 setIsEditorOpen={setIsEditorOpen}
+                                setIsPiagamEditorOpen={setIsPiagamEditorOpen}
                                 handleMakeTransparent={handleMakeTransparent}
                             />
                         )}
@@ -142,6 +165,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                                 setSubjects={setSubjects}
                                 extracurriculars={extracurriculars}
                                 setExtracurriculars={setExtracurriculars}
+                                showToast={showToast}
                             />
                         )}
                         {activeTab === 'penilaian' && (
@@ -157,6 +181,13 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
                                 resolvedOnSave={resolvedOnSave}
                                 handleKeyDown={handleKeyDown}
                                 subjects={subjects}
+                                showToast={showToast}
+                            />
+                        )}
+                        {activeTab === 'sistem' && (
+                            <SettingsSistemTab
+                                settings={settings}
+                                onSettingsChange={onSettingsChange}
                                 onExportAll={onExportAll}
                                 showToast={showToast}
                             />

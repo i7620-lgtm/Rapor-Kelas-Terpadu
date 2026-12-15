@@ -1,6 +1,7 @@
 import React from "react";
 import { COCURRICULAR_DIMENSIONS, COCURRICULAR_RATINGS } from "../constants";
 import { EmptyState } from "./EmptyState";
+import { UndoRedoButtons } from "./ui/TableHistoryToolbar";
 import { useDataKokurikulerPageLogic } from "./DataKokurikuler/useDataKokurikulerPageLogic";
 
 const DataKokurikulerPage = (props: any) => {
@@ -24,6 +25,13 @@ const DataKokurikulerPage = (props: any) => {
     showBelowKkmHighlight,
     setShowBelowKkmHighlight,
     stats,
+    tableContainerRef,
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
     scrollContainerRef,
     startIndex,
     endIndex,
@@ -66,7 +74,10 @@ const DataKokurikulerPage = (props: any) => {
           onPrimaryAction={() => props.setActivePage && props.setActivePage('DATA_SISWA')}
         />
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-7.25rem)] sm:max-h-[calc(100dvh-7.5rem)] lg:max-h-[calc(100dvh-9.5rem)] overflow-hidden">
+        <div
+          ref={tableContainerRef}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-7.25rem)] sm:max-h-[calc(100dvh-7.5rem)] lg:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
+        >
           <div className="p-2.5 sm:p-3 lg:p-5 border-b border-slate-200 dark:border-slate-700 flex-shrink-0 flex flex-col gap-2 lg:gap-4">
             <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-2 lg:gap-4">
               <div>
@@ -84,8 +95,22 @@ const DataKokurikulerPage = (props: any) => {
               </div>
             </div>
 
-            {/* Highlight Controls */}
+            {/* Highlight Controls & History */}
             <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold select-none flex-nowrap overflow-x-auto lg:flex-wrap scrollbar-hide pt-1.5 border-t border-slate-100 dark:border-slate-800">
+              <UndoRedoButtons
+                scopeId="kokurikuler"
+                groupLabel="Riwayat perubahan data kokurikuler"
+                canUndo={canUndo}
+                canRedo={canRedo}
+                undoLabel={undoLabel}
+                redoLabel={redoLabel}
+                onUndo={handleUndo}
+                onRedo={handleRedo}
+              />
+              <div
+                className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0"
+                aria-hidden="true"
+              />
               <button
                 type="button"
                 onClick={(e) => {
@@ -286,6 +311,7 @@ const DataKokurikulerPage = (props: any) => {
                           return (
                             <td
                               key={dim.id}
+                              tabIndex={-1}
                               className="relative px-1.5 sm:px-2 lg:px-3 py-1.5 lg:py-2 border-b border-slate-200 dark:border-slate-700 text-center align-middle transition-colors"
                               style={selectionStyle}
                               onMouseDown={(e) => {
@@ -306,6 +332,7 @@ const DataKokurikulerPage = (props: any) => {
                                 onFocus={() => handleFocusCell(index, dimIndex)}
                                 onMouseDown={(e) => {
                                   if (e.button !== 0) return;
+                                  handleMouseDownCell(e, index, dimIndex);
                                 }}
                                 className={`block w-14 sm:w-11 mx-auto px-1 py-1.5 sm:py-1 text-center text-sm uppercase rounded-md transition-all ${
                                   showTransparentInput

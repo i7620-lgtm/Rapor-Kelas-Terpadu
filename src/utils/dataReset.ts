@@ -12,6 +12,7 @@ import { usePrintStore } from '../stores/usePrintStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
 import { useStudentsStore } from '../stores/useStudentsStore';
 import { useSummaryStore } from '../stores/useSummaryStore';
+import { useTableHistoryStore } from '../stores/useTableHistoryStore';
 import { flushRegisteredInputs } from './dataIntegrity';
 import {
   IMAGE_KEYS,
@@ -240,9 +241,15 @@ export const getClearDataSummaries = (): Record<ClearDataCategoryKey, ClearCateg
   const cocurricularCount = Object.values(cocurricularData).filter((item: any) => {
     if (!item || typeof item !== 'object') return false;
     const ratings = item.dimensionRatings || {};
-    const hasRating = Object.values(ratings).some((v) => Boolean(v));
+    const hasRating = Object.entries(ratings).some(([key, v]) => {
+      if (key === 'manualDescription') {
+        return typeof v === 'string' && v.trim() !== '';
+      }
+      return typeof v === 'string' ? v.trim() !== '' && v.trim() !== '-' : Boolean(v);
+    });
+    const hasManual = typeof item.manualDescription === 'string' && item.manualDescription.trim() !== '';
     const hasCustom = typeof item.customDescription === 'string' && item.customDescription.trim() !== '';
-    return hasRating || hasCustom;
+    return hasRating || hasManual || hasCustom;
   }).length;
 
   const extraCount = studentExtracurriculars.filter((se: any) => {
@@ -326,6 +333,7 @@ const createFreshInitialSettings = () => ({
   qualitativeGradingMap: { ...initialSettings.qualitativeGradingMap },
   gradeCalculation: {},
   slmVisibility: {},
+  slmRegistry: {},
   kop_layout: [],
   piagam_layout: [],
 });
@@ -356,6 +364,7 @@ export const executeSelectiveDataClear = async (
     useStudentsStore.getState().setAllStudentPhotoUrls({});
     useStudentsStore.getState().setStudents([]);
     usePrintStore.getState().setSelectedStudentId('all');
+    useTableHistoryStore.getState().clearScopeHistory('siswa');
     if (hasIndexedDB) {
       await cleanupUnusedStudentPhotosInDB(new Set());
     }
@@ -373,18 +382,22 @@ export const executeSelectiveDataClear = async (
 
   if (effective.cocurricular) {
     useCocurricularStore.getState().setCocurricularData({});
+    useTableHistoryStore.getState().clearScopeHistory('kokurikuler');
   }
 
   if (effective.studentExtracurriculars) {
     useExtracurricularStore.getState().setStudentExtracurriculars([]);
+    useTableHistoryStore.getState().clearScopeHistory('ekstrakurikuler');
   }
 
   if (effective.attendance) {
     useAttendanceStore.getState().setAttendance([]);
+    useTableHistoryStore.getState().clearScopeHistory('absensi');
   }
 
   if (effective.notes) {
     useNotesStore.getState().setNotes({});
+    useTableHistoryStore.getState().clearScopeHistory('catatan');
   }
 
   // 3. Reset Settings, Images, Subjects, Extracurricular Presets & Curriculum back to initial app defaults

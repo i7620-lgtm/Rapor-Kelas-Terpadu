@@ -1,11 +1,23 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useGridSelection } from '../../hooks/useGridSelection';
 import { useTableVirtualizer } from '../../hooks/useTableVirtualizer';
-import { getClipboardText } from "../../utils/clipboard";
+import { useTableUndoRedo } from '../../hooks/useTableUndoRedo';
+import {
+  computeCursorInsertResult,
+  isEditableTextControlElement,
+  resolvePasteIntent,
+  restoreInputCaretPosition,
+} from "../../utils/clipboard";
 import { useStudentsStore } from "../../stores/useStudentsStore";
 import { useNotesStore } from "../../stores/useNotesStore";
 import { useNilaiStore } from "../../stores/useNilaiStore";
 import { useSettingsStore } from "../../stores/useSettingsStore";
+import { useTableHistoryStore } from "../../stores/useTableHistoryStore";
+import {
+  buildCanonicalDisplaySubjects,
+  computeCompetitionRanksWithTies,
+  resolveStudentDisplayGrades,
+} from "../../utils/nilaiHelpers";
 
 export const useCatatanWaliKelasPageLogic = (props: any) => {
   const storeStudents = useStudentsStore((state) => state.students);
@@ -25,6 +37,34 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
     useNotesStore.getState().updateNote(sid, note);
   });
 
+  const onBulkUpdateNotes = useCallback(
+    (nextNotes: Record<string, string>) => {
+      if (props.onBulkUpdateNotes) {
+        props.onBulkUpdateNotes(nextNotes);
+      } else {
+        useNotesStore.getState().setNotes(nextNotes);
+      }
+    },
+    [props],
+  );
+
+  const tableContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const {
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
+  } = useTableUndoRedo<Record<string, string>>({
+    scope: "catatan",
+    tableContainerRef,
+    onApplySnapshot: onBulkUpdateNotes,
+    showToast,
+    disabled: students.length === 0,
+  });
+
   const getNoteKey = (studentId: string) => studentId;
 
   const handleGenerateNote = (student: any) => {
@@ -32,34 +72,30 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
       student.namaPanggilan || (student.namaLengkap || "").split(" ")[0];
     const activeSubjects = subjects.filter((s: any) => s.active);
 
-    // --- STEP 1: Calculate Rank for the current student ---
-    const studentAverages = students.map((s) => {
-      const sGradeData = grades.find((g) => g.studentId === s.id);
-      if (!sGradeData || !sGradeData.finalGrades) return { id: s.id, avg: 0 };
-
-      let totalScore = 0;
-      let count = 0;
-
-      activeSubjects.forEach((sub: any) => {
-        const score = sGradeData.finalGrades[sub.id];
-        if (typeof score === "number") {
-          totalScore += score;
-          count++;
-        }
-      });
-
+    // --- STEP 1: Calculate Rank for the current student (honoring tie-breaker rules) ---
+    const canonicalSubjects = buildCanonicalDisplaySubjects(activeSubjects);
+    const studentItems = students.map((s: any) => {
+      const sGradeData = grades.find((g: any) => g.studentId === s.id);
+      const resolved = resolveStudentDisplayGrades(
+        s,
+        sGradeData?.finalGrades,
+        activeSubjects,
+        canonicalSubjects,
+      );
       return {
         id: s.id,
-        avg: count > 0 ? totalScore / count : 0,
+        grades: resolved.grades,
+        total: resolved.total,
       };
     });
 
-    // Sort descending by average score
-    studentAverages.sort((a, b) => b.avg - a.avg);
+    const rankedStudents = computeCompetitionRanksWithTies(studentItems, {
+      tieBreakerMode: settings?.tieBreakerMode || "none",
+      subjectIds: canonicalSubjects.map((c) => c.id),
+    });
 
-    // Find current student's rank (1-based index)
-    const rankIndex = studentAverages.findIndex((s) => s.id === student.id);
-    const rank = rankIndex + 1;
+    const rankEntry = rankedStudents.find((s) => s.id === student.id);
+    const rank = rankEntry ? rankEntry.rank : 1;
 
     // --- STEP 2: Find Highest Grade(s) & Subject Names ---
     const studentGradeData = grades.find((g) => g.studentId === student.id);
@@ -150,7 +186,12 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
       note = `${nickname} memiliki bakat yang unik. Ia ${masteryDescription} mata pelajaran ${subjectsString}. Namun, ia perlu lebih disiplin dan tekun dalam mengejar ketertinggalan di mata pelajaran lainnya. Jangan mudah menyerah, dengan bimbingan yang tepat dan kemauan yang kuat, ia pasti bisa lebih baik lagi.`;
     }
 
+    const before = notes;
+    const after = { ...before, [student.id]: note };
     onUpdateNote(student.id, note);
+    useTableHistoryStore
+      .getState()
+      .recordHistory("catatan", "Buat catatan otomatis", before, after);
   };
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -174,6 +215,8 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
     getItemKey: getCatatanRowKey,
   });
 
+  const onGridPasteRef = useRef<((e: ClipboardEvent, anchor: { r: number; c: number }) => void) | null>(null);
+
   const {
     isSelecting,
     setIsSelecting,
@@ -188,7 +231,11 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
     minColIndex: -2,
     containerClass: 'catatan-table-container',
     onEnsureRowVisible: scrollToIndex,
+    onGridPaste: (e, anchor) => onGridPasteRef.current?.(e, anchor),
     onDeleteSelection: (bounds) => {
+      const before = notes;
+      const nextNotes = { ...before };
+      const changedIds: string[] = [];
       let updatedCount = 0;
       
       for (let r = bounds.minR; r <= bounds.maxR; r++) {
@@ -196,8 +243,9 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
           if (r >= 0 && c === 0) {
             const student = students[r];
             if (student) {
-              if (notes[student.id]) {
-                onUpdateNote(student.id, "");
+              if (before[student.id]) {
+                nextNotes[student.id] = "";
+                changedIds.push(student.id);
                 updatedCount++;
               }
             }
@@ -205,8 +253,23 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
         }
       }
       
-      if (updatedCount > 0 && showToast) {
-        showToast(`${updatedCount} catatan berhasil dihapus.`, "success");
+      if (updatedCount > 0) {
+        if (props.onUpdateNote && !props.onBulkUpdateNotes) {
+          changedIds.forEach((sid) => props.onUpdateNote(sid, ""));
+        } else {
+          onBulkUpdateNotes(nextNotes);
+        }
+        useTableHistoryStore
+          .getState()
+          .recordHistory(
+            "catatan",
+            `Hapus ${updatedCount} catatan wali kelas`,
+            before,
+            nextNotes,
+          );
+        if (showToast) {
+          showToast(`${updatedCount} catatan berhasil dihapus.`, "success");
+        }
       }
     }
   });
@@ -262,12 +325,54 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
   }, [getSelectionBounds, students, notes, showToast]);
 
   const handleNoteChange = (studentId: string, note: string) => {
+    const before = notes;
+    const after = { ...before, [studentId]: note };
     onUpdateNote(studentId, note);
+    useTableHistoryStore
+      .getState()
+      .recordHistory(
+        "catatan",
+        "Ubah catatan wali kelas",
+        before,
+        after,
+        `catatan:${studentId}`,
+      );
   };
 
-  const handlePaste = async (e: React.ClipboardEvent, startStudentId: string) => {
-    e.preventDefault();
-    const pasteData = await getClipboardText(e);
+  const handlePaste = async (e: React.ClipboardEvent | ClipboardEvent, startStudentId: string) => {
+    const rawTarget = ((e as any)?.currentTarget || (e as any)?.target) as HTMLElement | null;
+    const targetEl = isEditableTextControlElement(rawTarget) ? rawTarget : null;
+    const selStart = targetEl ? targetEl.selectionStart : null;
+    const selEnd = targetEl ? targetEl.selectionEnd : null;
+    const currentVal = targetEl ? targetEl.value : "";
+
+    if (e?.preventDefault) {
+      e.preventDefault();
+    }
+
+    const bounds = getSelectionBounds();
+    const hasMultiCellSelection = Boolean(bounds && (bounds.maxR > bounds.minR || bounds.maxC > bounds.minC));
+    const intent = await resolvePasteIntent(e, {
+      hasMultiCellSelection,
+      allowSemicolonGridSplit: false,
+      allowWhitespaceNumericGridSplit: false,
+      activeElement: targetEl,
+    });
+
+    if (intent.mode === "cursor" && targetEl) {
+      const { nextValue, nextCaret } = computeCursorInsertResult(
+        currentVal,
+        selStart,
+        selEnd,
+        intent.text,
+      );
+      handleNoteChange(startStudentId, nextValue);
+      restoreInputCaretPosition(targetEl, nextCaret);
+      return;
+    }
+
+    const pasteData = intent.text;
+    if (!pasteData) return;
 
     let rows = pasteData.split(/\r\n|\n|\r/);
     if (rows.length > 0 && rows[rows.length - 1] === "") {
@@ -279,6 +384,9 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
     const studentIndex = students.findIndex((s) => s.id === startStudentId);
     if (studentIndex === -1) return;
 
+    const before = notes;
+    const nextNotes = { ...before };
+    const changes: Array<{ studentId: string; note: string }> = [];
     let updatedCount = 0;
 
     rows.forEach((row, rIndex) => {
@@ -293,20 +401,43 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
           const transposedStudentIndex = studentIndex + cIndex;
           if (transposedStudentIndex >= students.length) return;
           const targetStudent = students[transposedStudentIndex];
-          onUpdateNote(targetStudent.id, colVal);
+          nextNotes[targetStudent.id] = colVal;
+          changes.push({ studentId: targetStudent.id, note: colVal });
           updatedCount++;
         });
         return;
       }
 
       const noteValue = columns[0];
-      onUpdateNote(student.id, noteValue);
+      nextNotes[student.id] = noteValue;
+      changes.push({ studentId: student.id, note: noteValue });
       updatedCount++;
     });
 
-    if (updatedCount > 0 && showToast) {
-      showToast(`${updatedCount} catatan berhasil ditempel.`, "success");
+    if (updatedCount > 0) {
+      if (props.onUpdateNote && !props.onBulkUpdateNotes) {
+        changes.forEach((ch) => props.onUpdateNote(ch.studentId, ch.note));
+      } else {
+        onBulkUpdateNotes(nextNotes);
+      }
+      useTableHistoryStore
+        .getState()
+        .recordHistory(
+          "catatan",
+          `Tempel ${updatedCount} catatan wali kelas`,
+          before,
+          nextNotes,
+        );
+      if (showToast) {
+        showToast(`${updatedCount} catatan berhasil ditempel.`, "success");
+      }
     }
+  };
+
+  onGridPasteRef.current = (e, anchor) => {
+    const student = students[anchor.r];
+    if (!student) return;
+    handlePaste(e, student.id);
   };
 
   return {
@@ -322,6 +453,13 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
     handleFocusCell,
     handleNoteChange,
     handlePaste,
+    tableContainerRef,
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
     scrollContainerRef,
     startIndex,
     endIndex,

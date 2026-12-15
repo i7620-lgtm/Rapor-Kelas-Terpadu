@@ -45,6 +45,7 @@ interface NilaiTableRowProps {
   ) => void;
   handleFocusCell: (row: number, col: number) => void;
   handlePaste: (e: React.ClipboardEvent, studentId: string, key: string) => void;
+  getHasMultiCellSelection?: () => boolean;
   handleDescriptionChange: (
     studentId: string,
     field: "highest" | "lowest",
@@ -70,6 +71,7 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
     handleSingleGradeChange,
     handleFocusCell,
     handlePaste,
+    getHasMultiCellSelection,
     handleDescriptionChange,
     isCapaianPinned,
     mode,
@@ -99,20 +101,6 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
 
   const savedDescriptions = detailedGrade?.descriptions;
   const descriptions = useMemo(() => {
-    const hasSavedHighest = Boolean(
-      savedDescriptions?.highest && savedDescriptions.highest.trim()
-    );
-    const hasSavedLowest = Boolean(
-      savedDescriptions?.lowest && savedDescriptions.lowest.trim()
-    );
-
-    if (hasSavedHighest && hasSavedLowest) {
-      return {
-        highest: savedDescriptions!.highest,
-        lowest: savedDescriptions!.lowest,
-      };
-    }
-
     const generated = generateSubjectDescription(
       student,
       detailedGrade || {
@@ -126,8 +114,12 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
     );
 
     return {
-      highest: hasSavedHighest ? savedDescriptions!.highest : generated.highest,
-      lowest: hasSavedLowest ? savedDescriptions!.lowest : generated.lowest,
+      highest: savedDescriptions?.manualHighest
+        ? (savedDescriptions.highest ?? "")
+        : generated.highest,
+      lowest: savedDescriptions?.manualLowest
+        ? (savedDescriptions.lowest ?? "")
+        : generated.lowest,
     };
   }, [student, detailedGrade, savedDescriptions, objectivesForSubject, settings, activeSlmIds]);
 
@@ -201,9 +193,13 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
         return (
           <td
             key={`${student.id}-${h.slmId}-${h.tpIndex}`}
+            tabIndex={-1}
             className="p-1 border-b border-l border-slate-200 dark:border-slate-700 w-16 sm:w-20 min-w-[4rem] sm:min-w-[5rem] align-top relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
             style={style}
-            onMouseDown={(e) => handleMouseDownCell(e, index, colIdx, "nilai-cell")}
+            onMouseDown={(e) => {
+              if (e.button !== 0) return;
+              handleMouseDownCell(e, index, colIdx, "nilai-cell");
+            }}
             onMouseEnter={() => handleMouseEnterCell(index, colIdx)}
           >
             <NilaiTableGradingCell
@@ -213,6 +209,7 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
               settings={settings}
               onCommit={(newVal) => handleSingleGradeChange(student.id, newVal, "tp", h.slmId, h.tpIndex)}
               onPaste={(e) => handlePaste(e, student.id, `tp|${h.slmId}|${h.tpIndex}`)}
+              getHasMultiCellSelection={getHasMultiCellSelection}
               onFocus={() => handleFocusCell(index, colIdx)}
               
               showTransparentInput={showTrans}
@@ -234,6 +231,7 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
         handleMouseEnterCell={handleMouseEnterCell}
         handleSingleGradeChange={handleSingleGradeChange}
         handlePaste={handlePaste}
+        getHasMultiCellSelection={getHasMultiCellSelection}
         handleFocusCell={handleFocusCell}
       />
       {/* 6. Nilai Akhir */}

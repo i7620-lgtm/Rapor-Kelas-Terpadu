@@ -5,12 +5,20 @@ interface ToastItem {
   type: "success" | "error" | "info" | "warning";
 }
 
+export interface PendingClassLevelChange {
+  newClassName: string;
+  oldClassName: string;
+  oldGradeNumber: number;
+  newGradeNumber: number;
+}
+
 interface UiState {
   toast: ToastItem | null;
   isLoading: boolean;
   activeNilaiTab: string;
   isMobileMenuOpen: boolean;
   isERaporModalOpen: boolean;
+  pendingClassLevelChange: PendingClassLevelChange | null;
   
   // Actions
   setToast: (toast: ToastItem | null) => void;
@@ -19,6 +27,7 @@ interface UiState {
   setActiveNilaiTab: (activeNilaiTab: string) => void;
   setIsMobileMenuOpen: (isMobileMenuOpen: boolean) => void;
   setIsERaporModalOpen: (isERaporModalOpen: boolean) => void;
+  setPendingClassLevelChange: (change: PendingClassLevelChange | null) => void;
 }
 
 export const useUiStore = create<UiState>((set) => {
@@ -30,6 +39,7 @@ export const useUiStore = create<UiState>((set) => {
     activeNilaiTab: "keseluruhan",
     isMobileMenuOpen: false,
     isERaporModalOpen: false,
+    pendingClassLevelChange: null,
 
     setToast: (toast) => set({ toast }),
 
@@ -48,5 +58,6 @@ export const useUiStore = create<UiState>((set) => {
     setActiveNilaiTab: (activeNilaiTab) => set({ activeNilaiTab }),
     setIsMobileMenuOpen: (isMobileMenuOpen) => set({ isMobileMenuOpen }),
     setIsERaporModalOpen: (isERaporModalOpen) => set({ isERaporModalOpen }),
+    setPendingClassLevelChange: (pendingClassLevelChange) => set({ pendingClassLevelChange }),
   };
 });

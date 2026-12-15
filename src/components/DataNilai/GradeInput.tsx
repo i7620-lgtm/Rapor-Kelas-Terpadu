@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback, useId } from "react";
 import { registerPendingFlush } from "../../utils/dataIntegrity";
+import {
+  computeCursorInsertResult,
+  resolvePasteIntent,
+  restoreInputCaretPosition,
+} from "../../utils/clipboard";
 
 export type SyntheticPasteEvent = {
   preventDefault: () => void;
@@ -15,6 +20,7 @@ export interface GradeInputProps {
   value: string | number | null | undefined;
   onCommit: (value: string) => void;
   onPaste?: (e: React.ClipboardEvent<HTMLInputElement> | SyntheticPasteEvent) => void;
+  getHasMultiCellSelection?: () => boolean;
   className?: string;
   readOnly?: boolean;
   kkm?: number | string | null;
@@ -31,6 +37,7 @@ export const GradeInput = React.memo<GradeInputProps>(
     value,
     onCommit,
     onPaste,
+    getHasMultiCellSelection,
     className = "",
     readOnly,
     kkm,
@@ -128,6 +135,65 @@ export const GradeInput = React.memo<GradeInputProps>(
       }
     };
 
+    const handlePasteInternal = async (
+      e: React.ClipboardEvent<HTMLInputElement>
+    ) => {
+      const targetEl = e.currentTarget;
+      const selStart = targetEl.selectionStart;
+      const selEnd = targetEl.selectionEnd;
+      const currentVal = String(localValueRef.current ?? "");
+
+      e.preventDefault();
+
+      const hasMultiCellSelection = getHasMultiCellSelection?.() ?? false;
+      const intent = await resolvePasteIntent(e, {
+        hasMultiCellSelection,
+        allowSemicolonGridSplit: true,
+        allowWhitespaceNumericGridSplit: true,
+        activeElement: targetEl,
+      });
+
+      if (intent.mode === "cursor" && !readOnlyRef.current) {
+        const trimmedInsert = intent.text.trim();
+        const isReplacingAll =
+          currentVal === "" ||
+          (selStart === 0 && selEnd === currentVal.length);
+        let candidateText = intent.text;
+        if (/^\d+$/.test(trimmedInsert)) {
+          candidateText = trimmedInsert;
+        } else if (isReplacingAll && /^\d+(?:[.,]\d+)?$/.test(trimmedInsert)) {
+          candidateText = String(Math.round(parseFloat(trimmedInsert.replace(",", "."))));
+        }
+
+        const { nextValue, nextCaret } = computeCursorInsertResult(
+          currentVal,
+          selStart,
+          selEnd,
+          candidateText,
+        );
+        if (nextValue === "" || /^\d*$/.test(nextValue)) {
+          const num = parseInt(nextValue, 10);
+          if (nextValue === "" || (!isNaN(num) && num >= min && num <= max)) {
+            setLocalValue(nextValue);
+            localValueRef.current = nextValue;
+            isDirtyRef.current = nextValue !== committedValueRef.current;
+            restoreInputCaretPosition(targetEl, nextCaret);
+          }
+        }
+        return;
+      }
+
+      if (onPaste) {
+        onPaste({
+          preventDefault: () => {},
+          clipboardData: {
+            getData: (type: string) =>
+              type === "text/plain" || type === "text" ? intent.text : "",
+          },
+        });
+      }
+    };
+
     return (
       <input
         id={id}
@@ -139,7 +205,7 @@ export const GradeInput = React.memo<GradeInputProps>(
         onChange={handleChange}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
-        onPaste={onPaste}
+        onPaste={handlePasteInternal}
         onFocus={onFocus}
         onMouseDown={onMouseDown}
         readOnly={readOnly}

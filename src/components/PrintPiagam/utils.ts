@@ -1,4 +1,35 @@
 import { resolveKopLayout } from '../../utils/TransliterationUtil';
+import {
+    PIAGAM_WIDTH,
+    PIAGAM_HEIGHT,
+    PIAGAM_VIEWBOX,
+    PIAGAM_MARGIN_CM,
+    PIAGAM_OUTER_STROKE_WIDTH,
+    PIAGAM_FRAME_MARGIN,
+    PIAGAM_INNER_SAFE_MARGIN_Y,
+    DEFAULT_PIAGAM_MOTIVATION_TEXT,
+    getTextLineHeight,
+    normalizePiagamLayoutElements,
+    computePiagamFrameDimensions,
+    computePiagamMarginPercentages,
+    computePiagamVerticalCenterOffset,
+} from './piagamGeometry';
+
+export {
+    PIAGAM_WIDTH,
+    PIAGAM_HEIGHT,
+    PIAGAM_VIEWBOX,
+    PIAGAM_MARGIN_CM,
+    PIAGAM_OUTER_STROKE_WIDTH,
+    PIAGAM_FRAME_MARGIN,
+    PIAGAM_INNER_SAFE_MARGIN_Y,
+    DEFAULT_PIAGAM_MOTIVATION_TEXT,
+    getTextLineHeight,
+    normalizePiagamLayoutElements,
+    computePiagamFrameDimensions,
+    computePiagamMarginPercentages,
+    computePiagamVerticalCenterOffset,
+};
 
 export const PAPER_SIZES = {
     A4: { width: '29.7cm', height: '21cm' },
@@ -6,10 +37,6 @@ export const PAPER_SIZES = {
     Letter: { width: '27.94cm', height: '21.59cm' },
     Legal: { width: '35.56cm', height: '21.59cm' },
 };
-
-export const PIAGAM_WIDTH = 1115;
-export const PIAGAM_HEIGHT = 749; 
-export const PIAGAM_VIEWBOX = `0 0 ${PIAGAM_WIDTH} ${PIAGAM_HEIGHT}`;
 
 export const toRoman = (num: number): string => {
     if (isNaN(num)) return '';
@@ -41,6 +68,8 @@ export const generateInitialPiagamLayout = (settings: any) => {
     
     const yOffset = 50;
     const xOffset = (PIAGAM_WIDTH - 800) / 2;
+    const centeredBlockWidth = 1000;
+    const centeredBlockX = (PIAGAM_WIDTH - centeredBlockWidth) / 2;
 
     const adaptedKopElements = kopLayout.map((el: any) => {
         const newElement = { ...el, id: `kop_${el.id}` };
@@ -55,8 +84,8 @@ export const generateInitialPiagamLayout = (settings: any) => {
         } else if (el.id === 'logo_sekolah_img') { // Check original ID
              newElement.x = (PIAGAM_WIDTH - xOffset - el.width);
         } else if (el.id === 'line_1') { // Check original ID
-             newElement.x = (PIAGAM_WIDTH - 1000) / 2;
-             newElement.width = 1000;
+             newElement.x = centeredBlockX;
+             newElement.width = centeredBlockWidth;
         } else {
              // Default for left-aligned things like logo_dinas_img
              newElement.x = el.x + xOffset;
@@ -88,9 +117,9 @@ export const generateInitialPiagamLayout = (settings: any) => {
             id: 'piagam_title', 
             type: 'text', 
             content: 'PIAGAM PENGHARGAAN', 
-            x: 61.5, 
+            x: centeredBlockX, 
             y: contentStartY, 
-            width: 1000, 
+            width: centeredBlockWidth, 
             fontSize: 42, 
             fontWeight: 'bold', 
             textAlign: 'center', 
@@ -101,21 +130,20 @@ export const generateInitialPiagamLayout = (settings: any) => {
                 letterSpacing: '0.15em'
             }
         },
-        { id: 'diberikan_kepada', type: 'text', content: 'dengan bangga diberikan kepada:', x: 61.5, y: contentStartY + 45, width: 1000, fontSize: 18, textAlign: 'center', fontFamily: 'Tinos', fill: '#1F2937' },
+        { id: 'diberikan_kepada', type: 'text', content: 'dengan bangga diberikan kepada:', x: centeredBlockX, y: contentStartY + 45, width: centeredBlockWidth, fontSize: 18, textAlign: 'center', fontFamily: 'Tinos', fill: '#1F2937' },
         
         // Nama Siswa Hitam Pekat
-        { id: 'student_name', type: 'text', content: '[NAMA SISWA]', x: 61.5, y: contentStartY + 85, width: 1000, fontSize: 45, fontWeight: 'normal', textAlign: 'center', fontFamily: 'Pinyon Script', fill: '#000000', dominantBaseline: 'middle' },
+        { id: 'student_name', type: 'text', content: '[NAMA SISWA]', x: centeredBlockX, y: contentStartY + 85, width: centeredBlockWidth, fontSize: 45, fontWeight: 'normal', textAlign: 'center', fontFamily: 'Pinyon Script', fill: '#000000', dominantBaseline: 'middle' },
         
-        { id: 'sebagai_text', type: 'text', content: 'sebagai', x: 61.5, y: contentStartY + 130, width: 1000, fontSize: 18, textAlign: 'center', fontFamily: 'Tinos', fill: '#1F2937' },
+        { id: 'sebagai_text', type: 'text', content: 'sebagai', x: centeredBlockX, y: contentStartY + 130, width: centeredBlockWidth, fontSize: 18, textAlign: 'center', fontFamily: 'Tinos', fill: '#1F2937' },
         
         // Rank Box Biru dengan Garis Tebal
         { id: 'rank_box', type: 'rect', fill: '#EFF6FF', stroke: '#1E3A8A', strokeWidth: 4, x: rankBoxX, y: rankBoxY, width: rankBoxWidth, height: rankBoxHeight, rx: 8 },
         // Rank Text Biru Tua
-        { id: 'rank_text', type: 'text', content: '[RANK TEXT]', x: 61.5, y: rankBoxY + (rankBoxHeight / 2), width: 1000, fontSize: 24, fontWeight: 'bold', textAlign: 'center', fontFamily: 'Tinos', fill: '#1E3A8A', dominantBaseline: 'middle' },
+        { id: 'rank_text', type: 'text', content: '[RANK TEXT]', x: centeredBlockX, y: rankBoxY + (rankBoxHeight / 2), width: centeredBlockWidth, fontSize: 24, fontWeight: 'bold', textAlign: 'center', fontFamily: 'Tinos', fill: '#1E3A8A', dominantBaseline: 'middle' },
 
-        { id: 'detail_text_1', type: 'text', content: 'pada Kelas [nama kelas] Semester [semester] Tahun Pelajaran [tahun pelajaran] dengan rata-rata nilai [nilai rata-rata].', x: 61.5, y: paragraphY, width: 1000, fontSize: 16, textAlign: 'center', fontFamily: 'Tinos', fill: '#1F2937' },
-        { id: 'motivation_text_1', type: 'text', content: 'Penghargaan ini diberikan sebagai bentuk apresiasi dan motivasi untuk terus berusaha, berkembang,', x: 61.5, y: paragraphY + 25, width: 1000, fontSize: 16, textAlign: 'center', fontFamily: 'Tinos', fill: '#1F2937' },
-        { id: 'motivation_text_2', type: 'text', content: 'serta menginspirasi teman-teman lainnya.', x: 61.5, y: paragraphY + 50, width: 1000, fontSize: 16, textAlign: 'center', fontFamily: 'Tinos', fill: '#1F2937' },
+        { id: 'detail_text_1', type: 'text', content: 'pada Kelas [nama kelas] Semester [semester] Tahun Pelajaran [tahun pelajaran] dengan rata-rata nilai [nilai rata-rata].', x: centeredBlockX, y: paragraphY, width: centeredBlockWidth, fontSize: 16, textAlign: 'center', fontFamily: 'Tinos', fill: '#1F2937' },
+        { id: 'motivation_text_1', type: 'text', content: DEFAULT_PIAGAM_MOTIVATION_TEXT, x: centeredBlockX, y: paragraphY + 25, width: centeredBlockWidth, fontSize: 16, lineHeight: 25, textAlign: 'center', fontFamily: 'Tinos', fill: '#1F2937' },
         
         { id: 'headmaster_label', type: 'text', content: 'Kepala Sekolah', x: 150, y: signatureY, width: 300, fontSize: 16, textAlign: 'center', fontFamily: 'Tinos', fill: '#1F2937' },
         { id: 'headmaster_name', type: 'text', content: '[nama kepala sekolah]', x: 150, y: signatureY + 80, width: 300, fontSize: 16, fontWeight: 'bold', textAlign: 'center', fontFamily: 'Tinos', textDecoration: 'underline', fill: '#1F2937' },

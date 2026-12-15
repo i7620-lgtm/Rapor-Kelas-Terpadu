@@ -1,4 +1,6 @@
-import { getGradeNumber } from '../../utils/nilaiHelpers';
+import { generateSubjectDescription, getGradeNumber } from '../../utils/nilaiHelpers';
+import { resolveSubjectObjectives } from '../../utils/slmResolver';
+import { useCurriculumStore } from '../../stores/useCurriculumStore';
 
 export const HEADER_HEIGHT_CM = 6.0;
 export const PAGE_TOP_MARGIN_CM = 1.5;
@@ -28,12 +30,6 @@ export const capitalize = (s: string): string => {
     return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 };
 
-const lowercaseFirst = (s: string): string => {
-    if (typeof s !== 'string' || !s) return '';
-    const trimmed = s.trim().replace(/[.,;]$/, '');
-    return trimmed.charAt(0).toLowerCase() + trimmed.slice(1);
-};
-
 export const getDynamicStyle = (text: string, baseSize = 11, smallSize = 9, thresholds = [35, 45]) => {
     const len = (text || '').length;
     let fontSize = baseSize;
@@ -45,125 +41,68 @@ export const getDynamicStyle = (text: string, baseSize = 11, smallSize = 9, thre
     return { fontSize: `${fontSize}pt` };
 };
 
-export const generateDescription = (student: any, subject: any, gradeData: any, learningObjectives: any, settings: any) => {
+export const generateDescription = (
+    student: any,
+    subject: any,
+    gradeData: any,
+    learningObjectives: any,
+    settings: any,
+    predefinedCurriculum?: any
+) => {
     const detailedGrade = gradeData?.detailedGrades?.[subject.id];
-    
     const manualDescriptions = detailedGrade?.descriptions || detailedGrade?.descriptions_Genap || {};
-    
-    const studentNameRaw = student.namaPanggilan || (student.namaLengkap || '').split(' ')[0];
+    const isManualHighest = Boolean(manualDescriptions?.manualHighest);
+    const isManualLowest = Boolean(manualDescriptions?.manualLowest);
+
+    const studentNameRaw = student?.namaPanggilan || (student?.namaLengkap || '').split(' ')[0] || 'Ananda';
     const studentName = capitalize(studentNameRaw);
-
-    const escapeRegExp = (string: string) => {
-        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // $& means the whole matched string
-    };
-
-    const cleanTpText = (text: string) => {
-        if (!text) return '';
-        let cleanedText = String(text).trim();
-        const safeStudentName = escapeRegExp(studentNameRaw);
-        cleanedText = cleanedText.replace(new RegExp(`^ananda\\s+${safeStudentName}\\s`, 'i'), '');
-        cleanedText = cleanedText.replace(/^ananda\s+/i, '');
-        return cleanedText.trim();
-    };
-
-    const currentGradeNumber = getGradeNumber(settings.nama_kelas);
-    
-    const merge = (generated: { highest: string; lowest: string }) => ({
-        highest: (manualDescriptions.highest && manualDescriptions.highest.trim()) ? manualDescriptions.highest : generated.highest,
-        lowest: (manualDescriptions.lowest && manualDescriptions.lowest.trim()) ? manualDescriptions.lowest : generated.lowest
-    });
+    const currentGradeNumber = getGradeNumber(settings?.nama_kelas);
 
     if (currentGradeNumber === null) {
-        return merge({ highest: `${studentName} menunjukkan perkembangan yang baik.`, lowest: "" });
-    }
-    
-    let objectivesForCurrentClass = null;
-    for (const key in learningObjectives) {
-        if (getGradeNumber(key) === currentGradeNumber) {
-            objectivesForCurrentClass = learningObjectives[key];
-            break;
-        }
+        return {
+            highest: isManualHighest ? (manualDescriptions.highest ?? '') : `${studentName} menunjukkan perkembangan yang baik.`,
+            lowest: isManualLowest ? (manualDescriptions.lowest ?? '') : '',
+        };
     }
 
-    const objectivesForSubject = objectivesForCurrentClass?.[subject.fullName] || [];
-    if (!objectivesForSubject || objectivesForSubject.length === 0) {
-        return merge({ highest: `${studentName} menunjukkan penguasaan pada tujuan pembelajaran yang belum diisi.`, lowest: "" });
+    const effectivePredefined =
+        predefinedCurriculum !== undefined
+            ? predefinedCurriculum
+            : useCurriculumStore.getState().predefinedCurriculum;
+
+    const resolved = resolveSubjectObjectives({
+        settings,
+        subject,
+        learningObjectives,
+        predefinedCurriculum: effectivePredefined,
+        grades: gradeData ? [gradeData] : [],
+    });
+
+    if (!resolved.flatObjectives || resolved.flatObjectives.length === 0) {
+        return {
+            highest: isManualHighest
+                ? (manualDescriptions.highest ?? '')
+                : `${studentName} menunjukkan penguasaan pada tujuan pembelajaran yang belum diisi.`,
+            lowest: isManualLowest ? (manualDescriptions.lowest ?? '') : '',
+        };
     }
 
-    const gradedTps: any[] = [];
-    
-    if (detailedGrade && detailedGrade.slm) {
-        const tpTextMap = new Map();
+    const generated = generateSubjectDescription(
+        student,
+        detailedGrade || { slm: [] },
+        resolved.flatObjectives,
+        settings,
+        resolved.activeSlmIds
+    );
 
-        objectivesForSubject.forEach((obj: any) => {
-            if (!tpTextMap.has(obj.slmId)) {
-                tpTextMap.set(obj.slmId, []);
-            }
-            tpTextMap.get(obj.slmId).push(cleanTpText(obj.text));
-        });
+    const autoHighest =
+        generated.highest && generated.highest.trim()
+            ? generated.highest
+            : `${studentName} menunjukkan penguasaan yang belum terukur.`;
 
-        const activeSlmIds = settings.slmVisibility?.[subject.id];
-        const visibleSlms = detailedGrade.slm.filter((slm: any) => {
-            return activeSlmIds ? activeSlmIds.includes(slm.id) : true;
-        });
-
-        visibleSlms.forEach((slm: any) => {
-            const tpTextsForThisSlm = tpTextMap.get(slm.id);
-            if (tpTextsForThisSlm && slm.scores) {
-                slm.scores.forEach((score: any, index: number) => {
-                    let numericScore = score;
-                    if (typeof score === 'string') {
-                         if (score === 'SB') numericScore = 95;
-                         else if (score === 'BSH') numericScore = 85;
-                         else if (score === 'MB') numericScore = 75;
-                         else if (score === 'BB') numericScore = 60;
-                         else numericScore = null;
-                    }
-
-                    if (typeof numericScore === 'number' && index < tpTextsForThisSlm.length) {
-                        gradedTps.push({
-                            text: tpTextsForThisSlm[index],
-                            score: numericScore
-                        });
-                    }
-                });
-            }
-        });
-    }
-    
-    if (gradedTps.length === 0) {
-        return merge({ highest: `${studentName} menunjukkan penguasaan yang belum terukur.`, lowest: "" });
-    }
-    
-    if (gradedTps.length === 1) {
-        return merge({ highest: `${studentName} menunjukkan penguasaan dalam ${lowercaseFirst(gradedTps[0].text)}.`, lowest: '' });
-    }
-
-    const scores = gradedTps.map(tp => tp.score);
-    const allScoresEqual = scores.every(s => s === scores[0]);
-
-    if (allScoresEqual) {
-        return merge({ 
-            highest: `${studentName} menunjukkan penguasaan yang merata pada semua tujuan pembelajaran.`,
-            lowest: `Terus pertahankan prestasi dan semangat belajar.` 
-        });
-    } else {
-        let highestTp = gradedTps[0];
-        let lowestTp = gradedTps[0];
-
-        for (let i = 1; i < gradedTps.length; i++) {
-            if (gradedTps[i].score > highestTp.score) {
-                highestTp = gradedTps[i];
-            }
-            if (gradedTps[i].score < lowestTp.score) {
-                lowestTp = gradedTps[i];
-            }
-        }
-        
-        return merge({ 
-            highest: `${studentName} menunjukkan penguasaan dalam ${lowercaseFirst(highestTp.text)}.`,
-            lowest: `${studentName} perlu bimbingan dalam ${lowercaseFirst(lowestTp.text)}.`
-        });
-    }
+    return {
+        highest: isManualHighest ? (manualDescriptions.highest ?? '') : autoHighest,
+        lowest: isManualLowest ? (manualDescriptions.lowest ?? '') : generated.lowest,
+    };
 };
 

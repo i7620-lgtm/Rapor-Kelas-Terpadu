@@ -116,6 +116,7 @@ export interface VectorLegerPayload {
     total: number;
     average: string;
     rank: number;
+    isTiedRank?: boolean;
   }>;
   statistics: {
     subjects: Record<string, { max: number; min: number; sum: number; avg: string }>;
@@ -133,6 +134,32 @@ export interface VectorLegerPayload {
     ttdKepalaSekolah?: ResolvedPdfImage | null;
     ttdWaliKelas?: ResolvedPdfImage | null;
   };
+  layoutMode?: 'single_standard' | 'single_relaxed_margin' | 'single_compact' | 'single_dense' | 'two_pages';
+  topMarginCm?: number;
+  bottomMarginCm?: number;
+  contentTopCm?: number;
+  page1Data?: Array<{
+    no: number;
+    namaLengkap: string;
+    nisn?: string;
+    nis?: string;
+    grades: Record<string, any>;
+    total: number;
+    average: string;
+    rank: number;
+    isTiedRank?: boolean;
+  }>;
+  page2Data?: Array<{
+    no: number;
+    namaLengkap: string;
+    nisn?: string;
+    nis?: string;
+    grades: Record<string, any>;
+    total: number;
+    average: string;
+    rank: number;
+    isTiedRank?: boolean;
+  }>;
 }
 
 export type VectorPdfPayload =

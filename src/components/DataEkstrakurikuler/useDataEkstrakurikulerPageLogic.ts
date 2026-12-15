@@ -1,10 +1,19 @@
 import { useEffect, useMemo, useRef, useCallback } from "react";
 import { useGridSelection } from '../../hooks/useGridSelection';
 import { useTableVirtualizer } from '../../hooks/useTableVirtualizer';
-import { getClipboardText } from "../../utils/clipboard";
+import { useTableUndoRedo } from '../../hooks/useTableUndoRedo';
+import {
+  computeCursorInsertResult,
+  getClipboardText,
+  isEditableTextControlElement,
+  resolvePasteIntent,
+  restoreInputCaretPosition,
+} from "../../utils/clipboard";
 import { useStudentsStore } from "../../stores/useStudentsStore";
 import { useSettingsStore } from "../../stores/useSettingsStore";
 import { useExtracurricularStore } from "../../stores/useExtracurricularStore";
+import { useTableHistoryStore } from "../../stores/useTableHistoryStore";
+import { NONE_EXTRACURRICULAR_ID, NONE_EXTRACURRICULAR_OPTION } from "../../constants";
 
 export const MAX_EXTRA_FIELDS = 5;
 
@@ -41,14 +50,40 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
   const studentExtracurriculars = props.studentExtracurriculars || storeStudentExtracurriculars;
   const showToast = props.showToast;
 
-  const onUpdateStudentExtracurriculars = props.onUpdateStudentExtracurriculars || ((newStudentEx: any) => {
-    useExtracurricularStore.getState().setStudentExtracurriculars(newStudentEx);
+  const onUpdateStudentExtracurriculars = useCallback(
+    (newStudentEx: any) => {
+      if (props.onUpdateStudentExtracurriculars) {
+        props.onUpdateStudentExtracurriculars(newStudentEx);
+      } else {
+        useExtracurricularStore.getState().setStudentExtracurriculars(newStudentEx);
+      }
+    },
+    [props],
+  );
+
+  const tableContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const {
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
+  } = useTableUndoRedo<any[]>({
+    scope: "ekstrakurikuler",
+    tableContainerRef,
+    onApplySnapshot: onUpdateStudentExtracurriculars,
+    showToast,
+    disabled: students.length === 0,
   });
 
-  const activeExtracurriculars = useMemo(
-    () => extracurriculars.filter((e: any) => e.active),
-    [extracurriculars],
-  );
+  const activeExtracurriculars = useMemo(() => {
+    const base = (extracurriculars || []).filter(
+      (e: any) => e.active && e.id !== NONE_EXTRACURRICULAR_ID && String(e.name || "").trim() !== "-",
+    );
+    return [...base, NONE_EXTRACURRICULAR_OPTION];
+  }, [extracurriculars]);
 
   const studentExtraByIdMap = useMemo(() => {
     const map = new Map<string, any>();
@@ -96,15 +131,19 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     const newDescriptions = { ...(studentExtra.descriptions || {}) };
 
     if (newActivityId && !newDescriptions[newActivityId]) {
-      const student = students.find((s: any) => s.id === studentId);
-      if (student) {
-        const nickname =
-          student.namaPanggilan || (student.namaLengkap || "").split(" ")[0];
-        const template = defaultDescriptions[newActivityId];
-        const generatedDescription = template
-          ? `${capitalizeFirstLetter(nickname)} ${template}`
-          : `${capitalizeFirstLetter(nickname)} mengikuti kegiatan dengan baik.`;
-        newDescriptions[newActivityId] = generatedDescription;
+      if (newActivityId === NONE_EXTRACURRICULAR_ID) {
+        newDescriptions[newActivityId] = "-";
+      } else {
+        const student = students.find((s: any) => s.id === studentId);
+        if (student) {
+          const nickname =
+            student.namaPanggilan || (student.namaLengkap || "").split(" ")[0];
+          const template = defaultDescriptions[newActivityId];
+          const generatedDescription = template
+            ? `${capitalizeFirstLetter(nickname)} ${template}`
+            : `${capitalizeFirstLetter(nickname)} mengikuti kegiatan dengan baik.`;
+          newDescriptions[newActivityId] = generatedDescription;
+        }
       }
     }
 
@@ -116,11 +155,20 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
       descriptions: newDescriptions,
     };
 
+    const before = studentExtracurriculars;
     const newStudentExtracurriculars = studentExtracurriculars
       .filter((se: any) => se.studentId !== studentId)
       .concat(updatedStudentExtra);
 
     onUpdateStudentExtracurriculars(newStudentExtracurriculars);
+    useTableHistoryStore
+      .getState()
+      .recordHistory(
+        "ekstrakurikuler",
+        "Ubah ekstrakurikuler",
+        before,
+        newStudentExtracurriculars,
+      );
   };
 
   const handleDescriptionChange = (studentId: string, activityId: string, description: string) => {
@@ -139,12 +187,24 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
       descriptions: newDescriptions,
     };
 
+    const before = studentExtracurriculars;
     const newStudentExtracurriculars = studentExtracurriculars.filter(
       (se: any) => se.studentId !== studentId,
     );
     newStudentExtracurriculars.push(updatedStudentExtra);
     onUpdateStudentExtracurriculars(newStudentExtracurriculars);
+    useTableHistoryStore
+      .getState()
+      .recordHistory(
+        "ekstrakurikuler",
+        "Ubah deskripsi ekstrakurikuler",
+        before,
+        newStudentExtracurriculars,
+        `ekstra:${studentId}:${activityId}`,
+      );
   };
+
+  const onGridPasteRef = useRef<((e: ClipboardEvent, anchor: { r: number; c: number }) => void) | null>(null);
 
   const {
     isSelecting,
@@ -160,6 +220,7 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     minColIndex: -2,
     containerClass: 'ekstra-table-container',
     onEnsureRowVisible: scrollToIndex,
+    onGridPaste: (e, anchor) => onGridPasteRef.current?.(e, anchor),
     onDeleteSelection: (bounds) => {
       let updatedCount = 0;
       const newStudentExtracurricularsMap = new Map(studentExtracurriculars.map((se: any) => [se.studentId, { ...se }]));
@@ -203,8 +264,17 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
       }
       
       if (updatedCount > 0) {
+        const before = studentExtracurriculars;
         const resultList = Array.from(newStudentExtracurricularsMap.values());
         onUpdateStudentExtracurriculars(resultList);
+        useTableHistoryStore
+          .getState()
+          .recordHistory(
+            "ekstrakurikuler",
+            `Hapus ${updatedCount} data ekstrakurikuler`,
+            before,
+            resultList,
+          );
         if (showToast) showToast(`${updatedCount} data berhasil dihapus.`, "success");
       }
     }
@@ -344,6 +414,12 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
               record.assignedActivities[targetExtraIndex] === matchingEx?.id
             ) {
               record.assignedActivities[targetExtraIndex] = matchingEx.id;
+              if (matchingEx.id === NONE_EXTRACURRICULAR_ID) {
+                record.descriptions = { ...(record.descriptions || {}) };
+                if (!record.descriptions[NONE_EXTRACURRICULAR_ID]) {
+                  record.descriptions[NONE_EXTRACURRICULAR_ID] = "-";
+                }
+              }
               updatedCount++;
             }
           }
@@ -354,8 +430,17 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     });
 
     if (updatedCount > 0) {
+      const before = studentExtracurriculars;
       const newExtracurricularsList = Array.from(studentExtraMap.values());
       onUpdateStudentExtracurriculars(newExtracurricularsList);
+      useTableHistoryStore
+        .getState()
+        .recordHistory(
+          "ekstrakurikuler",
+          `Tempel ${updatedCount} ekstrakurikuler`,
+          before,
+          newExtracurricularsList,
+        );
       if (showToast) {
         showToast(
           `${updatedCount} ekstrakurikuler berhasil ditempel.`,
@@ -366,8 +451,45 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
   };
 
   const handlePasteDescription = async (e: any, startStudentId: string, extraIndex: number) => {
-    e.preventDefault();
-    const pasteData = await getClipboardText(e);
+    const rawTarget = (e?.currentTarget || e?.target) as HTMLElement | null;
+    const targetEl = isEditableTextControlElement(rawTarget) ? rawTarget : null;
+    const selStart = targetEl ? targetEl.selectionStart : null;
+    const selEnd = targetEl ? targetEl.selectionEnd : null;
+    const currentVal = targetEl ? targetEl.value : "";
+
+    if (e?.preventDefault) {
+      e.preventDefault();
+    }
+
+    const bounds = getSelectionBounds();
+    const hasMultiCellSelection = Boolean(bounds && (bounds.maxR > bounds.minR || bounds.maxC > bounds.minC));
+    const intent = await resolvePasteIntent(e, {
+      hasMultiCellSelection,
+      allowSemicolonGridSplit: false,
+      allowWhitespaceNumericGridSplit: false,
+      activeElement: targetEl,
+    });
+
+    if (intent.mode === "cursor" && targetEl) {
+      const studentExtra = studentExtracurriculars.find(
+        (se: any) => se.studentId === startStudentId,
+      );
+      const activityId = studentExtra?.assignedActivities?.[extraIndex];
+      if (activityId) {
+        const { nextValue, nextCaret } = computeCursorInsertResult(
+          currentVal,
+          selStart,
+          selEnd,
+          intent.text,
+        );
+        handleDescriptionChange(startStudentId, activityId, nextValue);
+        restoreInputCaretPosition(targetEl, nextCaret);
+      }
+      return;
+    }
+
+    const pasteData = intent.text;
+    if (!pasteData) return;
 
     let rows = pasteData.split(/\r\n|\n|\r/);
     if (rows.length > 0 && rows[rows.length - 1] === "") {
@@ -427,11 +549,32 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     });
 
     if (updatedCount > 0) {
+      const before = studentExtracurriculars;
       const newExtracurricularsList = Array.from(studentExtraMap.values());
       onUpdateStudentExtracurriculars(newExtracurricularsList);
+      useTableHistoryStore
+        .getState()
+        .recordHistory(
+          "ekstrakurikuler",
+          `Tempel ${updatedCount} deskripsi ekstrakurikuler`,
+          before,
+          newExtracurricularsList,
+        );
       if (showToast) {
         showToast(`${updatedCount} deskripsi berhasil ditempel.`, "success");
       }
+    }
+  };
+
+  onGridPasteRef.current = (e, anchor) => {
+    const student = students[anchor.r];
+    if (!student || anchor.c < 0 || anchor.c >= MAX_EXTRA_FIELDS * 2) return;
+    const extraIdx = Math.floor(anchor.c / 2);
+    const isDesc = anchor.c % 2 !== 0;
+    if (isDesc) {
+      handlePasteDescription(e, student.id, extraIdx);
+    } else {
+      handlePasteActivity(e, student.id, extraIdx);
     }
   };
 
@@ -450,6 +593,13 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     handlePasteActivity,
     handlePasteDescription,
     studentExtraByIdMap,
+    tableContainerRef,
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
     scrollContainerRef,
     startIndex,
     endIndex,

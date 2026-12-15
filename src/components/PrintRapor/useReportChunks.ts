@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { PAPER_SIZES, HEADER_HEIGHT_CM, PAGE_TOP_MARGIN_CM, REPORT_CONTENT_BOTTOM_OFFSET_CM } from './raporUtils';
+import { NONE_EXTRACURRICULAR_ID } from '../../constants';
 
 export function useReportChunks({ 
     reportSubjects, 
@@ -70,7 +71,9 @@ export function useReportChunks({
             }
 
             const studentExtraData = studentExtracurriculars.find((se: any) => se.studentId === studentId);
-            const hasExtras = (studentExtraData?.assignedActivities || []).some((id: any) => id && extracurriculars.some((e: any) => e.id === id));
+            const hasExtras = (studentExtraData?.assignedActivities || []).some(
+                (id: any) => id && (id === NONE_EXTRACURRICULAR_ID || extracurriculars.some((e: any) => e.id === id))
+            );
 
             const footerItems = [
                 { type: 'cocurricular', ref: cocurricularRef },

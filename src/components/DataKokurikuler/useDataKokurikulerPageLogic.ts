@@ -1,11 +1,18 @@
 import React, { useEffect, useRef, useCallback } from "react";
 import { COCURRICULAR_DIMENSIONS } from "../../constants";
-import { getClipboardText } from "../../utils/clipboard";
+import {
+  computeCursorInsertResult,
+  isEditableTextControlElement,
+  resolvePasteIntent,
+  restoreInputCaretPosition,
+} from "../../utils/clipboard";
 import { useGridSelection } from "../../hooks/useGridSelection";
 import { useTableVirtualizer } from "../../hooks/useTableVirtualizer";
+import { useTableUndoRedo } from "../../hooks/useTableUndoRedo";
 import { useStudentsStore } from "../../stores/useStudentsStore";
 import { useSettingsStore } from "../../stores/useSettingsStore";
 import { useCocurricularStore } from "../../stores/useCocurricularStore";
+import { useTableHistoryStore } from "../../stores/useTableHistoryStore";
 
 export const useDataKokurikulerPageLogic = (props: any) => {
   const storeStudents = useStudentsStore((state) => state.students);
@@ -21,12 +28,39 @@ export const useDataKokurikulerPageLogic = (props: any) => {
     useCocurricularStore.getState().updateCocurricularData(sid, did, val);
   });
 
+  const onBulkUpdateCocurricularData = useCallback(
+    (nextData: Record<string, any>) => {
+      if (props.onBulkUpdateCocurricularData) {
+        props.onBulkUpdateCocurricularData(nextData);
+      } else {
+        useCocurricularStore.getState().setCocurricularData(nextData);
+      }
+    },
+    [props],
+  );
+
   const onSettingsChange = props.onSettingsChange || ((e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     useSettingsStore.getState().updateSettingValue(name, value);
   });
 
   const dimensionField = "dimensionRatings";
+  const tableContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const {
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
+  } = useTableUndoRedo<Record<string, any>>({
+    scope: "kokurikuler",
+    tableContainerRef,
+    onApplySnapshot: onBulkUpdateCocurricularData,
+    showToast,
+    disabled: students.length === 0,
+  });
 
   const [showIncompleteHighlight, setShowIncompleteHighlight] = React.useState(true);
   const [showBelowKkmHighlight, setShowBelowKkmHighlight] = React.useState(true);
@@ -76,6 +110,26 @@ export const useDataKokurikulerPageLogic = (props: any) => {
     getItemKey: getKokurikulerRowKey,
   });
 
+  const commitBatchMutation = (
+    nextData: Record<string, any>,
+    changes: Array<{ studentId: string; dimensionId: string; value: any }>,
+    label: string,
+    before: Record<string, any>,
+  ) => {
+    if (props.onUpdateCocurricularData && !props.onBulkUpdateCocurricularData) {
+      changes.forEach((ch) =>
+        props.onUpdateCocurricularData(ch.studentId, ch.dimensionId, ch.value),
+      );
+    } else {
+      onBulkUpdateCocurricularData(nextData);
+    }
+    useTableHistoryStore
+      .getState()
+      .recordHistory("kokurikuler", label, before, nextData);
+  };
+
+  const onGridPasteRef = useRef<((e: ClipboardEvent, anchor: { r: number; c: number }) => void) | null>(null);
+
   const {
     isSelecting,
     setIsSelecting,
@@ -90,25 +144,49 @@ export const useDataKokurikulerPageLogic = (props: any) => {
     minColIndex: -2,
     containerClass: "cocurricular-table-container",
     onEnsureRowVisible: scrollToIndex,
+    onGridPaste: (e, anchor) => onGridPasteRef.current?.(e, anchor),
     onDeleteSelection: (bounds) => {
+      const before = cocurricularData;
+      const nextData: Record<string, any> = { ...before };
+      const clonedStudents = new Set<string>();
+      const changes: Array<{ studentId: string; dimensionId: string; value: any }> = [];
       let updatedCount = 0;
+
       for (let r = bounds.minR; r <= bounds.maxR; r++) {
         for (let c = bounds.minC; c <= bounds.maxC; c++) {
           if (r >= 0 && c >= 0) {
             const student = students[r];
             const dim = COCURRICULAR_DIMENSIONS[c];
             if (student && dim) {
-              const currentVal = cocurricularData[student.id]?.[dimensionField]?.[dim.id];
+              const currentVal = before[student.id]?.[dimensionField]?.[dim.id];
               if (currentVal !== null && currentVal !== undefined && currentVal !== "") {
-                onUpdateCocurricularData(student.id, dim.id, null);
+                if (!clonedStudents.has(student.id)) {
+                  clonedStudents.add(student.id);
+                  nextData[student.id] = {
+                    ...(nextData[student.id] || {}),
+                    [dimensionField]: {
+                      ...(nextData[student.id]?.[dimensionField] || {}),
+                    },
+                  };
+                }
+                nextData[student.id][dimensionField][dim.id] = null;
+                changes.push({ studentId: student.id, dimensionId: dim.id, value: null });
                 updatedCount++;
               }
             }
           }
         }
       }
-      if (updatedCount > 0 && showToast) {
-        showToast(`${updatedCount} data berhasil dihapus.`, "success");
+      if (updatedCount > 0) {
+        commitBatchMutation(
+          nextData,
+          changes,
+          `Hapus ${updatedCount} nilai kokurikuler`,
+          before,
+        );
+        if (showToast) {
+          showToast(`${updatedCount} data berhasil dihapus.`, "success");
+        }
       }
     }
   });
@@ -170,16 +248,71 @@ export const useDataKokurikulerPageLogic = (props: any) => {
   }, [getSelectionBounds, students, cocurricularData, dimensionField, showToast]);
 
   const handleRatingChange = (studentId: string, dimensionId: string, value: string) => {
-    onUpdateCocurricularData(
-      studentId,
-      dimensionId,
-      value === "" ? null : value.toUpperCase(),
-    );
+    const normalizedVal = value === "" ? null : value.toUpperCase();
+    const before = cocurricularData;
+    const after: Record<string, any> = {
+      ...before,
+      [studentId]: {
+        ...(before[studentId] || {}),
+        [dimensionField]: {
+          ...(before[studentId]?.[dimensionField] || {}),
+          [dimensionId]: normalizedVal,
+        },
+      },
+    };
+    onUpdateCocurricularData(studentId, dimensionId, normalizedVal);
+    useTableHistoryStore
+      .getState()
+      .recordHistory(
+        "kokurikuler",
+        "Ubah nilai kokurikuler",
+        before,
+        after,
+        `kokurikuler:${studentId}:${dimensionId}`,
+      );
   };
 
   const handlePaste = async (e: any, startStudentId: string, startDimensionId: string) => {
-    e.preventDefault();
-    const pasteData = await getClipboardText(e);
+    const rawTarget = (e?.currentTarget || e?.target) as HTMLElement | null;
+    const targetEl = isEditableTextControlElement(rawTarget) ? rawTarget : null;
+    const selStart = targetEl ? targetEl.selectionStart : null;
+    const selEnd = targetEl ? targetEl.selectionEnd : null;
+    const currentVal = targetEl ? targetEl.value : "";
+
+    if (e?.preventDefault) {
+      e.preventDefault();
+    }
+
+    const bounds = getSelectionBounds();
+    const hasMultiCellSelection = Boolean(bounds && (bounds.maxR > bounds.minR || bounds.maxC > bounds.minC));
+    const intent = await resolvePasteIntent(e, {
+      hasMultiCellSelection,
+      allowSemicolonGridSplit: true,
+      allowWhitespaceNumericGridSplit: false,
+      activeElement: targetEl,
+    });
+
+    const spaceParts = intent.text.trim().split(/\s+/);
+    const isSpaceSeparatedRatingList =
+      spaceParts.length > 1 &&
+      spaceParts.every((part) => {
+        const clean = part.toUpperCase().trim();
+        return clean === "" || clean === "-" || ["SB", "BSH", "MB", "BB"].includes(clean);
+      });
+
+    if (intent.mode === "cursor" && !isSpaceSeparatedRatingList && targetEl) {
+      const { nextValue, nextCaret } = computeCursorInsertResult(
+        currentVal,
+        selStart,
+        selEnd,
+        intent.text,
+      );
+      handleRatingChange(startStudentId, startDimensionId, nextValue);
+      restoreInputCaretPosition(targetEl, nextCaret);
+      return;
+    }
+
+    const pasteData = intent.text;
     if (!pasteData) return;
 
     let rows = pasteData.split(/\r\n|\n|\r/);
@@ -196,6 +329,10 @@ export const useDataKokurikulerPageLogic = (props: any) => {
 
     if (studentIndex === -1 || dimensionIndex === -1) return;
 
+    const before = cocurricularData;
+    const nextData: Record<string, any> = { ...before };
+    const clonedStudents = new Set<string>();
+    const changes: Array<{ studentId: string; dimensionId: string; value: any }> = [];
     let updatedCount = 0;
 
     rows.forEach((row, rIndex) => {
@@ -242,20 +379,65 @@ export const useDataKokurikulerPageLogic = (props: any) => {
 
         const finalVal = cleanVal === "" ? null : cleanVal;
 
-        onUpdateCocurricularData(student.id, dim.id, finalVal);
+        if (!clonedStudents.has(student.id)) {
+          clonedStudents.add(student.id);
+          nextData[student.id] = {
+            ...(nextData[student.id] || {}),
+            [dimensionField]: {
+              ...(nextData[student.id]?.[dimensionField] || {}),
+            },
+          };
+        }
+        nextData[student.id][dimensionField][dim.id] = finalVal;
+        changes.push({ studentId: student.id, dimensionId: dim.id, value: finalVal });
         updatedCount++;
       });
     });
 
-    if (updatedCount > 0 && showToast) {
-      showToast(`${updatedCount} nilai berhasil ditempel.`, "success");
+    if (updatedCount > 0) {
+      commitBatchMutation(
+        nextData,
+        changes,
+        `Tempel ${updatedCount} nilai kokurikuler`,
+        before,
+      );
+      if (showToast) {
+        showToast(`${updatedCount} nilai berhasil ditempel.`, "success");
+      }
     }
   };
 
+  onGridPasteRef.current = (e, anchor) => {
+    const student = students[anchor.r];
+    const dim = COCURRICULAR_DIMENSIONS[anchor.c];
+    if (!student || !dim) return;
+    handlePaste(e, student.id, dim.id);
+  };
+
   const handleSetAllRatings = (dimensionId: string, rating: string) => {
+    if (students.length === 0) return;
+    const before = cocurricularData;
+    const nextData: Record<string, any> = { ...before };
+    const changes: Array<{ studentId: string; dimensionId: string; value: any }> = [];
+
     students.forEach((student: any) => {
-      onUpdateCocurricularData(student.id, dimensionId, rating);
+      nextData[student.id] = {
+        ...(nextData[student.id] || {}),
+        [dimensionField]: {
+          ...(nextData[student.id]?.[dimensionField] || {}),
+          [dimensionId]: rating,
+        },
+      };
+      changes.push({ studentId: student.id, dimensionId, value: rating });
     });
+
+    commitBatchMutation(
+      nextData,
+      changes,
+      `Terapkan ${rating} ke semua siswa`,
+      before,
+    );
+
     if (showToast) {
       showToast(
         `Nilai ${rating} diterapkan ke semua siswa untuk dimensi ini.`,
@@ -284,6 +466,13 @@ export const useDataKokurikulerPageLogic = (props: any) => {
     showBelowKkmHighlight,
     setShowBelowKkmHighlight,
     stats,
+    tableContainerRef,
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
     scrollContainerRef,
     startIndex,
     endIndex,

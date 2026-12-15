@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useModalBehavior } from '../../hooks/useModalBehavior';
 import {
   CLEAR_DATA_CATEGORIES,
   ClearDataCategoryKey,
@@ -34,6 +36,15 @@ export const ClearDataModal: React.FC<ClearDataModalProps> = ({
   const [isClearing, setIsClearing] = useState(false);
   const [summaries, setSummaries] = useState<Record<ClearDataCategoryKey, ClearCategorySummary> | null>(null);
 
+  const isBusy = isExporting || isClearing;
+  const { dialogRef, handleBackdropMouseDown, handleBackdropClick } = useModalBehavior({
+    isOpen,
+    onClose,
+    closeOnEscape: !isBusy,
+    closeOnBackdrop: !isBusy,
+    disabled: isBusy,
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     setStep('select');
@@ -44,17 +55,6 @@ export const ClearDataModal: React.FC<ClearDataModalProps> = ({
     setIsClearing(false);
     setSummaries(getClearDataSummaries());
   }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isExporting && !isClearing) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isExporting, isClearing, onClose]);
 
   const selectedCategories = useMemo(
     () => CLEAR_DATA_CATEGORIES.filter((cat) => selection[cat.key]),
@@ -122,14 +122,21 @@ export const ClearDataModal: React.FC<ClearDataModalProps> = ({
     }
   };
 
-  return (
+  const modalMarkup = (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4 text-left animate-fade-in"
+      className="fixed inset-x-0 bottom-0 top-[var(--app-nav-height,0px)] z-[100] flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4 lg:p-5 text-left animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="clear-data-modal-title"
+      onMouseDown={handleBackdropMouseDown}
+      onClick={handleBackdropClick}
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl w-full max-w-xl max-h-[92dvh] flex flex-col overflow-hidden">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl w-full max-w-xl max-h-full flex flex-col overflow-hidden focus:outline-none"
+      >
         {/* Modal Header */}
         <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
@@ -161,7 +168,7 @@ export const ClearDataModal: React.FC<ClearDataModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-4">
           {step === 'select' ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
@@ -379,4 +386,6 @@ export const ClearDataModal: React.FC<ClearDataModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalMarkup, document.body) : modalMarkup;
 };

@@ -22,6 +22,7 @@ export function useReportPagesForStudentLogic(student: any, settings: any, rank:
     const setStudentExtracurriculars = useExtracurricularStore((state) => state.setStudentExtracurriculars);
     const extracurriculars = useSettingsStore((state) => state.extracurriculars);
     const learningObjectives = useCurriculumStore((state) => state.learningObjectives);
+    const predefinedCurriculum = useCurriculumStore((state) => state.predefinedCurriculum);
     const cocurricularData = useCocurricularStore((state) => state.cocurricularData);
     const setCocurricularData = useCocurricularStore((state) => state.setCocurricularData);
 
@@ -139,7 +140,7 @@ export function useReportPagesForStudentLogic(student: any, settings: any, rank:
                 const config = groupConfigs[groupName](groupSubjects);
                 if (config && config.subject) {
                      const grade = gradeData?.finalGrades?.[config.subject.id];
-                     const description = generateDescription(student, config.subject, gradeData, learningObjectives, settings);
+                     const description = generateDescription(student, config.subject, gradeData, learningObjectives, settings, predefinedCurriculum);
                      result.push({ id: config.subject.id, name: config.name, grade: grade, description: description });
                 }
                 processedGroups.add(groupName);
@@ -156,7 +157,7 @@ export function useReportPagesForStudentLogic(student: any, settings: any, rank:
 
             if (!isGrouped) {
                 const grade = gradeData?.finalGrades?.[subject.id];
-                const description = generateDescription(student, subject, gradeData, learningObjectives, settings);
+                const description = generateDescription(student, subject, gradeData, learningObjectives, settings, predefinedCurriculum);
                 result.push({ id: subject.id, name: subject.fullName, grade: grade, description: description });
             }
         });
@@ -184,7 +185,7 @@ export function useReportPagesForStudentLogic(student: any, settings: any, rank:
             return (aIndex === -1 ? 99 : aIndex) - (bIndex === -1 ? 99 : bIndex);
         });
         return result;
-    }, [subjects, student, gradeData, learningObjectives, settings]);
+    }, [subjects, student, gradeData, learningObjectives, predefinedCurriculum, settings]);
 
     return {
         grades, setGrades, subjects, setStudents, setSettings, attendance, setAttendance,

@@ -1,5 +1,9 @@
 import { useCallback } from "react";
-import { generateSubjectDescription, splitRowIntoColumns } from "../../utils/nilaiHelpers";
+import {
+  generateSubjectDescription,
+  splitRowIntoColumns,
+  syncDetailedSubjectDescriptions,
+} from "../../utils/nilaiHelpers";
 import { getClipboardText } from "../../utils/clipboard";
 import { QUALITATIVE_DESCRIPTORS } from "../../constants";
 import { cloneDetailedGrade } from "../../stores/useNilaiHistoryStore";
@@ -9,6 +13,8 @@ export const useSummativeModalActionsLogic = ({
   subject,
   settings,
   localObjectives,
+  currentObjectives,
+  activeSlmIds,
   setLocalGrades,
   showToast,
   isSLM,
@@ -16,26 +22,34 @@ export const useSummativeModalActionsLogic = ({
   slmName,
   type,
 }: any) => {
+  const effectiveObjectives = currentObjectives || localObjectives;
+  const resolvedActiveSlmIds = activeSlmIds ?? settings?.slmVisibility?.[subject?.id];
+
   const handleBulkGenerateDescriptions = () => {
     setLocalGrades((prevGrades: any) => {
       const newGrades = { ...prevGrades };
       relevantStudents.forEach((student: any) => {
-        if (!newGrades[student.id]) return;
-        const detailedGrade = cloneDetailedGrade(newGrades[student.id]);
+        const detailedGrade = cloneDetailedGrade(newGrades[student.id]) || {
+          slm: [],
+          sts: null,
+          sas: null,
+        };
 
         const generated = generateSubjectDescription(
           student,
           detailedGrade,
-          localObjectives,
+          effectiveObjectives,
           settings,
-          settings.slmVisibility?.[subject.id]
+          resolvedActiveSlmIds
         );
 
-        if (!detailedGrade.descriptions)
-          detailedGrade.descriptions = { highest: "", lowest: "" };
-
-        detailedGrade.descriptions.highest = generated.highest;
-        detailedGrade.descriptions.lowest = generated.lowest;
+        detailedGrade.descriptions = {
+          ...(detailedGrade.descriptions || {}),
+          highest: generated.highest,
+          lowest: generated.lowest,
+          manualHighest: false,
+          manualLowest: false,
+        };
         newGrades[student.id] = detailedGrade;
       });
       return newGrades;
@@ -69,23 +83,30 @@ export const useSummativeModalActionsLogic = ({
           const currentStudentIndex = startStudentIndex + rowIndex;
           if (currentStudentIndex >= studentIds.length) return;
 
+          const student = relevantStudents[currentStudentIndex];
           const studentIdToUpdate = studentIds[currentStudentIndex];
-          const studentGradeToUpdate = newLocalGrades[studentIdToUpdate];
-          if (!studentGradeToUpdate) return;
+          const studentGradeToUpdate = newLocalGrades[studentIdToUpdate] || {
+            slm: [],
+            sts: null,
+            sas: null,
+          };
+          newLocalGrades[studentIdToUpdate] = studentGradeToUpdate;
 
           if (!studentGradeToUpdate.slm) {
             studentGradeToUpdate.slm = [];
           }
 
+          let rowUpdated = false;
           const valuesInRow = splitRowIntoColumns(pastedValue);
           valuesInRow.forEach((val, colIndex) => {
             const gradeValueStr = val.trim();
-            let currentTpIndex = tpIndex !== null ? tpIndex + colIndex : null;
+            const currentTpIndex = tpIndex !== null ? tpIndex + colIndex : null;
 
             if (isSLM && currentTpIndex !== null && currentTpIndex >= localObjectives.length) return;
 
             if (gradeValueStr === "") {
               updatedCount++;
+              rowUpdated = true;
               if (isSLM) {
                 let slm = studentGradeToUpdate.slm?.find(
                   (s: any) => s.id === item.id
@@ -118,7 +139,7 @@ export const useSummativeModalActionsLogic = ({
             let finalValue: number | string | null = null;
             const qualitativeCode = gradeValueStr.toUpperCase();
 
-            if (QUALITATIVE_DESCRIPTORS.hasOwnProperty(qualitativeCode)) {
+            if (Object.prototype.hasOwnProperty.call(QUALITATIVE_DESCRIPTORS, qualitativeCode)) {
               finalValue = qualitativeCode;
             } else {
               let numericValue = parseFloat(gradeValueStr.replace(",", "."));
@@ -132,6 +153,7 @@ export const useSummativeModalActionsLogic = ({
 
             if (finalValue !== null) {
               updatedCount++;
+              rowUpdated = true;
               if (isSLM) {
                 let slm = studentGradeToUpdate.slm?.find(
                   (s: any) => s.id === item.id
@@ -160,6 +182,16 @@ export const useSummativeModalActionsLogic = ({
               }
             }
           });
+
+          if (rowUpdated) {
+            syncDetailedSubjectDescriptions({
+              student,
+              detailedGrade: studentGradeToUpdate,
+              objectivesForSubject: effectiveObjectives,
+              settings,
+              activeSlmIds: resolvedActiveSlmIds,
+            });
+          }
         });
 
         if (updatedCount > 0) {
@@ -174,7 +206,7 @@ export const useSummativeModalActionsLogic = ({
         return newLocalGrades;
       });
     },
-    [relevantStudents, isSLM, item, slmName, localObjectives, type, showToast, setLocalGrades]
+    [relevantStudents, isSLM, item, slmName, localObjectives, effectiveObjectives, settings, resolvedActiveSlmIds, type, showToast, setLocalGrades]
   );
 
   return {

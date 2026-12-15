@@ -1,10 +1,33 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { DefaultPiagamBackground } from './DefaultPiagamBackground';
-import { generateInitialPiagamLayout, toRoman, getTextWidth, PIAGAM_WIDTH, PIAGAM_HEIGHT, PIAGAM_VIEWBOX } from './utils';
+import {
+    generateInitialPiagamLayout,
+    toRoman,
+    getTextWidth,
+    PIAGAM_WIDTH,
+    PIAGAM_VIEWBOX,
+    PAPER_SIZES,
+    getTextLineHeight,
+    normalizePiagamLayoutElements,
+    computePiagamFrameDimensions,
+    computePiagamVerticalCenterOffset,
+} from './utils';
 import { getTanggalRaporValue, getContextualValue } from '../../constants';
 import { resolvePiagamFontFamily } from '../../utils/fontStacks';
 
-export const PiagamPage = ({ student, settings, frameStyle, pageStyle, rank, average, printOptions }: any) => {
+const renderMultilineSvgContent = (text: string, xPos: number, lineHeight: number) => {
+    const lines = String(text ?? '').split('\n');
+    if (lines.length <= 1) {
+        return lines[0] ?? '';
+    }
+    return lines.map((line, idx) => (
+        <tspan key={idx} x={xPos} dy={idx === 0 ? 0 : lineHeight}>
+            {line === '' ? '\u00A0' : line}
+        </tspan>
+    ));
+};
+
+export const PiagamPage = ({ student, settings, paperSize = 'A4', frameStyle, pageStyle, rank, average, printOptions }: any) => {
     let rawLayout = settings?.piagam_layout ?? settings?.piagam_layout_Genap;
     if (typeof rawLayout === 'string') {
         try {
@@ -14,8 +37,35 @@ export const PiagamPage = ({ student, settings, frameStyle, pageStyle, rank, ave
         }
     }
     const layout = Array.isArray(rawLayout) && rawLayout.length > 0
-        ? rawLayout
+        ? normalizePiagamLayoutElements(rawLayout)
         : generateInitialPiagamLayout(settings);
+
+    const visibleElements = useMemo(() => {
+        return layout.filter((el: any) => {
+            if (settings?.show_aksara_bali === false) {
+                if (el.id?.includes('aksara_') || el.fontFamily === 'Noto Sans Balinese') return false;
+            }
+            return true;
+        });
+    }, [layout, settings?.show_aksara_bali]);
+
+    const verticalDeltaY = useMemo(() => {
+        return computePiagamVerticalCenterOffset(visibleElements, {
+            showPrincipalSignature: Boolean(printOptions?.showPrincipalSignature),
+            hasPrincipalSignature: Boolean(settings?.ttd_kepala_sekolah),
+            showTeacherSignature: Boolean(printOptions?.showTeacherSignature),
+            hasTeacherSignature: Boolean(settings?.ttd_wali_kelas),
+        });
+    }, [
+        visibleElements,
+        printOptions?.showPrincipalSignature,
+        printOptions?.showTeacherSignature,
+        settings?.ttd_kepala_sekolah,
+        settings?.ttd_wali_kelas,
+    ]);
+
+    const paper = PAPER_SIZES[paperSize as keyof typeof PAPER_SIZES] || PAPER_SIZES.A4;
+    const { frameWidth, frameHeight, frameViewBox } = computePiagamFrameDimensions(paper);
 
     // Calculate rank string and dynamic dimensions
     const rankString = useMemo(() => {
@@ -116,29 +166,39 @@ export const PiagamPage = ({ student, settings, frameStyle, pageStyle, rank, ave
                 className="absolute top-0 left-0 w-full h-full object-cover" 
             />}
             <div style={{ position: 'absolute', top: '0.5cm', left: '0.5cm', right: '0.5cm', bottom: '0.5cm' }}>
-                <svg width="100%" height="100%" viewBox={PIAGAM_VIEWBOX} preserveAspectRatio="xMidYMid meet">
-                    {!settings.piagam_background && <DefaultPiagamBackground PIAGAM_WIDTH={PIAGAM_WIDTH} PIAGAM_HEIGHT={PIAGAM_HEIGHT} />}
-                    {layout
-                        .filter((el: any) => {
-                            if (settings?.show_aksara_bali === false) {
-                                if (el.id?.includes('aksara_') || el.fontFamily === 'Noto Sans Balinese') return false;
-                            }
-                            return true;
-                        })
-                        .map((el: any) => {
-                        let currentEl = { ...el };
+                {!settings.piagam_background && (
+                    <svg
+                        width="100%"
+                        height="100%"
+                        viewBox={frameViewBox}
+                        preserveAspectRatio="xMidYMid meet"
+                        className="absolute inset-0 pointer-events-none"
+                    >
+                        <DefaultPiagamBackground PIAGAM_WIDTH={frameWidth} PIAGAM_HEIGHT={frameHeight} />
+                    </svg>
+                )}
+                <svg
+                    width="100%"
+                    height="100%"
+                    viewBox={PIAGAM_VIEWBOX}
+                    preserveAspectRatio="xMidYMid meet"
+                    className="relative z-10"
+                >
+                    {visibleElements.map((el: any) => {
+                        const baseY = (typeof el.y === 'number' ? el.y : 0) + verticalDeltaY;
+                        let currentEl = { ...el, y: baseY };
                         
                         // Dynamic Rank Box
                         if (el.id === 'rank_box') {
                             currentEl.width = dynamicBoxWidth;
                             currentEl.x = dynamicBoxX;
                             // Sync Y position with text offset to ensure vertical centering
-                            currentEl.y = el.y + 1;
+                            currentEl.y = baseY + 1;
                         }
                         
                         // Dynamic Rank Text Y Adjustment
                         if (el.id === 'rank_text') {
-                            currentEl.y = el.y + 3;
+                            currentEl.y = baseY + 3;
                         }
 
                         // Use array for multiple elements (signature images injection)
@@ -151,6 +211,8 @@ export const PiagamPage = ({ student, settings, frameStyle, pageStyle, rank, ave
                             else if (currentEl.textAlign === 'right') { textAnchor = 'end'; xPos = currentEl.x + (currentEl.width ?? 0); }
                             
                             const resolvedFontFamily = resolvePiagamFontFamily(currentEl.fontFamily, currentEl.id);
+                            const lineHeight = getTextLineHeight(currentEl);
+                            const resolvedText = replacePlaceholders(currentEl.content);
 
                             if (currentEl.id === 'piagam_title') {
                                 // MANUAL LAYERING FOR SHADOW (Guarantees Print Output)
@@ -167,7 +229,7 @@ export const PiagamPage = ({ student, settings, frameStyle, pageStyle, rank, ave
                                         fill="#F59E0B" // Gold Shadow Color
                                         dominantBaseline={currentEl.dominantBaseline || 'auto'}
                                         style={{ userSelect: 'none', letterSpacing: '0.15em' }}
-                                    >{replacePlaceholders(currentEl.content)}</text>
+                                    >{renderMultilineSvgContent(resolvedText, xPos + 3, lineHeight)}</text>
                                 );
                                 // Layer 2: Main Text (Maroon)
                                 elementsToRender.push(
@@ -182,7 +244,7 @@ export const PiagamPage = ({ student, settings, frameStyle, pageStyle, rank, ave
                                         fill={currentEl.fill || '#800000'}
                                         dominantBaseline={currentEl.dominantBaseline || 'auto'}
                                         style={{ userSelect: 'none', letterSpacing: '0.15em' }}
-                                    >{replacePlaceholders(currentEl.content)}</text>
+                                    >{renderMultilineSvgContent(resolvedText, xPos, lineHeight)}</text>
                                 );
                             } else {
                                 // Normal text rendering
@@ -196,9 +258,9 @@ export const PiagamPage = ({ student, settings, frameStyle, pageStyle, rank, ave
                                         textAnchor={textAnchor} 
                                         fontFamily={resolvedFontFamily} 
                                         fill={currentEl.fill || 'black'} 
-                                        dominantBaseline={currentEl.dominantBaseline || 'auto'} 
+                                        dominantBaseline={currentEl.dominantBaseline || 'auto'}
                                         style={{ textDecoration: currentEl.textDecoration || 'none', ...(currentEl.style || {}) }} 
-                                    >{replacePlaceholders(currentEl.content)}</text>
+                                    >{renderMultilineSvgContent(resolvedText, xPos, lineHeight)}</text>
                                 );
                             }
 

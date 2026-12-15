@@ -13,6 +13,7 @@ export const StsSasCells = ({
   handleMouseEnterCell,
   handleSingleGradeChange,
   handlePaste,
+  getHasMultiCellSelection,
   handleFocusCell
 }: any) => {
   const stsColIdx = tpHeadersLength;
@@ -25,9 +26,13 @@ export const StsSasCells = ({
   return (
     <>
       <td
+        tabIndex={-1}
         className="p-1 border-b border-l border-slate-200 dark:border-slate-700 w-16 sm:w-20 min-w-[4rem] sm:min-w-[5rem] align-top relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
         style={stsStyle}
-        onMouseDown={(e) => handleMouseDownCell(e, index, stsColIdx, "nilai-cell")}
+        onMouseDown={(e) => {
+          if (e.button !== 0) return;
+          handleMouseDownCell(e, index, stsColIdx, "nilai-cell");
+        }}
         onMouseEnter={() => handleMouseEnterCell(index, stsColIdx)}
       >
         <NilaiTableGradingCell
@@ -37,15 +42,20 @@ export const StsSasCells = ({
           settings={settings}
           onCommit={(newVal) => handleSingleGradeChange(student.id, newVal, "sts")}
           onPaste={(e) => handlePaste(e, student.id, "sts")}
+          getHasMultiCellSelection={getHasMultiCellSelection}
           onFocus={() => handleFocusCell(index, stsColIdx)}
           showTransparentInput={showStsTrans}
           className="w-full p-1 sm:p-1.5 lg:p-2 text-center border rounded-md"
         />
       </td>
       <td
+        tabIndex={-1}
         className="p-1 border-b border-l border-slate-200 dark:border-slate-700 w-16 sm:w-20 min-w-[4rem] sm:min-w-[5rem] align-top relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
         style={sasStyle}
-        onMouseDown={(e) => handleMouseDownCell(e, index, sasColIdx, "nilai-cell")}
+        onMouseDown={(e) => {
+          if (e.button !== 0) return;
+          handleMouseDownCell(e, index, sasColIdx, "nilai-cell");
+        }}
         onMouseEnter={() => handleMouseEnterCell(index, sasColIdx)}
       >
         <NilaiTableGradingCell
@@ -55,6 +65,7 @@ export const StsSasCells = ({
           settings={settings}
           onCommit={(newVal) => handleSingleGradeChange(student.id, newVal, "sas")}
           onPaste={(e) => handlePaste(e, student.id, "sas")}
+          getHasMultiCellSelection={getHasMultiCellSelection}
           onFocus={() => handleFocusCell(index, sasColIdx)}
           showTransparentInput={showSasTrans}
           className="w-full p-1 sm:p-1.5 lg:p-2 text-center border rounded-md"

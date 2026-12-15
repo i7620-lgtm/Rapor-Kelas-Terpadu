@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useCurriculumStore } from "../../stores/useCurriculumStore";
-import { cloneDetailedGrade } from "../../stores/useNilaiHistoryStore";
+import { useSettingsStore } from "../../stores/useSettingsStore";
+import { useNilaiStore } from "../../stores/useNilaiStore";
+import { areDetailedGradesEqual, cloneDetailedGrade } from "../../stores/useNilaiHistoryStore";
+import { buildUpdatedSlmRegistry } from "../../utils/slmResolver";
+import { syncDetailedSubjectDescriptions } from "../../utils/nilaiHelpers";
 
 export const useManageSlmLogic = (props) => {
   const {
@@ -21,6 +25,7 @@ export const useManageSlmLogic = (props) => {
   } = props;
 
   const [localSlms, setLocalSlms] = useState([]);
+  const [slmToDelete, setSlmToDelete] = useState<any | null>(null);
   const [isTpSelectionModalOpen, setIsTpSelectionModalOpen] = useState(false);
   const [slmForTpSelection, setSlmForTpSelection] = useState(null);
   const [isProcessingOcr, setIsProcessingOcr] = useState(false);
@@ -31,11 +36,13 @@ export const useManageSlmLogic = (props) => {
   const [offlineOcrDetectedLines, setOfflineOcrDetectedLines] = useState([]);
   const [offlineIsRunningOcr, setOfflineIsRunningOcr] = useState(false);
 
+  const wasOpenRef = useRef(false);
+
   const handleApplyOfflineOcr = (judul, tpTexts) => {
     const newSlm = {
       id: `slm_ocr_local_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
       name: judul,
-      tps: tpTexts.map((text) => ({ text, isEdited: true })),
+      tps: tpTexts.map((text) => ({ text, isEdited: true, originalIndex: null })),
     };
     setLocalSlms((prev) => [...prev, newSlm]);
     showToast(
@@ -45,14 +52,18 @@ export const useManageSlmLogic = (props) => {
   };
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
+      setSlmToDelete(null);
       setLocalSlms(
         (allSlms || []).map((slm: any) => ({
           ...slm,
-          tps: Array.isArray(slm?.tps) ? slm.tps.map((tp: any) => ({ ...tp })) : [],
+          tps: Array.isArray(slm?.tps)
+            ? slm.tps.map((tp: any, idx: number) => ({ ...tp, originalIndex: idx }))
+            : [],
         }))
       );
     }
+    wasOpenRef.current = Boolean(isOpen);
   }, [isOpen, allSlms, initialActiveIds]);
 
   const availableTPsForSelection = useMemo(() => {
@@ -94,20 +105,27 @@ export const useManageSlmLogic = (props) => {
   };
 
   const handleDeleteSlm = (slmId) => {
-    if (
-      window.confirm(
-        "Menghapus Lingkup Materi ini juga akan menghapus semua TP dan nilai terkait. Lanjutkan?"
-      )
-    ) {
-      setLocalSlms((prev) => prev.filter((slm) => slm.id !== slmId));
+    const targetSlm = localSlms.find((slm) => slm.id === slmId);
+    if (targetSlm) {
+      setSlmToDelete(targetSlm);
     }
+  };
+
+  const confirmDeleteSlm = () => {
+    if (!slmToDelete) return;
+    setLocalSlms((prev) => prev.filter((slm) => slm.id !== slmToDelete.id));
+    setSlmToDelete(null);
+  };
+
+  const cancelDeleteSlm = () => {
+    setSlmToDelete(null);
   };
 
   const handleAddManualTp = (slmId) => {
     setLocalSlms((prev) =>
       prev.map((slm) =>
         slm.id === slmId
-          ? { ...slm, tps: [...slm.tps, { text: "", isEdited: true }] }
+          ? { ...slm, tps: [...slm.tps, { text: "", isEdited: true, originalIndex: null }] }
           : slm
       )
     );
@@ -141,6 +159,7 @@ export const useManageSlmLogic = (props) => {
           const newTps = selectedTexts.map((text) => ({
             text,
             isEdited: true,
+            originalIndex: null,
           }));
           return { ...slm, tps: [...slm.tps, ...newTps] };
         }
@@ -199,6 +218,7 @@ export const useManageSlmLogic = (props) => {
                   tps: (slm.tps || []).map((t) => ({
                     text: t,
                     isEdited: true,
+                    originalIndex: null,
                   })),
                 }))
                 .filter((slm) => slm.tps.length > 0);
@@ -264,78 +284,153 @@ export const useManageSlmLogic = (props) => {
   };
 
   const handleSaveChanges = () => {
-    const gradeKey = `Kelas ${gradeNumber || 6}`;
+    const resolvedGradeNumber = gradeNumber || 6;
+    const gradeKey = `Kelas ${resolvedGradeNumber}`;
     const curriculumKey = subject.curriculumKey || subject.fullName;
 
     const allTpsForSubject = localSlms.flatMap((slm) =>
       slm.tps.map((tp) => ({
         slmId: slm.id,
+        name: slm.name,
         text: tp.text,
-        isEdited: tp.isEdited,
+        isEdited: Boolean(tp.isEdited),
       }))
     );
     const newLearningObjectives = {
-      ...learningObjectives,
+      ...(learningObjectives || {}),
       [gradeKey]: {
-        ...(learningObjectives[gradeKey] || {}),
+        ...((learningObjectives && learningObjectives[gradeKey]) || {}),
         [curriculumKey]: allTpsForSubject,
       },
     };
     onUpdateLearningObjectives(newLearningObjectives);
 
-    const updates = [];
-    const localSlmIds = new Set(localSlms.map((s) => s.id));
+    const nextActiveIds = localSlms.map((slm) => slm.id);
+    const settingsStore = useSettingsStore.getState();
+    const currentSettings = settingsStore.settings || onSave?.settings || {};
+    const nextSlmRegistry = buildUpdatedSlmRegistry(
+      currentSettings.slmRegistry,
+      resolvedGradeNumber,
+      subject.id,
+      localSlms
+    );
 
-    students.forEach((student) => {
-      const studentGrade = grades.find((g) => g.studentId === student.id);
-      const detailedGrade = cloneDetailedGrade(studentGrade?.detailedGrades?.[subject.id]) || {
+    // Remap TP weights according to surviving originalIndex values so deleted TPs/SLMs don't shift weights
+    const currentCalc = currentSettings.gradeCalculation?.[subject.id];
+    let nextGradeCalculation = currentSettings.gradeCalculation;
+    if (currentCalc?.weights?.TP && typeof currentCalc.weights.TP === "object") {
+      const prevTpWeights = currentCalc.weights.TP;
+      const nextTpWeights: Record<string, Array<number | null>> = {};
+      localSlms.forEach((localSlm) => {
+        const oldW = prevTpWeights[localSlm.id];
+        if (Array.isArray(oldW)) {
+          nextTpWeights[localSlm.id] = localSlm.tps.map((tp: any) =>
+            tp.originalIndex !== null && tp.originalIndex !== undefined
+              ? (oldW[tp.originalIndex] ?? null)
+              : null
+          );
+        }
+      });
+      nextGradeCalculation = {
+        ...(currentSettings.gradeCalculation || {}),
+        [subject.id]: {
+          ...currentCalc,
+          weights: {
+            ...currentCalc.weights,
+            TP: nextTpWeights,
+          },
+        },
+      };
+    }
+
+    settingsStore.setSettings((prev: any) => ({
+      ...(prev || {}),
+      slmRegistry: buildUpdatedSlmRegistry(
+        prev?.slmRegistry,
+        resolvedGradeNumber,
+        subject.id,
+        localSlms
+      ),
+      slmVisibility: {
+        ...(prev?.slmVisibility || {}),
+        [subject.id]: nextActiveIds,
+      },
+      ...(nextGradeCalculation ? { gradeCalculation: nextGradeCalculation } : {}),
+    }));
+
+    const effectiveSettingsForSync = {
+      ...currentSettings,
+      slmRegistry: nextSlmRegistry,
+      slmVisibility: {
+        ...(currentSettings.slmVisibility || {}),
+        [subject.id]: nextActiveIds,
+      },
+      ...(nextGradeCalculation ? { gradeCalculation: nextGradeCalculation } : {}),
+    };
+
+    const storeGrades = useNilaiStore.getState().grades;
+    const allGradesSource = Array.isArray(storeGrades) && storeGrades.length > 0 ? storeGrades : (grades || []);
+    const studentMap = new Map<string, any>();
+    (students || []).forEach((s: any) => {
+      if (s?.id) studentMap.set(String(s.id), s);
+    });
+    allGradesSource.forEach((g: any) => {
+      if (g?.studentId && !studentMap.has(String(g.studentId))) {
+        studentMap.set(String(g.studentId), { id: g.studentId, namaLengkap: "" });
+      }
+    });
+
+    const updates: any[] = [];
+    const localSlmIds = new Set(nextActiveIds);
+
+    studentMap.forEach((student, studentId) => {
+      const studentGrade =
+        allGradesSource.find((g: any) => String(g.studentId) === String(studentId)) ||
+        (grades || []).find((g: any) => String(g.studentId) === String(studentId));
+      const beforeRaw = studentGrade?.detailedGrades?.[subject.id];
+      if (!beforeRaw && localSlms.length === 0) return;
+
+      const detailedGrade = cloneDetailedGrade(beforeRaw) || {
         slm: [],
         sts: null,
         sas: null,
       };
-      if (!detailedGrade.slm) detailedGrade.slm = [];
-      let hasChanged = false;
+      if (!Array.isArray(detailedGrade.slm)) detailedGrade.slm = [];
 
-      localSlms.forEach((localSlm) => {
-        let gradeSlm = detailedGrade.slm.find((s) => s.id === localSlm.id);
-        if (gradeSlm) {
-          if (gradeSlm.name !== localSlm.name) {
-            gradeSlm.name = localSlm.name;
-            hasChanged = true;
-          }
-          if (gradeSlm.scores.length !== localSlm.tps.length) {
-            const newScores = Array(localSlm.tps.length).fill(null);
-            for (
-              let i = 0;
-              i < Math.min(gradeSlm.scores.length, newScores.length);
-              i++
-            ) {
-              newScores[i] = gradeSlm.scores[i];
-            }
-            gradeSlm.scores = newScores;
-            hasChanged = true;
-          }
-        } else {
-          detailedGrade.slm.push({
-            id: localSlm.id,
-            name: localSlm.name,
-            scores: Array(localSlm.tps.length).fill(null),
-          });
-          hasChanged = true;
-        }
+      const existingSlmMap = new Map<string, any>();
+      detailedGrade.slm.forEach((s: any) => {
+        if (s?.id) existingSlmMap.set(s.id, s);
       });
 
-      const initialSlmCount = detailedGrade.slm.length;
-      detailedGrade.slm = detailedGrade.slm.filter((s) =>
-        localSlmIds.has(s.id)
-      );
-      if (detailedGrade.slm.length !== initialSlmCount) {
-        hasChanged = true;
-      }
+      const nextSlmList = localSlms.map((localSlm) => {
+        const gradeSlm = existingSlmMap.get(localSlm.id);
+        const oldScores = Array.isArray(gradeSlm?.scores) ? gradeSlm.scores : [];
+        const remappedScores = localSlm.tps.map((tp: any) =>
+          tp.originalIndex !== null && tp.originalIndex !== undefined
+            ? (oldScores[tp.originalIndex] ?? null)
+            : null
+        );
+        return {
+          id: localSlm.id,
+          name: localSlm.name,
+          scores: remappedScores,
+        };
+      });
 
-      if (hasChanged) {
+      // Preserve order of surviving SLMs only; any deleted SLM is stripped
+      detailedGrade.slm = nextSlmList.filter((s) => localSlmIds.has(s.id));
+
+      syncDetailedSubjectDescriptions({
+        student,
+        detailedGrade,
+        objectivesForSubject: allTpsForSubject,
+        settings: effectiveSettingsForSync,
+        activeSlmIds: nextActiveIds,
+      });
+
+      if (!areDetailedGradesEqual(beforeRaw, detailedGrade)) {
         updates.push({
-          studentId: student.id,
+          studentId,
           subjectId: subject.id,
           newDetailedGrade: detailedGrade,
         });
@@ -343,11 +438,22 @@ export const useManageSlmLogic = (props) => {
     });
 
     if (updates.length > 0) {
-      onBulkUpdateGrades(updates);
+      if (props.onBulkUpdateGrades) {
+        onBulkUpdateGrades(updates);
+      } else {
+        useNilaiStore.getState().bulkUpdateGrades(
+          updates,
+          effectiveSettingsForSync,
+          newLearningObjectives,
+          predefinedCurriculum,
+          settingsStore.subjects || [],
+          students
+        );
+      }
     }
 
-    onSave.onSaveSlmSettings(localSlms.map((slm) => slm.id));
-    showToast("Perubahan pada SLM & TP berhasil disimpan.", "success");
+    onSave?.onSaveSlmSettings?.(nextActiveIds);
+    showToast?.("Perubahan pada SLM & TP berhasil disimpan.", "success");
     onClose();
   };
 
@@ -369,6 +475,9 @@ export const useManageSlmLogic = (props) => {
     handleTpTextChange,
     handleAddCustomSlm,
     handleDeleteSlm,
+    slmToDelete,
+    confirmDeleteSlm,
+    cancelDeleteSlm,
     handleAddManualTp,
     handleDeleteTp,
     handleOpenTpSelection,

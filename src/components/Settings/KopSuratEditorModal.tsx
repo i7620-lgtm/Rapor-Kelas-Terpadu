@@ -1,6 +1,7 @@
 import React from 'react';
 import { TransliterationModal } from './TransliterationModal';
 import { useKopSuratEditorLogic } from './useKopSuratEditorLogic';
+import { AppModalShell } from '../ui/AppModalShell';
 
 interface KopSuratEditorModalProps {
     isOpen: boolean;
@@ -38,10 +39,7 @@ export const KopSuratEditorModal: React.FC<KopSuratEditorModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4"
-            onClick={handleDeselect}
-        >
+        <>
             <TransliterationModal
                 isOpen={transliterationModalOpen}
                 onClose={() => setTransliterationModalOpen(false)}
@@ -53,12 +51,17 @@ export const KopSuratEditorModal: React.FC<KopSuratEditorModalProps> = ({
                 }}
                 initialText={selectedElement?.content}
             />
-            <div
-                className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl w-full max-w-7xl h-[95dvh] flex flex-col overflow-hidden"
-                onClick={(e) => e.stopPropagation()}
+            <AppModalShell
+                isOpen={isOpen}
+                onClose={onClose}
+                zIndexClass="z-[60]"
+                maxWidthClass="max-w-7xl"
+                cardClassName="bg-slate-100 dark:bg-slate-900 h-full max-h-full"
+                ariaLabelledBy="kop-surat-editor-title"
+                onOverlayClickExtra={handleDeselect}
             >
                 <div className="flex flex-wrap justify-between items-center gap-2 p-2.5 sm:p-3 lg:p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-t-xl shrink-0">
-                    <h2 className="text-base sm:text-lg lg:text-xl font-bold text-slate-800 dark:text-slate-100">Editor Visual Kop Surat</h2>
+                    <h2 id="kop-surat-editor-title" className="text-base sm:text-lg lg:text-xl font-bold text-slate-800 dark:text-slate-100">Editor Visual Kop Surat</h2>
                     <div className="flex items-center gap-2">
                         <button
                             onClick={onClose}
@@ -74,7 +77,7 @@ export const KopSuratEditorModal: React.FC<KopSuratEditorModalProps> = ({
                         </button>
                     </div>
                 </div>
-                <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+                <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
                     <div className="w-full md:w-48 bg-white dark:bg-slate-900 p-2 sm:p-3 lg:p-4 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-row md:flex-col gap-2 md:gap-4 overflow-x-auto flex-shrink-0 items-center md:items-stretch font-medium text-slate-700 dark:text-slate-200 text-xs sm:text-sm">
                         <h3 className="font-semibold hidden md:block text-slate-900 dark:text-slate-100">Alat</h3>
                         <button
@@ -330,7 +333,7 @@ export const KopSuratEditorModal: React.FC<KopSuratEditorModalProps> = ({
                         )}
                     </div>
                 </div>
-            </div>
-        </div>
+            </AppModalShell>
+        </>
     );
 };

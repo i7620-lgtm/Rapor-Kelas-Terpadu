@@ -1,6 +1,8 @@
 import React from 'react';
 import { EmptyState } from './EmptyState';
 import { BulkAddRowModal } from './DataSiswa/BulkAddRowModal';
+import { ConfirmActionModal } from './ui/ConfirmActionModal';
+import { TableHistoryToolbar } from './ui/TableHistoryToolbar';
 import { SiswaTableRow } from './DataSiswa/SiswaTableRow';
 import { useDataSiswaPageLogic } from './DataSiswa/useDataSiswaPageLogic';
 import { processImageWithWorker } from '../workers/workerManager';
@@ -23,6 +25,9 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
     handleBulkAdd,
     handleMoveStudent,
     handleDelete,
+    studentToDelete,
+    confirmDeleteStudent,
+    cancelDeleteStudent,
     handleInputChange,
     handleInputBlur,
     handlePaste,
@@ -38,6 +43,13 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
     otherFields,
     setLocalStudents,
     onBulkSaveStudents,
+    tableContainerRef,
+    canUndo,
+    canRedo,
+    undoLabel,
+    redoLabel,
+    handleUndo,
+    handleRedo,
     scrollContainerRef,
     startIndex,
     endIndex,
@@ -73,7 +85,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
 
     const handleWrapperMouseDown = (e: React.MouseEvent<HTMLTableCellElement>) => {
       const tag = (e.target as HTMLElement).tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'LABEL' || tag === 'IMG') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'LABEL' || tag === 'IMG') return;
       if (e.button !== 0) return;
       handleMouseDownCell(e, rowIndex, colIndex);
     };
@@ -81,6 +93,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
     if (fieldDef.type === 'select') {
       return (
         <td
+          tabIndex={-1}
           className={wrapperClassName}
           style={{ ...selectionStyle }}
           onMouseDown={handleWrapperMouseDown}
@@ -96,10 +109,9 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
             onPaste={(e) => handlePaste(e, student.id, fieldDef.key)}
             className={`${commonInputClass} appearance-none cursor-pointer`}
             onMouseDown={(e) => {
-              if (e.shiftKey) {
-                e.preventDefault();
-                handleMouseDownCell(e, rowIndex, colIndex);
-              }
+              if (e.button !== 0) return;
+              if (e.shiftKey) e.preventDefault();
+              handleMouseDownCell(e, rowIndex, colIndex);
             }}
           >
             <option value="">-</option>
@@ -178,6 +190,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
 
     return (
       <td
+        tabIndex={-1}
         className={wrapperClassName}
         style={{ ...selectionStyle }}
         onMouseDown={handleWrapperMouseDown}
@@ -195,10 +208,8 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
           placeholder={fieldDef.placeholder || fieldDef.label}
           className={commonInputClass}
           onMouseDown={(e) => {
-            if (e.shiftKey) {
-              e.preventDefault();
-              handleMouseDownCell(e, rowIndex, colIndex);
-            }
+            if (e.button !== 0) return;
+            handleMouseDownCell(e, rowIndex, colIndex);
           }}
         />
       </td>
@@ -211,6 +222,36 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onAdd={handleBulkAdd}
+      />
+      <ConfirmActionModal
+        isOpen={Boolean(studentToDelete)}
+        onClose={cancelDeleteStudent}
+        onConfirm={confirmDeleteStudent}
+        variant="danger"
+        contextLabel="Data Siswa / Konfirmasi Hapus"
+        title="Hapus Data Siswa?"
+        description="Apakah Anda yakin ingin menghapus data siswa berikut dari daftar kelas?"
+        details={
+          studentToDelete
+            ? [
+                {
+                  label: 'Nama Lengkap',
+                  value: studentToDelete.namaLengkap || '(Belum diisi)',
+                },
+                {
+                  label: 'NISN / NIS',
+                  value: [studentToDelete.nisn, studentToDelete.nis].filter(Boolean).join(' / ') || '-',
+                  mono: true,
+                },
+                {
+                  label: 'Kelas',
+                  value: namaKelas || '-',
+                },
+              ]
+            : undefined
+        }
+        warningNote="Seluruh nilai, absensi, catatan rapor, ekstrakurikuler, kokurikuler, dan jurnal formatif untuk siswa ini juga akan dihapus permanen."
+        confirmLabel="Ya, Hapus Siswa"
       />
 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1.5 sm:gap-4 flex-shrink-0 lg:mb-2">
@@ -236,11 +277,22 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
       </div>
 
       <div
+        ref={tableContainerRef}
         className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm flex flex-col sticky top-0 z-20 max-h-[calc(100dvh-7.25rem)] sm:max-h-[calc(100dvh-7.5rem)] lg:max-h-[calc(100dvh-9.5rem)] overflow-hidden"
         onMouseLeave={() => {
           if (isSelecting) setIsSelecting(false);
         }}
       >
+        <TableHistoryToolbar
+          scopeId="siswa"
+          groupLabel="Riwayat perubahan data siswa"
+          canUndo={canUndo}
+          canRedo={canRedo}
+          undoLabel={undoLabel}
+          redoLabel={redoLabel}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+        />
         <div ref={scrollContainerRef} className="flex-1 overflow-auto select-none siswa-table-container">
           {localStudents.length > 0 ? (
             <table className="w-full text-sm text-left text-slate-500 dark:text-slate-400 border-separate border-spacing-0">

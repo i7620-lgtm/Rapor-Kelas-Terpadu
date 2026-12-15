@@ -21,6 +21,13 @@ export const defaultSubjects = [
     { id: 'KodingAI', fullName: 'Koding dan Kecerdasan Artifisial', label: 'KKA', active: true, curriculumKey: 'Koding dan Kecerdasan Artifisial' },
 ];
 
+export const NONE_EXTRACURRICULAR_ID = '-';
+export const NONE_EXTRACURRICULAR_OPTION = {
+    id: NONE_EXTRACURRICULAR_ID,
+    name: '-',
+    active: true,
+};
+
 export const initialSettings = {
   nama_dinas_pendidikan: '', nama_sekolah: '', npsn: '', alamat_sekolah: '', desa_kelurahan: '',
   kecamatan: '', kota_kabupaten: '', provinsi: '', kode_pos: '', email_sekolah: '',
@@ -35,10 +42,12 @@ export const initialSettings = {
   gradeCalculation: {},
   qualitativeGradingMap: { SB: 95, BSH: 85, MB: 75, BB: 35 },
   slmVisibility: {}, 
+  slmRegistry: {},
   kop_layout: [],
   piagam_layout: [],
   show_aksara_bali: true,
-  nilaiDisplayMode: 'kuantitatif saja', 
+  nilaiDisplayMode: 'kuantitatif saja',
+  tieBreakerMode: 'none',
   enableExitWarning: false,
   enableAutoRegression: false,
 };

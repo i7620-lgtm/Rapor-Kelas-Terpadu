@@ -1,6 +1,8 @@
 import { useEffect } from "react";
-import { getGradeNumber } from "../utils/nilaiHelpers";
+import { getGradeNumber, syncDetailedSubjectDescriptions } from "../utils/nilaiHelpers";
 import { calculateFinalGrade } from "../utils/gradeCalculations";
+import { resolveSubjectObjectives } from "../utils/slmResolver";
+import { cloneDetailedGrade } from "../stores/useNilaiHistoryStore";
 import { useStudentsStore } from "../stores/useStudentsStore";
 import { useNilaiStore } from "../stores/useNilaiStore";
 import { useSettingsStore } from "../stores/useSettingsStore";
@@ -35,9 +37,10 @@ const ensureMissingGradeRows = () => {
   });
 };
 
-const recalculateFinalGradesForSubjects = (targetSubjectIds?: Set<string> | null) => {
+const recalculateDerivedForSubjects = (targetSubjectIds?: Set<string> | null) => {
   const { settings, subjects } = useSettingsStore.getState();
   const { learningObjectives, predefinedCurriculum } = useCurriculumStore.getState();
+  const { students } = useStudentsStore.getState();
   const currentGrades = useNilaiStore.getState().grades;
   if (!currentGrades || currentGrades.length === 0 || !subjects || subjects.length === 0) return;
 
@@ -47,12 +50,37 @@ const recalculateFinalGradesForSubjects = (targetSubjectIds?: Set<string> | null
   if (targetSubjects.length === 0) return;
 
   const gradeKey = `Kelas ${getGradeNumber(settings?.nama_kelas) || "6"}`;
+  const studentByIdMap = new Map<string, any>();
+  (students || []).forEach((s) => {
+    if (s?.id) studentByIdMap.set(String(s.id), s);
+  });
 
   useNilaiStore.getState().setGrades((latestGrades) => {
     let anyChanged = false;
+    const resolvedBySubjectId = new Map<string, ReturnType<typeof resolveSubjectObjectives>>();
+
+    for (let i = 0; i < targetSubjects.length; i++) {
+      const subj = targetSubjects[i];
+      resolvedBySubjectId.set(
+        subj.id,
+        resolveSubjectObjectives({
+          settings,
+          subject: subj,
+          learningObjectives,
+          predefinedCurriculum,
+          grades: latestGrades,
+        })
+      );
+    }
+
     const newGrades = latestGrades.map((studentGrade) => {
       let studentChanged = false;
       let newFinalGrades: Record<string, any> | null = null;
+      let newDetailedGrades: Record<string, any> | null = null;
+      const student = studentByIdMap.get(String(studentGrade.studentId)) || {
+        id: studentGrade.studentId,
+        namaLengkap: "",
+      };
 
       for (let i = 0; i < targetSubjects.length; i++) {
         const subj = targetSubjects[i];
@@ -90,11 +118,34 @@ const recalculateFinalGradesForSubjects = (targetSubjectIds?: Set<string> | null
           newFinalGrades[subj.id] = calculated;
           studentChanged = true;
         }
+
+        const resolved = resolvedBySubjectId.get(subj.id);
+        if (resolved) {
+          const clonedDetailed = cloneDetailedGrade(detailed);
+          const descChanged = syncDetailedSubjectDescriptions({
+            student,
+            detailedGrade: clonedDetailed,
+            objectivesForSubject: resolved.flatObjectives,
+            settings,
+            activeSlmIds: resolved.activeSlmIds,
+          });
+          if (descChanged) {
+            if (!newDetailedGrades) {
+              newDetailedGrades = { ...(studentGrade.detailedGrades || {}) };
+            }
+            newDetailedGrades[subj.id] = clonedDetailed;
+            studentChanged = true;
+          }
+        }
       }
 
-      if (studentChanged && newFinalGrades) {
+      if (studentChanged) {
         anyChanged = true;
-        return { ...studentGrade, finalGrades: newFinalGrades };
+        return {
+          ...studentGrade,
+          ...(newFinalGrades ? { finalGrades: newFinalGrades } : {}),
+          ...(newDetailedGrades ? { detailedGrades: newDetailedGrades } : {}),
+        };
       }
       return studentGrade;
     });
@@ -119,20 +170,39 @@ const getChangedMapKeys = (
   return changed;
 };
 
+const collectChangedRegistrySubjects = (
+  prevRegistry: Record<string, Record<string, any>> | undefined,
+  nextRegistry: Record<string, Record<string, any>> | undefined
+): Set<string> => {
+  const changed = new Set<string>();
+  const prevReg = prevRegistry || {};
+  const nextReg = nextRegistry || {};
+  const gradeKeys = new Set([...Object.keys(prevReg), ...Object.keys(nextReg)]);
+  gradeKeys.forEach((gradeKey) => {
+    if (prevReg[gradeKey] !== nextReg[gradeKey]) {
+      getChangedMapKeys(prevReg[gradeKey], nextReg[gradeKey]).forEach((sid) =>
+        changed.add(sid)
+      );
+    }
+  });
+  return changed;
+};
+
 /**
  * Headless store-subscription coordinator for grade row provisioning and
- * automatic final-grade recalculation. Keeps root App JSX free of reactive data subscriptions.
+ * automatic final-grade & competency-description synchronization.
  */
 export const useDataSyncCoordinators = (isDataLoaded: boolean) => {
   useEffect(() => {
     if (!isDataLoaded) return;
 
     ensureMissingGradeRows();
-    recalculateFinalGradesForSubjects(null);
+    recalculateDerivedForSubjects(null);
 
     const unsubStudents = useStudentsStore.subscribe((state, prevState) => {
       if (state.students !== prevState.students) {
         ensureMissingGradeRows();
+        recalculateDerivedForSubjects(null);
       }
     });
 
@@ -153,13 +223,14 @@ export const useDataSyncCoordinators = (isDataLoaded: boolean) => {
         s?.nama_kelas !== ps?.nama_kelas;
 
       if (globalChanged) {
-        recalculateFinalGradesForSubjects(null);
+        recalculateDerivedForSubjects(null);
         return;
       }
 
       const calcChanged = s?.gradeCalculation !== ps?.gradeCalculation;
       const visChanged = s?.slmVisibility !== ps?.slmVisibility;
-      if (!calcChanged && !visChanged) return;
+      const regChanged = s?.slmRegistry !== ps?.slmRegistry;
+      if (!calcChanged && !visChanged && !regChanged) return;
 
       const changedSubjectIds = new Set<string>();
       if (calcChanged) {
@@ -172,9 +243,14 @@ export const useDataSyncCoordinators = (isDataLoaded: boolean) => {
           changedSubjectIds.add(id)
         );
       }
+      if (regChanged) {
+        collectChangedRegistrySubjects(ps?.slmRegistry, s?.slmRegistry).forEach((id) =>
+          changedSubjectIds.add(id)
+        );
+      }
 
       if (changedSubjectIds.size > 0) {
-        recalculateFinalGradesForSubjects(changedSubjectIds);
+        recalculateDerivedForSubjects(changedSubjectIds);
       }
     });
 
@@ -183,7 +259,7 @@ export const useDataSyncCoordinators = (isDataLoaded: boolean) => {
         state.learningObjectives !== prevState.learningObjectives ||
         state.predefinedCurriculum !== prevState.predefinedCurriculum
       ) {
-        recalculateFinalGradesForSubjects(null);
+        recalculateDerivedForSubjects(null);
       }
     });
 

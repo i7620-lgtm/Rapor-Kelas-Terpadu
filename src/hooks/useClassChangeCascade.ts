@@ -50,7 +50,7 @@ export const useClassChangeCascade = () => {
       showToast(`Menyelaraskan tingkat kelas dari Kelas ${oldGrade} ke Kelas ${newGrade}...`, "info");
 
       // Update class name and clear stale SLM visibility from previous grade level
-      setSettings((prev: any) => ({ ...prev, nama_kelas: newClassName, slmVisibility: {} }));
+      setSettings((prev: any) => ({ ...prev, nama_kelas: newClassName, slmVisibility: {}, slmRegistry: {} }));
 
       // CLEAR grades cascade: to avoid mismatched grade criteria & assignments from previous level
       setGrades([]);

@@ -216,12 +216,12 @@ export const parseExcelBlob = async (blob, predefinedCurriculum) => {
                     
                     if (['A', 'B', 'C', 'D'].includes(key.toUpperCase())) {
                         news.predikats[key.toLowerCase()] = String(r[1]); 
-                    } else if (key === 'kop_layout' || key === 'piagam_layout' || key === 'kop_layout_Genap' || key === 'piagam_layout_Genap' || key === 'appLock') {
+                    } else if (key === 'kop_layout' || key === 'piagam_layout' || key === 'kop_layout_Genap' || key === 'piagam_layout_Genap' || key === 'appLock' || key === 'slmRegistry') {
                         try {
                             news[key] = typeof r[1] === 'string' ? JSON.parse(r[1]) : r[1];
                         } catch (e) {
                             console.warn(`Failed parsing ${key}`, e);
-                            news[key] = key === 'appLock' ? { enabled: false, pin: '', hint: '', securityQuestion: '', securityAnswer: '' } : [];
+                            news[key] = key === 'appLock' ? { enabled: false, pin: '', hint: '', securityQuestion: '', securityAnswer: '' } : (key === 'slmRegistry' ? {} : []);
                         }
                     } else if (key in news || key.includes('_ctx_') || key.startsWith('tanggal_rapor_')) {
                         const imageKeys = ['logoSistem', 'ttdKepsek', 'ttdKepsek_Genap', 'logo_sekolah', 'logo_dinas', 'logo_cover', 'piagam_background', 'ttd_kepala_sekolah', 'ttd_wali_kelas'];

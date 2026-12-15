@@ -1,6 +1,11 @@
 import React from 'react';
 import { QUALITATIVE_DESCRIPTORS } from '../../constants';
 import { getNumericValue, getQualitativeCode } from '../../utils/nilaiHelpers';
+import {
+  computeCursorInsertResult,
+  resolvePasteIntent,
+  restoreInputCaretPosition,
+} from '../../utils/clipboard';
 
 export interface SummativeRowScoreCellsProps {
   isSLM: boolean;
@@ -23,6 +28,7 @@ export interface SummativeRowScoreCellsProps {
     studentId: string,
     tpIndex: number | string | null
   ) => void;
+  getHasMultiCellSelection?: () => boolean;
   handleLocalGradeChange: (
     studentId: string,
     val: string,
@@ -46,6 +52,7 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
   handleMouseEnterCell,
   handleFocusCell,
   handlePaste,
+  getHasMultiCellSelection,
   handleLocalGradeChange,
   settings,
   studentGrade,
@@ -53,6 +60,68 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
   qualitativeGradingMap,
   type
 }) => {
+  const handleNumericInputPaste = async (
+    e: React.ClipboardEvent<HTMLInputElement>,
+    studentId: string,
+    currentNumericValue: string | number,
+    tpIndexOrType: number | string | null,
+  ) => {
+    const targetEl = e.currentTarget;
+    const selStart = targetEl.selectionStart;
+    const selEnd = targetEl.selectionEnd;
+    const currentVal = String(currentNumericValue ?? "");
+
+    e.preventDefault();
+
+    const hasMultiCellSelection = getHasMultiCellSelection?.() ?? false;
+    const intent = await resolvePasteIntent(e, {
+      hasMultiCellSelection,
+      allowSemicolonGridSplit: true,
+      allowWhitespaceNumericGridSplit: true,
+      activeElement: targetEl,
+    });
+
+    if (intent.mode === "cursor" && !targetEl.readOnly) {
+      const trimmedInsert = intent.text.trim();
+      const isReplacingAll =
+        currentVal === "" ||
+        (selStart === 0 && selEnd === currentVal.length);
+      let candidateText = intent.text;
+      if (/^\d+$/.test(trimmedInsert)) {
+        candidateText = trimmedInsert;
+      } else if (isReplacingAll && /^\d+(?:[.,]\d+)?$/.test(trimmedInsert)) {
+        candidateText = String(Math.round(parseFloat(trimmedInsert.replace(",", "."))));
+      }
+
+      const { nextValue, nextCaret } = computeCursorInsertResult(
+        currentVal,
+        selStart,
+        selEnd,
+        candidateText,
+      );
+      if (nextValue === "" || /^\d*$/.test(nextValue)) {
+        const num = parseInt(nextValue, 10);
+        if (nextValue === "" || (!isNaN(num) && num >= 0 && num <= 100)) {
+          handleLocalGradeChange(studentId, nextValue, "qnt", tpIndexOrType);
+          restoreInputCaretPosition(targetEl, nextCaret);
+        }
+      }
+      return;
+    }
+
+    handlePaste(
+      {
+        preventDefault: () => {},
+        clipboardData: {
+          getData: (t: string) =>
+            t === "text/plain" || t === "text" ? intent.text : "",
+        },
+      },
+      studentId,
+      isSLM ? tpIndexOrType : null,
+    );
+  };
+
   return isSLM ? (
     (item && studentGrade.slm ? Array.from({ length: studentGrade.slm.find((s: any) => s.id === item.id)?.scores?.length || 0 }) : []).map((_, i) => {
       const key = `${student.id}_slm_${item.id}_tp_${i}`;
@@ -69,6 +138,7 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
       return (
         <React.Fragment key={key}>
           <td
+            tabIndex={-1}
             className="px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem]"
             style={styleQnt}
             onMouseDown={(e) => {
@@ -100,7 +170,7 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
                   handleLocalGradeChange(student.id, val, "qnt", i);
                 }
               }}
-              onPaste={(e) => handlePaste(e, student.id, i)}
+              onPaste={(e) => handleNumericInputPaste(e, student.id, numericValue, i)}
               onFocus={() => handleFocusCell(index, colSelectIdxQnt)}
               onMouseDown={(e) => {
                 if (e.button !== 0) return;
@@ -121,6 +191,7 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
             />
           </td>
           <td
+            tabIndex={-1}
             className="px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem]"
             style={styleQl}
             onMouseDown={(e) => {
@@ -135,12 +206,12 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
               id={`cell-${index}-${colSelectIdxQl}`}
               value={qualitativeValue}
               onChange={(e) => handleLocalGradeChange(student.id, e.target.value, "ql", i)}
+              onPaste={(e) => handlePaste(e, student.id, i)}
               onFocus={() => handleFocusCell(index, colSelectIdxQl)}
               onMouseDown={(e) => {
-                if (e.shiftKey) {
-                  e.preventDefault();
-                  handleMouseDownCell(e, index, colSelectIdxQl);
-                }
+                if (e.button !== 0) return;
+                if (e.shiftKey) e.preventDefault();
+                handleMouseDownCell(e, index, colSelectIdxQl);
               }}
               className={`w-full p-2 text-xs tabular-nums border rounded-md relative z-10 transition-all text-slate-900 dark:text-slate-100 ${
                 showTransQl
@@ -178,6 +249,7 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
     return (
       <React.Fragment>
         <td
+          tabIndex={-1}
           className="px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem]"
           style={styleQnt}
           onMouseDown={(e) => {
@@ -196,10 +268,20 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
             value={numericValue}
             onChange={(e) => {
               const val = e.target.value;
+              const hasSeparators = /[\n\r\t;]/.test(val) || (/\s+/.test(val.trim()) && val.trim().split(/\s+/).length > 1);
+              if (hasSeparators) {
+                handlePaste(
+                  { preventDefault: () => {}, clipboardData: { getData: () => val } },
+                  student.id,
+                  null
+                );
+                return;
+              }
               if (val === "" || /^\d*$/.test(val)) {
                 handleLocalGradeChange(student.id, val, "qnt", type);
               }
             }}
+            onPaste={(e) => handleNumericInputPaste(e, student.id, numericValue, type)}
             onFocus={() => handleFocusCell(index, colSelectIdxQnt)}
             onMouseDown={(e) => {
               if (e.button !== 0) return;
@@ -220,6 +302,7 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
           />
         </td>
         <td
+          tabIndex={-1}
           className="px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem]"
           style={styleQl}
           onMouseDown={(e) => {
@@ -234,12 +317,12 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
             id={`cell-${index}-${colSelectIdxQl}`}
             value={qualitativeValue}
             onChange={(e) => handleLocalGradeChange(student.id, e.target.value, "ql", type)}
+            onPaste={(e) => handlePaste(e, student.id, null)}
             onFocus={() => handleFocusCell(index, colSelectIdxQl)}
             onMouseDown={(e) => {
-              if (e.shiftKey) {
-                e.preventDefault();
-                handleMouseDownCell(e, index, colSelectIdxQl);
-              }
+              if (e.button !== 0) return;
+              if (e.shiftKey) e.preventDefault();
+              handleMouseDownCell(e, index, colSelectIdxQl);
             }}
             className={`w-full p-2 text-xs tabular-nums border rounded-md relative z-10 transition-all text-slate-900 dark:text-slate-100 ${
               showTransQl
