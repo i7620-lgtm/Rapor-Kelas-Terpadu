@@ -13,6 +13,7 @@ import { useStudentsStore } from "../../stores/useStudentsStore";
 import { useSettingsStore } from "../../stores/useSettingsStore";
 import { useExtracurricularStore } from "../../stores/useExtracurricularStore";
 import { useTableHistoryStore } from "../../stores/useTableHistoryStore";
+import { NONE_EXTRACURRICULAR_ID, NONE_EXTRACURRICULAR_OPTION } from "../../constants";
 
 export const MAX_EXTRA_FIELDS = 5;
 
@@ -77,10 +78,12 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     disabled: students.length === 0,
   });
 
-  const activeExtracurriculars = useMemo(
-    () => extracurriculars.filter((e: any) => e.active),
-    [extracurriculars],
-  );
+  const activeExtracurriculars = useMemo(() => {
+    const base = (extracurriculars || []).filter(
+      (e: any) => e.active && e.id !== NONE_EXTRACURRICULAR_ID && String(e.name || "").trim() !== "-",
+    );
+    return [...base, NONE_EXTRACURRICULAR_OPTION];
+  }, [extracurriculars]);
 
   const studentExtraByIdMap = useMemo(() => {
     const map = new Map<string, any>();
@@ -128,15 +131,19 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     const newDescriptions = { ...(studentExtra.descriptions || {}) };
 
     if (newActivityId && !newDescriptions[newActivityId]) {
-      const student = students.find((s: any) => s.id === studentId);
-      if (student) {
-        const nickname =
-          student.namaPanggilan || (student.namaLengkap || "").split(" ")[0];
-        const template = defaultDescriptions[newActivityId];
-        const generatedDescription = template
-          ? `${capitalizeFirstLetter(nickname)} ${template}`
-          : `${capitalizeFirstLetter(nickname)} mengikuti kegiatan dengan baik.`;
-        newDescriptions[newActivityId] = generatedDescription;
+      if (newActivityId === NONE_EXTRACURRICULAR_ID) {
+        newDescriptions[newActivityId] = "-";
+      } else {
+        const student = students.find((s: any) => s.id === studentId);
+        if (student) {
+          const nickname =
+            student.namaPanggilan || (student.namaLengkap || "").split(" ")[0];
+          const template = defaultDescriptions[newActivityId];
+          const generatedDescription = template
+            ? `${capitalizeFirstLetter(nickname)} ${template}`
+            : `${capitalizeFirstLetter(nickname)} mengikuti kegiatan dengan baik.`;
+          newDescriptions[newActivityId] = generatedDescription;
+        }
       }
     }
 
@@ -407,6 +414,12 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
               record.assignedActivities[targetExtraIndex] === matchingEx?.id
             ) {
               record.assignedActivities[targetExtraIndex] = matchingEx.id;
+              if (matchingEx.id === NONE_EXTRACURRICULAR_ID) {
+                record.descriptions = { ...(record.descriptions || {}) };
+                if (!record.descriptions[NONE_EXTRACURRICULAR_ID]) {
+                  record.descriptions[NONE_EXTRACURRICULAR_ID] = "-";
+                }
+              }
               updatedCount++;
             }
           }
