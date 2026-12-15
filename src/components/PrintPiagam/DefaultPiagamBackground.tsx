@@ -1,10 +1,11 @@
 import React, { useId } from 'react';
+import { PIAGAM_FRAME_MARGIN, PIAGAM_OUTER_STROKE_WIDTH } from './piagamGeometry';
 
 export const DefaultPiagamBackground = ({ PIAGAM_WIDTH, PIAGAM_HEIGHT }: { PIAGAM_WIDTH: number; PIAGAM_HEIGHT: number }) => {
     const width = PIAGAM_WIDTH;
     const height = PIAGAM_HEIGHT;
-    // Reduced from 20 to 10 to push borders closer to the viewbox edge
-    const margin = 10; 
+    // Outer stroke centered at half strokeWidth so outer edge touches x=0, y=0 (exact 0.5cm margin)
+    const margin = PIAGAM_FRAME_MARGIN;
     const uid = useId().replace(/:/g, '');
     const ornamentGradientId = `ornamentGradient_${uid}`;
 
@@ -27,23 +28,23 @@ export const DefaultPiagamBackground = ({ PIAGAM_WIDTH, PIAGAM_HEIGHT }: { PIAGA
             fill: "white"
         }),
 
-        // Main outer border - Dark Blue & Thick
+        // Main outer border - Dark Blue & Thick (outer edge exact at 0)
         React.createElement('rect', {
             x: margin, y: margin,
             width: width - margin * 2,
             height: height - margin * 2,
             fill: "none",
             stroke: '#1E3A8A', // Blue 900
-            strokeWidth: "15" // Very Thick
+            strokeWidth: String(PIAGAM_OUTER_STROKE_WIDTH)
         }),
         // Inner decorative border - Light Gold & Thick
         React.createElement('rect', {
-            x: margin + 15, y: margin + 15, // Offset slightly more due to thick outer border
+            x: margin + 15, y: margin + 15,
             width: width - (margin + 15) * 2,
             height: height - (margin + 15) * 2,
             fill: "none",
             stroke: '#FBBF24', // Amber 400 (Gold)
-            strokeWidth: "8" // Thick
+            strokeWidth: "8"
         }),
 
         // Corner Ornaments - Gold Gradient & Very Thick
