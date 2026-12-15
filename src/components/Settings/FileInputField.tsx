@@ -10,6 +10,8 @@ interface FileInputFieldProps {
     imagePreview: string | null;
     onMakeTransparent: (id: string) => void;
     autoTransparent?: boolean;
+    variant?: 'compact' | 'landscape-preview';
+    helperText?: string;
     containerClassName?: string;
 }
 
@@ -21,6 +23,8 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
     imagePreview, 
     onMakeTransparent, 
     autoTransparent = false,
+    variant = 'compact',
+    helperText,
     containerClassName 
 }) => {
     const [isProcessing, setIsProcessing] = useState(false);
@@ -72,6 +76,108 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
         }
     };
 
+    const hasValidPreview = Boolean(imagePreview && !imagePreview.includes('fakepath'));
+
+    if (variant === 'landscape-preview') {
+        return (
+            <div className={`w-full flex flex-col text-left ${containerClassName || ''}`} id={`field-container-${id}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div>
+                        <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{label}</h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {helperText || 'Format PNG atau JPG. Pratinjau otomatis menyesuaikan lebar piagam.'}
+                        </p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                        {hasValidPreview ? (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={handleManualMakeTransparent}
+                                    disabled={isProcessing}
+                                    className="px-2.5 py-1 h-8 inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950/60 rounded-md hover:bg-indigo-200 dark:hover:bg-indigo-900/70 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                                    title="Hapus latar belakang gambar menjadi transparan"
+                                >
+                                    {isProcessing ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                        <Wand2 className="w-3.5 h-3.5" />
+                                    )}
+                                    <span>Buat Transparan</span>
+                                </button>
+                                <label
+                                    htmlFor={String(id)}
+                                    className="cursor-pointer px-2.5 py-1 h-8 inline-flex items-center gap-1.5 text-xs font-medium bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-md border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors whitespace-nowrap"
+                                    title="Ubah Gambar"
+                                >
+                                    <Upload size={14} />
+                                    <span>Ubah</span>
+                                    <input
+                                        id={String(id)}
+                                        name={String(id)}
+                                        type="file"
+                                        className="sr-only"
+                                        onChange={handleFileChange}
+                                        accept="image/*"
+                                    />
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={handleRemove}
+                                    disabled={isProcessing}
+                                    className="p-1.5 h-8 w-8 inline-flex items-center justify-center bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 rounded-md border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/60 transition-colors disabled:opacity-50"
+                                    title="Hapus Gambar"
+                                    aria-label={`Hapus ${label}`}
+                                >
+                                    <Trash2 size={14} />
+                                </button>
+                            </>
+                        ) : (
+                            <label
+                                htmlFor={String(id)}
+                                className="cursor-pointer bg-white dark:bg-slate-800 px-3 py-1 h-8 inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200 dark:border-slate-700 transition-colors whitespace-nowrap"
+                            >
+                                <Upload size={14} />
+                                <span>Unggah file</span>
+                                <input
+                                    id={String(id)}
+                                    name={String(id)}
+                                    type="file"
+                                    className="sr-only"
+                                    onChange={handleFileChange}
+                                    accept="image/*"
+                                />
+                            </label>
+                        )}
+                    </div>
+                </div>
+
+                <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 sm:p-3 rounded-lg border border-slate-200 dark:border-slate-700 w-full">
+                    <div className="bg-white dark:bg-slate-900 shadow-inner relative w-full overflow-hidden rounded-sm flex items-center justify-center aspect-[16/10] max-h-[250px]">
+                        {isProcessing ? (
+                            <div className="flex flex-col items-center justify-center text-indigo-600 dark:text-indigo-400 gap-1.5 text-xs">
+                                <Loader2 className="w-6 h-6 animate-spin" />
+                                <span>Memproses transparansi...</span>
+                            </div>
+                        ) : hasValidPreview ? (
+                            <img
+                                src={imagePreview!}
+                                alt={`Pratinjau ${label}`}
+                                className="w-full h-full object-contain"
+                            />
+                        ) : (
+                            <div className="flex flex-col items-center justify-center text-center px-4 text-slate-400 dark:text-slate-500 text-xs gap-1 border border-dashed border-slate-200 dark:border-slate-700 rounded w-[calc(100%-1rem)] h-[calc(100%-1rem)]">
+                                <span className="font-medium text-slate-500 dark:text-slate-400">Pratinjau Background Piagam</span>
+                                <span>Unggah file PNG atau JPG melalui tombol di atas</span>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className={`w-full flex flex-col text-left ${containerClassName || ''}`}>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -85,9 +191,9 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
                             <Loader2 className="w-5 h-5 animate-spin" />
                             <span className="text-[10px]">Memproses...</span>
                         </div>
-                    ) : imagePreview && !imagePreview.includes('fakepath') ? (
+                    ) : hasValidPreview ? (
                         <img 
-                            src={imagePreview} 
+                            src={imagePreview!} 
                             alt={`Pratinjau ${label}`} 
                             className={`${id.includes('ttd') ? 'w-32' : 'w-16'} h-16 object-contain rounded-md bg-transparent`} 
                         />
@@ -144,7 +250,7 @@ export const FileInputField: React.FC<FileInputFieldProps> = ({
                             </div>
                         )}
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {autoTransparent ? "Format PNG/JPG (latar otomatis transparan)" : "Format PNG atau JPG"}
+                            {autoTransparent ? "Format PNG/JPG (otomatis transparan)" : "Format PNG atau JPG"}
                         </p>
                     </div>
                 </div>
