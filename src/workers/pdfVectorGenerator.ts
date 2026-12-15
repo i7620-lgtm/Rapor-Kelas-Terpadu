@@ -8,6 +8,14 @@ import type {
   VectorRaporPayload,
 } from '../types/pdfExport';
 import { computeTiedRankSet } from '../utils/nilaiHelpers';
+import {
+  PIAGAM_WIDTH,
+  PIAGAM_HEIGHT,
+  PIAGAM_MARGIN_CM,
+  getTextLineHeight,
+  normalizePiagamLayoutElements,
+  computePiagamVerticalCenterOffset,
+} from '../components/PrintPiagam/piagamGeometry';
 
 type ProgressCallback = (current: number, total: number, statusText: string) => void;
 
@@ -727,15 +735,33 @@ function buildVectorPiagam(payload: VectorPiagamPayload, onProgress?: ProgressCa
     format: [formatWidth, formatHeight],
   });
 
-  const vbW = 1115;
-  const vbH = 749;
-  const pad = 0.5;
+  const vbW = PIAGAM_WIDTH;
+  const vbH = PIAGAM_HEIGHT;
+  const pad = PIAGAM_MARGIN_CM;
   const areaW = formatWidth - pad * 2;
   const areaH = formatHeight - pad * 2;
   const scale = Math.min(areaW / vbW, areaH / vbH);
   const offsetX = (formatWidth - vbW * scale) / 2;
   const offsetY = (formatHeight - vbH * scale) / 2;
   const total = Math.max(1, entries.length);
+
+  const normalizedLayout = normalizePiagamLayoutElements(layout);
+  const visibleVectorElements = normalizedLayout.filter((el: any) => {
+    if (settings?.show_aksara_bali === false && (el.id?.includes('aksara_') || el.fontFamily === 'Noto Sans Balinese')) {
+      return false;
+    }
+    if (el.fontFamily === 'Noto Sans Balinese') {
+      return false;
+    }
+    return true;
+  });
+
+  const verticalDeltaY = computePiagamVerticalCenterOffset(visibleVectorElements, {
+    showPrincipalSignature: Boolean(printOptions?.showPrincipalSignature),
+    hasPrincipalSignature: Boolean(images.ttdKepalaSekolah),
+    showTeacherSignature: Boolean(printOptions?.showTeacherSignature),
+    hasTeacherSignature: Boolean(images.ttdWaliKelas),
+  });
 
   entries.forEach((entry, idx) => {
     const { student, rank, average } = entry;
@@ -752,13 +778,27 @@ function buildVectorPiagam(payload: VectorPiagamPayload, onProgress?: ProgressCa
     if (images.piagamBackground) {
       addImageSafe(pdf, images.piagamBackground, 0, 0, formatWidth, formatHeight);
     } else {
-      // Classic decorative double border in navy & gold
+      // Classic decorative double border in navy & gold: outer edge exact at 0.5 cm on all 4 sides
+      const outerStrokeCm = 0.36;
+      const halfOuter = outerStrokeCm / 2;
       pdf.setDrawColor(30, 58, 138);
-      pdf.setLineWidth(0.14);
-      pdf.rect(0.7, 0.7, formatWidth - 1.4, formatHeight - 1.4);
+      pdf.setLineWidth(outerStrokeCm);
+      pdf.rect(
+        pad + halfOuter,
+        pad + halfOuter,
+        formatWidth - (pad + halfOuter) * 2,
+        formatHeight - (pad + halfOuter) * 2
+      );
+      const goldStrokeCm = 0.16;
+      const goldInset = pad + outerStrokeCm + 0.06 + goldStrokeCm / 2;
       pdf.setDrawColor(217, 119, 6);
-      pdf.setLineWidth(0.05);
-      pdf.rect(0.92, 0.92, formatWidth - 1.84, formatHeight - 1.84);
+      pdf.setLineWidth(goldStrokeCm);
+      pdf.rect(
+        goldInset,
+        goldInset,
+        formatWidth - goldInset * 2,
+        formatHeight - goldInset * 2
+      );
     }
 
     const rankString = rank ? `PERINGKAT ${toRoman(rank)}` : '';
@@ -792,23 +832,18 @@ function buildVectorPiagam(payload: VectorPiagamPayload, onProgress?: ProgressCa
       return res;
     };
 
-    for (const el of layout) {
-      if (settings?.show_aksara_bali === false && (el.id?.includes('aksara_') || el.fontFamily === 'Noto Sans Balinese')) {
-        continue;
-      }
-      if (el.fontFamily === 'Noto Sans Balinese') {
-        continue;
-      }
+    for (const el of visibleVectorElements) {
+      const baseY = (typeof el.y === 'number' ? el.y : 0) + verticalDeltaY;
 
       if (el.type === 'rect' || el.type === 'line') {
         let rx = el.x;
         let rw = el.width || 0;
-        let ry = el.y;
+        let ry = baseY;
         const rh = el.height || 0;
         if (el.id === 'rank_box' && rankString) {
           rw = Math.max(240, rankString.length * 16 + 70);
           rx = (vbW - rw) / 2;
-          ry = el.y + 1;
+          ry = baseY + 1;
         }
         const xCm = offsetX + rx * scale;
         const yCm = offsetY + ry * scale;
@@ -835,7 +870,7 @@ function buildVectorPiagam(payload: VectorPiagamPayload, onProgress?: ProgressCa
             pdf,
             img,
             offsetX + el.x * scale,
-            offsetY + el.y * scale,
+            offsetY + baseY * scale,
             (el.width || 80) * scale,
             (el.height || 80) * scale
           );
@@ -860,19 +895,28 @@ function buildVectorPiagam(payload: VectorPiagamPayload, onProgress?: ProgressCa
           xPx = el.x + (el.width || 0);
         }
         const xCm = offsetX + xPx * scale;
-        const yCm = offsetY + el.y * scale;
+        const yCm = offsetY + baseY * scale;
+        const lines = txt.split('\n');
+        const lineStepCm = getTextLineHeight(el) * scale;
 
         if (el.id === 'piagam_title') {
-          pdf.setTextColor(245, 158, 11);
-          pdf.text(txt, xCm + 0.06, yCm + 0.06, { align });
-          pdf.setTextColor(128, 0, 0);
-          pdf.text(txt, xCm, yCm, { align });
+          lines.forEach((line, lineIdx) => {
+            const ly = yCm + lineIdx * lineStepCm;
+            pdf.setTextColor(245, 158, 11);
+            pdf.text(line, xCm + 0.06, ly + 0.06, { align });
+            pdf.setTextColor(128, 0, 0);
+            pdf.text(line, xCm, ly, { align });
+          });
         } else if (el.id === 'rank_text') {
           pdf.setTextColor(30, 58, 138);
-          pdf.text(txt, xCm, yCm + 0.14, { align });
+          lines.forEach((line, lineIdx) => {
+            pdf.text(line, xCm, yCm + 0.14 + lineIdx * lineStepCm, { align });
+          });
         } else {
           pdf.setTextColor(0, 0, 0);
-          pdf.text(txt, xCm, yCm, { align });
+          lines.forEach((line, lineIdx) => {
+            pdf.text(line, xCm, yCm + lineIdx * lineStepCm, { align });
+          });
         }
 
         if (el.id === 'headmaster_name' && printOptions?.showPrincipalSignature && images.ttdKepalaSekolah) {
