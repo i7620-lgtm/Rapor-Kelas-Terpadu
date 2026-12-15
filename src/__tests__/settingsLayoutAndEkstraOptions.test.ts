@@ -58,27 +58,40 @@ describe('Pengaturan Mapel/Ekstra Delete Buttons, Dropdown "-" Option & Profil L
     expect(printRaporLogicContent).toContain('NONE_EXTRACURRICULAR_ID');
   });
 
-  it('arranges SettingsProfilTab as 50/50 split with KopSuratPreview top-right, landscape piagam_background below, and 3 logos in 1 bottom row', () => {
+  it('arranges SettingsProfilTab as balanced 50/50 split with kop controls in preview header, Pratinjau Background Piagam below, and 3 logos in 1 bottom row', () => {
     const profilContent = fs.readFileSync(
       path.join(SRC_ROOT, 'components/Settings/SettingsProfilTab.tsx'),
       'utf-8'
     );
 
-    // 50/50 split instead of 2/3 - 1/3
+    // 50/50 balanced stretch split
     expect(profilContent).toContain('lg:grid-cols-2');
+    expect(profilContent).toContain('items-stretch');
+    expect(profilContent).toContain('justify-between gap-y-4 h-full');
     expect(profilContent).not.toContain('lg:grid-cols-3');
 
-    // Compact fields on left
-    expect(profilContent).toContain('compact={true}');
+    // Removed helper text under Kop Surat
+    expect(profilContent).not.toContain('Tampilan ini digunakan saat mencetak rapor');
 
-    // Right column order: KopSuratPreview above piagam_background with landscape-preview variant
+    // Renamed title to Pratinjau Background Piagam
+    expect(profilContent).toContain('label="Pratinjau Background Piagam"');
+
+    // Aksara Bali & Desain Kop Surat buttons moved inside profil-kop-preview-section
+    const kopSectionIdx = profilContent.indexOf('id="profil-kop-preview-section"');
+    const piagamSectionIdx = profilContent.indexOf('id="profil-piagam-bg-section"');
+    const aksaraBtnIdx = profilContent.indexOf('id="btn-toggle-aksara-bali"');
+    const designBtnIdx = profilContent.indexOf('id="btn-design-kop"');
     const kopIdx = profilContent.indexOf('<KopSuratPreview');
-    const piagamIdx = profilContent.indexOf('id="piagam_background"');
     const bottomLogosIdx = profilContent.indexOf('id="profil-bottom-logos"');
 
-    expect(kopIdx).toBeGreaterThan(-1);
-    expect(piagamIdx).toBeGreaterThan(kopIdx);
-    expect(bottomLogosIdx).toBeGreaterThan(piagamIdx);
+    expect(kopSectionIdx).toBeGreaterThan(-1);
+    expect(aksaraBtnIdx).toBeGreaterThan(kopSectionIdx);
+    expect(designBtnIdx).toBeGreaterThan(kopSectionIdx);
+    expect(aksaraBtnIdx).toBeLessThan(piagamSectionIdx);
+    expect(designBtnIdx).toBeLessThan(piagamSectionIdx);
+    expect(kopIdx).toBeGreaterThan(designBtnIdx);
+    expect(piagamSectionIdx).toBeGreaterThan(kopIdx);
+    expect(bottomLogosIdx).toBeGreaterThan(piagamSectionIdx);
     expect(profilContent).toMatch(/id="piagam_background"[\s\S]*?variant="landscape-preview"/);
 
     // Bottom 3 logos in 1 row
@@ -89,14 +102,49 @@ describe('Pengaturan Mapel/Ekstra Delete Buttons, Dropdown "-" Option & Profil L
     expect(bottomSection).toContain('id="logo_cover"');
   });
 
-  it('supports landscape-preview variant with top action buttons in FileInputField', () => {
+  it('supports landscape-preview variant with flex-1 stretch and A4 landscape ratio in FileInputField', () => {
     const fileInputContent = fs.readFileSync(
       path.join(SRC_ROOT, 'components/Settings/FileInputField.tsx'),
       'utf-8'
     );
 
     expect(fileInputContent).toContain("variant === 'landscape-preview'");
-    expect(fileInputContent).toContain('aspect-[16/10]');
+    expect(fileInputContent).toContain('flex-1 flex flex-col');
+    expect(fileInputContent).toContain('aspect-[297/210]');
+    expect(fileInputContent).toContain('renderPreview');
     expect(fileInputContent).toContain('Buat Transparan');
+    expect(fileInputContent).not.toContain('Format PNG atau JPG. Pratinjau otomatis menyesuaikan lebar piagam.');
+  });
+
+  it('integrates PiagamPreview inside SettingsProfilTab with aligned height and base Print Piagam layout', () => {
+    const profilContent = fs.readFileSync(
+      path.join(SRC_ROOT, 'components/Settings/SettingsProfilTab.tsx'),
+      'utf-8'
+    );
+    expect(profilContent).toContain("import { PiagamPreview } from './PiagamPreview'");
+    expect(profilContent).toContain('id="profil-piagam-bg-section"');
+    expect(profilContent).toContain('flex-1 flex flex-col');
+    expect(profilContent).toContain('<PiagamPreview settings={settings} backgroundUrl={imagePreview} />');
+
+    const piagamPreviewContent = fs.readFileSync(
+      path.join(SRC_ROOT, 'components/Settings/PiagamPreview.tsx'),
+      'utf-8'
+    );
+    expect(piagamPreviewContent).toContain("aspectRatio: '297 / 210'");
+    expect(piagamPreviewContent).toContain("top: '2.381%'");
+    expect(piagamPreviewContent).toContain("left: '1.6835%'");
+    expect(piagamPreviewContent).toContain('{!hasBackground && (');
+    expect(piagamPreviewContent).toContain('<DefaultPiagamBackground');
+    expect(piagamPreviewContent).toContain('object-cover');
+    expect(piagamPreviewContent).toContain('I Made Hermawan Surya Putra');
+    expect(piagamPreviewContent).toContain('ttd_kepala_sekolah');
+    expect(piagamPreviewContent).toContain('ttd_wali_kelas');
+
+    const defaultBgContent = fs.readFileSync(
+      path.join(SRC_ROOT, 'components/PrintPiagam/DefaultPiagamBackground.tsx'),
+      'utf-8'
+    );
+    expect(defaultBgContent).toContain('useId');
+    expect(defaultBgContent).toContain('ornamentGradient_');
   });
 });
