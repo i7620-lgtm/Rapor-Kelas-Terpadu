@@ -296,12 +296,16 @@ describe('Navigation Target Store & Page Highlight Wiring', () => {
     expect(settingsPage).toContain('nama_wali_kelas');
 
     const navHighlightSrc = readSrc('src/hooks/useNavigationHighlight.ts');
-    expect(navHighlightSrc).toContain('scrollToIndex?.(rowIndex, "start")');
+    expect(navHighlightSrc).toContain('scrollToIndexRef.current?.(rowIndex, "start")');
     expect(navHighlightSrc).toContain('alignRowBelowStickyHeader');
+    expect(navHighlightSrc).toContain('pointerdown');
+    expect(navHighlightSrc).toContain('focusin');
     expect(navHighlightSrc).not.toContain('scrollTarget.scrollIntoView');
 
     const virtualizerSrc = readSrc('src/hooks/useTableVirtualizer.ts');
     expect(virtualizerSrc).toContain('sizeMapRef.current.get');
+    expect(virtualizerSrc).toContain('startIndexRef.current');
+    expect(virtualizerSrc).toContain('setScrollTop(targetTop)');
   });
 
   it('aligns target row cleanly right below sticky thead when row is obscured above header or scrolled past below', () => {
