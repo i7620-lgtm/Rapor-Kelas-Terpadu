@@ -337,6 +337,65 @@ html.dark textarea::placeholder {
   color: #64748b !important;
 }
 
+html.dark .bg-purple-100:not(#print-area, #print-area *, .report-page, .report-page *, .leger-page, .leger-page *, .piagam-page, .piagam-page *) {
+  background-color: rgba(88, 28, 135, 0.42) !important;
+}
+html.dark .text-purple-800:not(#print-area, #print-area *, .report-page, .report-page *, .leger-page, .leger-page *, .piagam-page, .piagam-page *) {
+  color: #e9d5ff !important;
+}
+
+/* Dashboard -> Destination Page Navigation Highlighting */
+.nav-target-row td,
+.nav-target-row th {
+  transition: background-color 200ms ease, box-shadow 200ms ease;
+}
+
+.nav-target-row-tied td,
+.nav-target-row-tied th {
+  background-color: #f3e8ff !important;
+}
+html.dark .nav-target-row-tied td,
+html.dark .nav-target-row-tied th {
+  background-color: rgba(107, 33, 168, 0.45) !important;
+}
+
+.nav-target-row-attention td,
+.nav-target-row-attention th {
+  background-color: #ffe4e6 !important;
+}
+html.dark .nav-target-row-attention td,
+html.dark .nav-target-row-attention th {
+  background-color: rgba(159, 18, 57, 0.35) !important;
+}
+
+.nav-target-row-missing td,
+.nav-target-row-missing th {
+  background-color: #eef2ff !important;
+}
+html.dark .nav-target-row-missing td,
+html.dark .nav-target-row-missing th {
+  background-color: rgba(55, 48, 163, 0.38) !important;
+}
+
+.nav-target-cell {
+  outline: 2.5px solid #4f46e5 !important;
+  outline-offset: -2px !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25) !important;
+  border-radius: 6px;
+}
+.nav-target-cell-tied {
+  outline-color: #9333ea !important;
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.28) !important;
+}
+.nav-target-cell-attention {
+  outline-color: #e11d48 !important;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.28) !important;
+}
+.nav-target-cell-missing {
+  outline-color: #4f46e5 !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.28) !important;
+}
+
 /* =========================================================
    IMMUNITY FOR PRINTED DOCUMENTS (RAPOR, PIAGAM, LEGER)
    Font scale and dark mode MUST NOT affect print output!
