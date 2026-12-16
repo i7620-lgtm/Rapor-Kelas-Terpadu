@@ -479,5 +479,6 @@ export const useDataKokurikulerPageLogic = (props: any) => {
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   };
 };
