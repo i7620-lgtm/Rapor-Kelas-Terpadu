@@ -466,5 +466,6 @@ export const useCatatanWaliKelasPageLogic = (props: any) => {
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   };
 };
