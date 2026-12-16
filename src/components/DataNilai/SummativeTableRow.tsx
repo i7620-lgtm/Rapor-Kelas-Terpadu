@@ -5,6 +5,8 @@ import {
   generateSubjectDescription,
 } from "../../utils/nilaiHelpers";
 import { SummativeRowScoreCells } from "./SummativeRowParts";
+import { getNavRowHighlightClass } from "../../hooks/useNavigationHighlight";
+import type { NavigationIntent } from "../../stores/useUiStore";
 
 export interface SummativeTableRowProps {
   student: any;
@@ -46,6 +48,9 @@ export interface SummativeTableRowProps {
     field: "highest" | "lowest",
     value: string
   ) => void;
+  isNavHighlighted?: boolean;
+  highlightedCellId?: string | null;
+  navHighlightIntent?: NavigationIntent | null;
 }
 
 export const SummativeTableRow = React.memo<SummativeTableRowProps>(
@@ -69,6 +74,9 @@ export const SummativeTableRow = React.memo<SummativeTableRowProps>(
     getHasMultiCellSelection,
     handleLocalGradeChange,
     handleLocalDescriptionChange,
+    isNavHighlighted = false,
+    highlightedCellId = null,
+    navHighlightIntent = null,
   }) => {
     const savedDescriptions = studentGrade?.descriptions;
     const generated = generateSubjectDescription(
@@ -104,8 +112,10 @@ export const SummativeTableRow = React.memo<SummativeTableRowProps>(
 
     return (
       <tr
+        id={`summative-row-${student.id}`}
         key={student.id}
-        className="border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60 focus-within:bg-slate-50 dark:focus-within:bg-slate-800/60 group"
+        data-nav-highlighted={isNavHighlighted ? "true" : undefined}
+        className={`border-b border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60 focus-within:bg-slate-50 dark:focus-within:bg-slate-800/60 group ${getNavRowHighlightClass(isNavHighlighted, navHighlightIntent)}`}
       >
         <td
           id={`cell-${index}--2`}
@@ -158,6 +168,8 @@ export const SummativeTableRow = React.memo<SummativeTableRowProps>(
           activeInput={activeInput}
           qualitativeGradingMap={qualitativeGradingMap}
           type={type}
+          highlightedCellId={highlightedCellId}
+          navHighlightIntent={navHighlightIntent}
         />
         {isSLM && (
           <td className="px-3 sm:px-4 py-2 text-center font-bold tabular-nums bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-l border-slate-200 dark:border-slate-700 align-top pt-3">
@@ -207,6 +219,9 @@ export const SummativeTableRow = React.memo<SummativeTableRowProps>(
     if (prev.type !== next.type) return false;
     if (prev.currentObjectives !== next.currentObjectives) return false;
     if (prev.settings !== next.settings) return false;
+    if (prev.isNavHighlighted !== next.isNavHighlighted) return false;
+    if (prev.highlightedCellId !== next.highlightedCellId) return false;
+    if (prev.navHighlightIntent !== next.navHighlightIntent) return false;
 
     if (JSON.stringify(prev.studentGrade) !== JSON.stringify(next.studentGrade))
       return false;

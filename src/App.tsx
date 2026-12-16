@@ -44,13 +44,18 @@ const App = () => {
   }, []);
 
   useEffect(() => {
+    const activeNavTarget = useUiStore.getState().navigationTarget;
+    if (activeNavTarget && activeNavTarget.page === activePage) {
+      return;
+    }
     if (targetSection) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         const el = document.getElementById(targetSection);
         if (el && mainRef.current) {
           el.scrollIntoView({ behavior: "smooth", block: "center" });
         }
       }, 300);
+      return () => clearTimeout(timer);
     } else if (mainRef.current) {
       mainRef.current.scrollTo({ top: 0, behavior: "smooth" });
     }

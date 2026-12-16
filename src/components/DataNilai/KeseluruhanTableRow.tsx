@@ -28,6 +28,8 @@ export interface KeseluruhanTableRowProps {
   showMinHighlight: boolean;
   showTiedRankHighlight?: boolean;
   onRowRef?: (index: number, el: HTMLTableRowElement | null) => void;
+  isNavHighlighted?: boolean;
+  navHighlightIntent?: "below_kkm" | "below_kkm_co" | "tied_rank" | "missing" | "settings" | null;
 }
 
 export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
@@ -48,6 +50,8 @@ export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
     showMinHighlight,
     showTiedRankHighlight = true,
     onRowRef,
+    isNavHighlighted = false,
+    navHighlightIntent = null,
   }) => {
     const predicateCValue = parseInt(predikats?.c, 10);
     const isStudentMissing = data.hasMissingGrade && showIncompleteHighlight;
@@ -60,17 +64,32 @@ export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
         : isStudentTiedRank
           ? "bg-purple-100 text-purple-900 font-bold dark:bg-purple-900/40 dark:text-purple-200"
           : "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70";
+    const navRowClass = isNavHighlighted
+      ? navHighlightIntent === "tied_rank"
+        ? "nav-target-row nav-target-row-tied"
+        : navHighlightIntent === "below_kkm"
+          ? "nav-target-row nav-target-row-attention"
+          : "nav-target-row nav-target-row-missing"
+      : "";
+    const navCellClass = isNavHighlighted
+      ? navHighlightIntent === "tied_rank"
+        ? "nav-target-cell nav-target-cell-tied"
+        : navHighlightIntent === "below_kkm"
+          ? "nav-target-cell nav-target-cell-attention"
+          : "nav-target-cell nav-target-cell-missing"
+      : "";
 
     return (
       <tr
         id={data.id}
         ref={(el) => onRowRef?.(rowIndex, el)}
-        className="bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 focus-within:bg-slate-50 dark:focus-within:bg-slate-800/70 group"
+        data-nav-highlighted={isNavHighlighted ? "true" : undefined}
+        className={`bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 focus-within:bg-slate-50 dark:focus-within:bg-slate-800/70 group ${navRowClass}`}
       >
         <td
           id={`keseluruhan-cell-${rowIndex}-0`}
           tabIndex={-1}
-          className={`w-[36px] min-w-[36px] max-w-[36px] sm:w-[50px] sm:min-w-[50px] sm:max-w-[50px] lg:w-[60px] lg:min-w-[60px] lg:max-w-[60px] p-1 sm:p-1.5 lg:p-2 text-center font-medium tabular-nums sticky z-20 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none border-b border-r border-slate-200 dark:border-slate-700 box-border cursor-default select-none ${studentHighlightClass}`}
+          className={`w-[36px] min-w-[36px] max-w-[36px] sm:w-[50px] sm:min-w-[50px] sm:max-w-[50px] lg:w-[60px] lg:min-w-[60px] lg:max-w-[60px] p-1 sm:p-1.5 lg:p-2 text-center font-medium tabular-nums sticky z-20 shadow-[4px_0_8px_-2px_rgba(0,0,0,0.1)] lg:shadow-none border-b border-r border-slate-200 dark:border-slate-700 box-border cursor-default select-none ${studentHighlightClass} ${navCellClass}`}
           style={{
             left: 0,
             ...getSelectionStyle(rowIndex, 0).selectionStyle,
@@ -221,6 +240,8 @@ export const KeseluruhanTableRow = React.memo<KeseluruhanTableRowProps>(
     if (prev.showMaxHighlight !== next.showMaxHighlight) return false;
     if (prev.showMinHighlight !== next.showMinHighlight) return false;
     if (prev.showTiedRankHighlight !== next.showTiedRankHighlight) return false;
+    if (prev.isNavHighlighted !== next.isNavHighlighted) return false;
+    if (prev.navHighlightIntent !== next.navHighlightIntent) return false;
 
     if (JSON.stringify(prev.data) !== JSON.stringify(next.data)) return false;
 

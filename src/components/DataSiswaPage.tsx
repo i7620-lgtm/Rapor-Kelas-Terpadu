@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { EmptyState } from './EmptyState';
 import { BulkAddRowModal } from './DataSiswa/BulkAddRowModal';
 import { ConfirmActionModal } from './ui/ConfirmActionModal';
@@ -8,6 +8,11 @@ import { useDataSiswaPageLogic } from './DataSiswa/useDataSiswaPageLogic';
 import { processImageWithWorker } from '../workers/workerManager';
 import { dataURLToBlob, saveStudentPhotoBlob } from '../utils/imageDB';
 import { useStudentsStore } from '../stores/useStudentsStore';
+import {
+  useTableNavigationHighlight,
+  getNavRowHighlightClass,
+  getNavCellHighlightClass,
+} from '../hooks/useNavigationHighlight';
 
 export interface DataSiswaPageProps {
   showToast?: (message: string, type?: string) => void;
@@ -41,6 +46,7 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
     handleFocusCell,
     nameField,
     otherFields,
+    allEditableFields,
     setLocalStudents,
     onBulkSaveStudents,
     tableContainerRef,
@@ -56,7 +62,48 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   } = logic;
+
+  const getRowId = useCallback((student: any) => String(student.id), []);
+  const resolveTargetControl = useCallback(
+    (student: any, rowIndex: number, target: any) => {
+      let colIdx = -1;
+      if (target?.fieldKey) {
+        colIdx = allEditableFields.findIndex(
+          (f: any) => f && f.key === target.fieldKey
+        );
+      }
+      if (colIdx === -1) {
+        colIdx = allEditableFields.findIndex(
+          (f: any) =>
+            f &&
+            f.type !== 'photo' &&
+            (!student[f.key] || String(student[f.key]).trim() === '')
+        );
+      }
+      if (colIdx === -1) colIdx = 0;
+
+      return {
+        elementId: `cell-${rowIndex}-${colIdx}`,
+        fallbackElementId: `cell-${rowIndex}-0`,
+        cellRow: rowIndex,
+        cellCol: colIdx,
+        focusGridCell: true,
+      };
+    },
+    [allEditableFields]
+  );
+
+  const { highlightedStudentId, highlightedCellId, highlightedIntent } =
+    useTableNavigationHighlight({
+      page: 'DATA_SISWA',
+      rows: localStudents,
+      getRowId,
+      scrollToIndex,
+      resolveTargetControl,
+      onFocusCell: handleFocusCell,
+    });
 
   const renderCellInput = (
     student: any,
@@ -77,11 +124,18 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
     }`;
 
     const isNameField = fieldDef.key === "namaLengkap";
+    const isNavCellHighlighted =
+      highlightedStudentId === String(student.id) &&
+      highlightedCellId === `cell-${rowIndex}-${colIndex}`;
+    const cellHighlightClass = getNavCellHighlightClass(
+      isNavCellHighlighted,
+      isNavCellHighlighted ? highlightedIntent : null
+    );
     const wrapperClassName = `px-1.5 sm:px-2 py-1 sm:py-1.5 lg:py-2 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none ${
       isNameField
         ? 'lg:sticky lg:left-[50px] z-10 lg:z-20 bg-white dark:bg-slate-900 shadow-none lg:shadow-[4px_0_8px_-2px_rgba(0,0,0,0.08)] w-[130px] min-w-[125px] max-w-[160px] sm:w-auto sm:min-w-[190px] sm:max-w-[300px]'
         : ''
-    } group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70`;
+    } group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70 ${cellHighlightClass}`;
 
     const handleWrapperMouseDown = (e: React.MouseEvent<HTMLTableCellElement>) => {
       const tag = (e.target as HTMLElement).tagName;
@@ -359,12 +413,17 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
                 )}
                 {localStudents.slice(startIndex, endIndex + 1).map((student: any, sliceIdx: number) => {
                   const rowIndex = startIndex + sliceIdx;
+                  const isRowNavHighlighted = highlightedStudentId === String(student.id);
                   return (
                     <tr
                       key={student.id}
                       id={student.id}
                       ref={(el) => measureRow(rowIndex, el)}
-                      className="bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 focus-within:bg-slate-50 dark:focus-within:bg-slate-800/70 group"
+                      data-nav-highlighted={isRowNavHighlighted ? 'true' : undefined}
+                      className={`bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 focus-within:bg-slate-50 dark:focus-within:bg-slate-800/70 group ${getNavRowHighlightClass(
+                        isRowNavHighlighted,
+                        isRowNavHighlighted ? highlightedIntent : null
+                      )}`}
                     >
                       <SiswaTableRow
                         student={student}
@@ -380,6 +439,9 @@ const DataSiswaPage: React.FC<DataSiswaPageProps> = (props) => {
                         renderCellInput={renderCellInput}
                         handleDelete={handleDelete}
                         isLastRow={rowIndex === localStudents.length - 1}
+                        isNavHighlighted={isRowNavHighlighted}
+                        highlightedCellId={isRowNavHighlighted ? highlightedCellId : null}
+                        navHighlightIntent={isRowNavHighlighted ? highlightedIntent : null}
                       />
                     </tr>
                   );

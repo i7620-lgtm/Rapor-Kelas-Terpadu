@@ -606,5 +606,6 @@ export const useDataEkstrakurikulerPageLogic = (props: any) => {
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   };
 };

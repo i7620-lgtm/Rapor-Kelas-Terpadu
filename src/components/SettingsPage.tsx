@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useSettingsPageLogic } from './Settings/useSettingsPageLogic';
 import { UndoRedoButtons } from './ui/TableHistoryToolbar';
+import { useUiStore } from '../stores/useUiStore';
+import { getContextualKey } from '../constants';
 
 // Modular Sub-components
 import { KopSuratEditorModal } from './Settings/KopSuratEditorModal';
@@ -72,6 +74,117 @@ const SettingsPage: React.FC<SettingsPageProps> = ({
     });
 
     const displayMode = settings.nilaiDisplayMode || 'kuantitatif saja';
+    const navigationTarget = useUiStore((state) => state.navigationTarget);
+    const clearNavigationTarget = useUiStore((state) => state.clearNavigationTarget);
+    const processedNavIdRef = useRef<number | null>(null);
+    const highlightedElRef = useRef<HTMLElement | null>(null);
+    const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+            if (highlightedElRef.current) {
+                highlightedElRef.current.classList.remove('nav-target-cell', 'nav-target-cell-missing');
+            }
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!navigationTarget || navigationTarget.page !== 'PENGATURAN') return;
+        if (processedNavIdRef.current === navigationTarget.requestId) return;
+
+        const targetKey = navigationTarget.targetId || navigationTarget.fieldKey || '';
+        if (!targetKey) return;
+
+        processedNavIdRef.current = navigationTarget.requestId;
+
+        let targetTab = 'profil';
+        let domId = targetKey;
+        let highlightId = targetKey;
+
+        if (targetKey === 'tab-mapel') {
+            targetTab = 'mapel';
+            domId = 'tab-mapel';
+            highlightId = 'section-mapel';
+        } else if (targetKey === 'nama_wali_kelas') {
+            targetTab = 'akademik';
+            domId = getContextualKey(settings, 'nama_wali_kelas');
+            highlightId = domId;
+        } else if (['nama_kelas', 'tahun_ajaran', 'semester'].includes(targetKey)) {
+            targetTab = 'akademik';
+            domId = targetKey;
+            highlightId = targetKey;
+        } else if (targetKey === 'nama_sekolah') {
+            targetTab = 'profil';
+            domId = 'nama_sekolah';
+            highlightId = 'nama_sekolah';
+        }
+
+        if (activeTab !== targetTab) {
+            setActiveTab(targetTab);
+        }
+
+        const requestId = navigationTarget.requestId;
+        let rafId: number | null = null;
+        let attempts = 0;
+
+        const focusAndHighlight = () => {
+            const focusEl = document.getElementById(domId) as HTMLElement | null;
+            const highlightTarget = document.getElementById(highlightId) as HTMLElement | null;
+
+            if ((!focusEl || !highlightTarget) && attempts < 20) {
+                attempts++;
+                rafId = requestAnimationFrame(focusAndHighlight);
+                return;
+            }
+
+            const targetEl = highlightTarget || focusEl;
+            if (targetEl) {
+                const scrollTarget = targetEl.closest('.rounded-md') || targetEl;
+                if (typeof scrollTarget.scrollIntoView === 'function') {
+                    scrollTarget.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center',
+                        inline: 'nearest',
+                    });
+                }
+
+                if (highlightedElRef.current) {
+                    highlightedElRef.current.classList.remove('nav-target-cell', 'nav-target-cell-missing');
+                }
+                const highlightBox =
+                    highlightId === 'section-mapel'
+                        ? highlightTarget
+                        : (highlightTarget?.closest('.rounded-md') as HTMLElement | null) || highlightTarget;
+                if (highlightBox) {
+                    highlightBox.classList.add('nav-target-cell', 'nav-target-cell-missing');
+                    highlightedElRef.current = highlightBox;
+                    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+                    highlightTimerRef.current = setTimeout(() => {
+                        highlightBox.classList.remove('nav-target-cell', 'nav-target-cell-missing');
+                        if (highlightedElRef.current === highlightBox) {
+                            highlightedElRef.current = null;
+                        }
+                    }, 5000);
+                }
+            }
+
+            if (focusEl && typeof focusEl.focus === 'function') {
+                try {
+                    focusEl.focus({ preventScroll: true });
+                } catch {
+                    focusEl.focus();
+                }
+            }
+
+            clearNavigationTarget(requestId);
+        };
+
+        rafId = requestAnimationFrame(focusAndHighlight);
+        return () => {
+            if (rafId !== null) cancelAnimationFrame(rafId);
+        };
+    }, [navigationTarget, settings, activeTab, setActiveTab, clearNavigationTarget]);
 
     return (
         <>

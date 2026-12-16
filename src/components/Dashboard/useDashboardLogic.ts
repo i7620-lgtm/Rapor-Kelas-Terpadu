@@ -4,6 +4,7 @@ import {
   computeSummarySnapshot,
   useSummaryStore,
 } from '../../stores/useSummaryStore';
+import { useUiStore } from '../../stores/useUiStore';
 
 interface Subject {
   id: string;
@@ -115,7 +116,10 @@ export const useDashboardLogic = ({
     () =>
       activeSnapshot.stats.map((stat) => ({
         ...stat,
-        onActionClick: () => setActivePage(stat.targetPage),
+        onActionClick: () => {
+          useUiStore.getState().setNavigationTarget(null);
+          setActivePage(stat.targetPage);
+        },
       })),
     [activeSnapshot.stats, setActivePage]
   );
@@ -124,7 +128,19 @@ export const useDashboardLogic = ({
     () =>
       activeSnapshot.completenessChecks.map((check) => ({
         ...check,
-        onActionClick: () => setActivePage(check.targetPage, check.targetAnchor),
+        onActionClick: () => {
+          if (check.targetAnchor) {
+            useUiStore.getState().setNavigationTarget({
+              page: check.targetPage,
+              targetId: check.targetAnchor,
+              fieldKey: check.targetAnchor,
+              intent: 'settings',
+            });
+          } else {
+            useUiStore.getState().setNavigationTarget(null);
+          }
+          setActivePage(check.targetPage, check.targetAnchor);
+        },
       })),
     [activeSnapshot.completenessChecks, setActivePage]
   );
@@ -136,6 +152,14 @@ export const useDashboardLogic = ({
         ...(alert.targetPage
           ? {
               onActionClick: () => {
+                useUiStore.getState().setNavigationTarget({
+                  page: alert.targetPage!,
+                  studentId: alert.studentId || alert.targetAnchor,
+                  subjectId: alert.subjectId,
+                  fieldKey: alert.fieldKey,
+                  targetId: alert.targetAnchor,
+                  intent: alert.intent,
+                });
                 if (alert.subjectId && onNavigateToNilai) {
                   onNavigateToNilai(alert.subjectId, alert.targetAnchor);
                 } else {
@@ -144,11 +168,41 @@ export const useDashboardLogic = ({
               },
             }
           : {}),
+        ...(alert.inlineItems
+          ? {
+              inlineItems: alert.inlineItems.map((item) => ({
+                label: item.label,
+                onClick: () => {
+                  useUiStore.getState().setNavigationTarget({
+                    page: item.targetPage,
+                    studentId: item.studentId || item.targetAnchor,
+                    subjectId: item.subjectId,
+                    fieldKey: item.fieldKey,
+                    targetId: item.targetAnchor,
+                    intent: item.intent || 'tied_rank',
+                  });
+                  if (item.subjectId && onNavigateToNilai) {
+                    onNavigateToNilai(item.subjectId, item.targetAnchor);
+                  } else {
+                    setActivePage(item.targetPage, item.targetAnchor);
+                  }
+                },
+              })),
+            }
+          : {}),
         ...(alert.missingItems
           ? {
               missingItems: alert.missingItems.map((item) => ({
                 label: item.label,
                 onClick: () => {
+                  useUiStore.getState().setNavigationTarget({
+                    page: item.targetPage,
+                    studentId: item.studentId || item.targetAnchor,
+                    subjectId: item.subjectId,
+                    fieldKey: item.fieldKey,
+                    targetId: item.targetAnchor,
+                    intent: item.intent || 'missing',
+                  });
                   if (item.subjectId && onNavigateToNilai) {
                     onNavigateToNilai(item.subjectId, item.targetAnchor);
                   } else {

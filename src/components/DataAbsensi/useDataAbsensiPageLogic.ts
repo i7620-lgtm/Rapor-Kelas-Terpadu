@@ -489,5 +489,6 @@ export const useDataAbsensiPageLogic = (props: any) => {
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   };
 };

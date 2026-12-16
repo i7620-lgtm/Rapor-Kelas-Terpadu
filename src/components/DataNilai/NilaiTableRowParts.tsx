@@ -14,20 +14,30 @@ export const StsSasCells = ({
   handleSingleGradeChange,
   handlePaste,
   getHasMultiCellSelection,
-  handleFocusCell
+  handleFocusCell,
+  highlightedCellId,
+  navHighlightIntent,
 }: any) => {
   const stsColIdx = tpHeadersLength;
   const sasColIdx = tpHeadersLength + 1;
+  const stsId = `nilai-cell-${index}-${stsColIdx}`;
+  const sasId = `nilai-cell-${index}-${sasColIdx}`;
   const { selectionStyle: stsStyle, showTransparentInput: showStsTrans } = getSelectionStyle(index, stsColIdx);
   const { selectionStyle: sasStyle, showTransparentInput: showSasTrans } = getSelectionStyle(index, sasColIdx);
   const stsValue = detailedGrade?.sts ?? null;
   const sasValue = detailedGrade?.sas ?? null;
+  const navIntentClass =
+    navHighlightIntent === "below_kkm"
+      ? "nav-target-cell nav-target-cell-attention"
+      : "nav-target-cell nav-target-cell-missing";
+  const stsHighlight = highlightedCellId === stsId ? navIntentClass : "";
+  const sasHighlight = highlightedCellId === sasId ? navIntentClass : "";
 
   return (
     <>
       <td
         tabIndex={-1}
-        className="p-1 border-b border-l border-slate-200 dark:border-slate-700 w-16 sm:w-20 min-w-[4rem] sm:min-w-[5rem] align-top relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
+        className={`p-1 border-b border-l border-slate-200 dark:border-slate-700 w-16 sm:w-20 min-w-[4rem] sm:min-w-[5rem] align-top relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70 ${stsHighlight}`}
         style={stsStyle}
         onMouseDown={(e) => {
           if (e.button !== 0) return;
@@ -36,7 +46,7 @@ export const StsSasCells = ({
         onMouseEnter={() => handleMouseEnterCell(index, stsColIdx)}
       >
         <NilaiTableGradingCell
-          id={`nilai-cell-${index}-${stsColIdx}`}
+          id={stsId}
           value={stsValue}
           mode={mode}
           settings={settings}
@@ -50,7 +60,7 @@ export const StsSasCells = ({
       </td>
       <td
         tabIndex={-1}
-        className="p-1 border-b border-l border-slate-200 dark:border-slate-700 w-16 sm:w-20 min-w-[4rem] sm:min-w-[5rem] align-top relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
+        className={`p-1 border-b border-l border-slate-200 dark:border-slate-700 w-16 sm:w-20 min-w-[4rem] sm:min-w-[5rem] align-top relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70 ${sasHighlight}`}
         style={sasStyle}
         onMouseDown={(e) => {
           if (e.button !== 0) return;
@@ -59,7 +69,7 @@ export const StsSasCells = ({
         onMouseEnter={() => handleMouseEnterCell(index, sasColIdx)}
       >
         <NilaiTableGradingCell
-          id={`nilai-cell-${index}-${sasColIdx}`}
+          id={sasId}
           value={sasValue}
           mode={mode}
           settings={settings}

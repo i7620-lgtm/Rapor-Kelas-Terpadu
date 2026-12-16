@@ -273,5 +273,6 @@ export const useNilaiKeseluruhanLogic = ({
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   };
 };
