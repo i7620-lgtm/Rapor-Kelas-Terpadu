@@ -54,6 +54,126 @@ export const getNavCellHighlightClass = (
   return "nav-target-cell nav-target-cell-missing";
 };
 
+export const HEADER_CLEARANCE_PX = 6;
+
+const findScrollableTableContainer = (el: HTMLElement | null): HTMLElement | null => {
+  let cur = el?.parentElement || null;
+  while (cur && cur !== document.body && cur !== document.documentElement) {
+    const tag = cur.tagName;
+    if (tag !== "TABLE" && tag !== "TBODY" && tag !== "THEAD" && tag !== "TR") {
+      const style = typeof window !== "undefined" ? window.getComputedStyle(cur) : null;
+      const overflowY = style?.overflowY || "";
+      const overflowX = style?.overflowX || "";
+      if (
+        overflowY === "auto" ||
+        overflowY === "scroll" ||
+        overflowX === "auto" ||
+        overflowX === "scroll" ||
+        cur.classList.contains("overflow-auto")
+      ) {
+        return cur;
+      }
+    }
+    cur = cur.parentElement;
+  }
+  return null;
+};
+
+const ensureTableContainerInViewport = (scrollContainer: HTMLElement) => {
+  if (typeof window === "undefined") return;
+  const navHeader = document.querySelector("header");
+  const navBottom = navHeader ? Math.max(0, navHeader.getBoundingClientRect().bottom) : 0;
+  const mainEl = scrollContainer.closest("main") as HTMLElement | null;
+  const cRect = scrollContainer.getBoundingClientRect();
+
+  if (cRect.top < navBottom + 4) {
+    const diff = navBottom + 8 - cRect.top;
+    if (mainEl && mainEl.scrollTop > 0) {
+      mainEl.scrollTop = Math.max(0, mainEl.scrollTop - diff);
+    }
+    if (window.scrollY > 0) {
+      window.scrollTo({ top: Math.max(0, window.scrollY - diff), behavior: "auto" });
+    }
+  } else if (cRect.top > window.innerHeight - 160) {
+    const shift = cRect.top - (navBottom + 12);
+    if (shift > 0) {
+      if (mainEl && mainEl.scrollHeight > mainEl.clientHeight) {
+        mainEl.scrollTop += shift;
+      } else {
+        window.scrollTo({ top: window.scrollY + shift, behavior: "auto" });
+      }
+    }
+  }
+};
+
+export const alignRowBelowStickyHeader = (
+  rowEl: HTMLElement,
+  scrollContainer: HTMLElement,
+  clearancePx = HEADER_CLEARANCE_PX,
+): number => {
+  const tableEl = rowEl.closest("table");
+  const thead = tableEl?.querySelector("thead") as HTMLElement | null;
+  const containerRect = scrollContainer.getBoundingClientRect();
+  const theadRect = thead ? thead.getBoundingClientRect() : null;
+  const theadBottom =
+    theadRect && theadRect.height > 0 ? theadRect.bottom : containerRect.top;
+  const rowRect = rowEl.getBoundingClientRect();
+  const desiredRowTop = theadBottom + clearancePx;
+  const deltaY = rowRect.top - desiredRowTop;
+
+  if (Math.abs(deltaY) < 1) return 0;
+
+  const maxScrollTop = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+  const prevScrollTop = scrollContainer.scrollTop;
+  const nextScrollTop = Math.max(0, Math.min(maxScrollTop, prevScrollTop + deltaY));
+  scrollContainer.scrollTop = nextScrollTop;
+  return Math.abs(nextScrollTop - prevScrollTop);
+};
+
+const alignCellHorizontally = (
+  targetEl: HTMLElement,
+  rowEl: HTMLElement,
+  scrollContainer: HTMLElement,
+) => {
+  const cellEl = (targetEl.closest("td, th") as HTMLElement | null) || targetEl;
+  const cellPosition =
+    typeof window !== "undefined" ? window.getComputedStyle(cellEl).position : "";
+  if (cellPosition === "sticky") return;
+
+  const containerRect = scrollContainer.getBoundingClientRect();
+  if (containerRect.width <= 0) return;
+
+  let stickyLeftEdge = containerRect.left;
+  const rowCells = Array.from(rowEl.children) as HTMLElement[];
+  for (let i = 0; i < rowCells.length; i++) {
+    const cell = rowCells[i];
+    const pos = typeof window !== "undefined" ? window.getComputedStyle(cell).position : "";
+    if (pos === "sticky") {
+      const rect = cell.getBoundingClientRect();
+      if (rect.left - containerRect.left < containerRect.width * 0.65) {
+        stickyLeftEdge = Math.max(stickyLeftEdge, rect.right);
+      }
+    }
+  }
+
+  const visibleLeft = stickyLeftEdge + 8;
+  const visibleRight = containerRect.right - 12;
+  const targetRect = targetEl.getBoundingClientRect();
+  const maxScrollLeft = Math.max(0, scrollContainer.scrollWidth - scrollContainer.clientWidth);
+
+  if (targetRect.left < visibleLeft) {
+    scrollContainer.scrollLeft = Math.max(
+      0,
+      scrollContainer.scrollLeft - (visibleLeft - targetRect.left),
+    );
+  } else if (targetRect.right > visibleRight) {
+    scrollContainer.scrollLeft = Math.min(
+      maxScrollLeft,
+      scrollContainer.scrollLeft + (targetRect.right - visibleRight),
+    );
+  }
+};
+
 export function useTableNavigationHighlight<T>({
   page,
   subjectId,
@@ -113,7 +233,7 @@ export function useTableNavigationHighlight<T>({
     processedRequestIdRef.current = navigationTarget.requestId;
 
     onBeforeHighlight?.(navigationTarget, matchedRow, rowIndex);
-    scrollToIndex?.(rowIndex, "center");
+    scrollToIndex?.(rowIndex, "start");
 
     const resolvedControl = resolveTargetControl
       ? resolveTargetControl(matchedRow, rowIndex, navigationTarget)
@@ -135,6 +255,7 @@ export function useTableNavigationHighlight<T>({
 
     const requestId = navigationTarget.requestId;
     let attempts = 0;
+    let settledPasses = 0;
     const maxAttempts = 20;
 
     const focusAndScrollControl = () => {
@@ -149,9 +270,32 @@ export function useTableNavigationHighlight<T>({
 
       if (!rowEl && !targetEl && attempts < maxAttempts) {
         attempts++;
-        scrollToIndex?.(rowIndex, "center");
+        scrollToIndex?.(rowIndex, "start");
         rafRef.current = requestAnimationFrame(focusAndScrollControl);
         return;
+      }
+
+      if (rowEl) {
+        const scrollContainer = findScrollableTableContainer(rowEl);
+        if (scrollContainer) {
+          ensureTableContainerInViewport(scrollContainer);
+          const appliedDelta = alignRowBelowStickyHeader(rowEl, scrollContainer);
+          if (appliedDelta >= 1 && attempts < maxAttempts) {
+            settledPasses = 0;
+            attempts++;
+            rafRef.current = requestAnimationFrame(focusAndScrollControl);
+            return;
+          }
+          if (settledPasses < 2 && attempts < maxAttempts) {
+            settledPasses++;
+            attempts++;
+            rafRef.current = requestAnimationFrame(focusAndScrollControl);
+            return;
+          }
+          if (targetEl) {
+            alignCellHorizontally(targetEl, rowEl, scrollContainer);
+          }
+        }
       }
 
       if (
@@ -161,15 +305,6 @@ export function useTableNavigationHighlight<T>({
         resolvedControl.cellCol !== undefined
       ) {
         onFocusCell(resolvedControl.cellRow, resolvedControl.cellCol);
-      }
-
-      const scrollTarget = targetEl || rowEl;
-      if (scrollTarget && typeof scrollTarget.scrollIntoView === "function") {
-        scrollTarget.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-          inline: "center",
-        });
       }
 
       if (targetEl && typeof (targetEl as HTMLElement).focus === "function") {
