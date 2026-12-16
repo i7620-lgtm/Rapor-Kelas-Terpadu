@@ -1,5 +1,10 @@
 import { create } from 'zustand';
 import { COCURRICULAR_DIMENSIONS, getContextualValue } from '../constants';
+import {
+  buildCanonicalDisplaySubjects,
+  computeCompetitionRanksWithTies,
+  resolveStudentDisplayGrades,
+} from '../utils/nilaiHelpers';
 import { useSettingsStore } from './useSettingsStore';
 import { useStudentsStore } from './useStudentsStore';
 import { useNilaiStore } from './useNilaiStore';
@@ -28,22 +33,38 @@ export interface SummaryCompletenessItem {
   percentage: number;
 }
 
+export type SummaryAlertStatus = 'complete' | 'incomplete' | 'attention' | 'tied';
+export type SummaryNavigationIntent =
+  | 'below_kkm'
+  | 'below_kkm_co'
+  | 'tied_rank'
+  | 'missing'
+  | 'settings';
+
 export interface SummaryAlertMissingItem {
   label: string;
   targetPage: string;
   targetAnchor?: string;
   subjectId?: string;
+  studentId?: string;
+  fieldKey?: string;
+  intent?: SummaryNavigationIntent;
 }
 
 export interface SummaryAlertItem {
   title: string;
   description: string;
-  status: 'complete' | 'incomplete' | 'attention';
+  status: SummaryAlertStatus;
   actionText?: string | null;
   targetPage?: string;
   targetAnchor?: string;
   subjectId?: string;
+  studentId?: string;
+  fieldKey?: string;
+  intent?: SummaryNavigationIntent;
   missingItems?: SummaryAlertMissingItem[];
+  inlinePrefix?: string;
+  inlineItems?: SummaryAlertMissingItem[];
   actionSubjectId?: null;
 }
 
@@ -274,6 +295,40 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
   const minGrade = parseInt(settings.predikats?.c || '70', 10);
   const hasValidMinGrade = !isNaN(minGrade);
 
+  // Precompute canonical tied ranks across all students (including total 0 / empty)
+  const displaySubjects = buildCanonicalDisplaySubjects(activeSubjects);
+  const studentsWithTotals = currentStudents.map((student: any) => {
+    const studentGrade = gradeMap.get(student.id);
+    const resolved = resolveStudentDisplayGrades(
+      student,
+      studentGrade?.finalGrades || {},
+      activeSubjects,
+      displaySubjects
+    );
+    return {
+      studentId: student.id,
+      namaLengkap: student.namaLengkap,
+      grades: resolved.grades,
+      total: resolved.total,
+    };
+  });
+  const rankedStudents = computeCompetitionRanksWithTies(studentsWithTotals, {
+    tieBreakerMode: settings?.tieBreakerMode || 'none',
+    subjectIds: displaySubjects.map((s) => s.id),
+  });
+  const rankedByStudentId = new Map<string, (typeof rankedStudents)[number]>();
+  const studentsByRank = new Map<number, typeof rankedStudents>();
+  for (let i = 0; i < rankedStudents.length; i++) {
+    const entry = rankedStudents[i];
+    rankedByStudentId.set(entry.studentId, entry);
+    const bucket = studentsByRank.get(entry.rank);
+    if (bucket) {
+      bucket.push(entry);
+    } else {
+      studentsByRank.set(entry.rank, [entry]);
+    }
+  }
+
   let filledStudentDataFields = 0;
   let totalRequiredGrades = 0;
   let totalFilledGrades = 0;
@@ -289,12 +344,17 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
 
     // Profile fields count
     let missingStudentFieldCount = 0;
+    let firstMissingStudentFieldKey: string | undefined;
     for (let f = 0; f < STUDENT_DATA_FIELDS_TO_CHECK.length; f++) {
-      const val = student[STUDENT_DATA_FIELDS_TO_CHECK[f]];
+      const fieldKey = STUDENT_DATA_FIELDS_TO_CHECK[f];
+      const val = student[fieldKey];
       if (val && String(val).trim() !== '') {
         filledStudentDataFields++;
       } else {
         missingStudentFieldCount++;
+        if (!firstMissingStudentFieldKey) {
+          firstMissingStudentFieldKey = fieldKey;
+        }
       }
     }
 
@@ -327,15 +387,28 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
     const studentRatings = studentCoData?.dimensionRatings;
     let hasCocurricular = false;
     const failingCoDimensions: string[] = [];
-    if (studentRatings && typeof studentRatings === 'object') {
+    let firstFailingCoDimId: string | undefined;
+    let firstMissingCoDimId: string | undefined;
+    for (let dIdx = 0; dIdx < COCURRICULAR_DIMENSIONS.length; dIdx++) {
+      const dim = COCURRICULAR_DIMENSIONS[dIdx];
+      const rating = studentRatings?.[dim.id];
+      if (!rating || rating === '-') {
+        if (!firstMissingCoDimId) firstMissingCoDimId = dim.id;
+      } else {
+        hasCocurricular = true;
+        if (rating === 'BB') {
+          failingCoDimensions.push(COCURRICULAR_DIM_LABEL_MAP.get(dim.id) || dim.label);
+          if (!firstFailingCoDimId) firstFailingCoDimId = dim.id;
+        }
+      }
+    }
+    if (studentRatings && typeof studentRatings === 'object' && !hasCocurricular) {
       const ratingEntries = Object.entries(studentRatings);
       for (let rIdx = 0; rIdx < ratingEntries.length; rIdx++) {
-        const [dimId, rating] = ratingEntries[rIdx];
+        const [, rating] = ratingEntries[rIdx];
         if (rating) {
           hasCocurricular = true;
-          if (rating === 'BB') {
-            failingCoDimensions.push(COCURRICULAR_DIM_LABEL_MAP.get(dimId) || dimId);
-          }
+          break;
         }
       }
     }
@@ -361,7 +434,9 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
         actionText: 'Lihat Nilai',
         targetPage: 'DATA_NILAI',
         targetAnchor: studentId,
+        studentId,
         subjectId: failingSubjects[0]?.id,
+        intent: 'below_kkm',
       });
     }
 
@@ -373,6 +448,36 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
         actionText: 'Lihat Kokurikuler',
         targetPage: 'DATA_KOKURIKULER',
         targetAnchor: studentId,
+        studentId,
+        fieldKey: firstFailingCoDimId,
+        intent: 'below_kkm_co',
+      });
+    }
+
+    const rankedEntry = rankedByStudentId.get(studentId);
+    if (rankedEntry?.isTiedRank) {
+      const sameRankCount = (studentsByRank.get(rankedEntry.rank) || []).length;
+      academicAlerts.push({
+        title: student.namaLengkap,
+        description: '',
+        status: 'tied',
+        actionText: null,
+        targetPage: 'DATA_NILAI',
+        targetAnchor: studentId,
+        studentId,
+        subjectId: 'keseluruhan',
+        intent: 'tied_rank',
+        inlinePrefix: 'Ranking kembar:',
+        inlineItems: [
+          {
+            label: `Peringkat kembar (${sameRankCount})`,
+            targetPage: 'DATA_NILAI',
+            targetAnchor: studentId,
+            studentId,
+            subjectId: 'keseluruhan',
+            intent: 'tied_rank',
+          },
+        ],
       });
     }
 
@@ -382,6 +487,9 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
         label: `${missingStudentFieldCount} data profil`,
         targetPage: 'DATA_SISWA',
         targetAnchor: studentId,
+        studentId,
+        fieldKey: firstMissingStudentFieldKey,
+        intent: 'missing',
       });
     }
     if (missingSubjects.length > 0) {
@@ -389,7 +497,9 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
         label: `Nilai mapel (${missingSubjects.length})`,
         targetPage: 'DATA_NILAI',
         targetAnchor: studentId,
+        studentId,
         subjectId: missingSubjects[0]?.id,
+        intent: 'missing',
       });
     }
     if (!hasCocurricular) {
@@ -397,6 +507,9 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
         label: 'Kokurikuler',
         targetPage: 'DATA_KOKURIKULER',
         targetAnchor: studentId,
+        studentId,
+        fieldKey: firstMissingCoDimId,
+        intent: 'missing',
       });
     }
     if (!hasExtra) {
@@ -404,6 +517,8 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
         label: 'Ekstrakurikuler',
         targetPage: 'DATA_EKSTRAKURIKULER',
         targetAnchor: studentId,
+        studentId,
+        intent: 'missing',
       });
     }
     if (!hasAttendance) {
@@ -411,6 +526,8 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
         label: 'Absensi',
         targetPage: 'DATA_ABSENSI',
         targetAnchor: studentId,
+        studentId,
+        intent: 'missing',
       });
     }
     if (!hasNote) {
@@ -418,6 +535,8 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
         label: 'Catatan WK',
         targetPage: 'CATATAN_WALI_KELAS',
         targetAnchor: studentId,
+        studentId,
+        intent: 'missing',
       });
     }
 
@@ -427,6 +546,7 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
         description: 'Data belum lengkap',
         missingItems: studentMissingItems,
         status: 'incomplete',
+        studentId,
         actionSubjectId: null,
       });
     }
@@ -480,6 +600,7 @@ export const computeSummarySnapshot = (sources: SummarySourceInputs): SummarySna
       message: 'Belum ada mata pelajaran yang aktif.',
       actionText: 'Pilih Mata Pelajaran',
       targetPage: 'PENGATURAN',
+      targetAnchor: 'tab-mapel',
       percentage: 0,
     });
   } else {

@@ -12,6 +12,23 @@ export interface PendingClassLevelChange {
   newGradeNumber: number;
 }
 
+export type NavigationIntent =
+  | "below_kkm"
+  | "below_kkm_co"
+  | "tied_rank"
+  | "missing"
+  | "settings";
+
+export interface NavigationTarget {
+  page: string;
+  studentId?: string;
+  subjectId?: string;
+  fieldKey?: string;
+  targetId?: string;
+  intent?: NavigationIntent;
+  requestId: number;
+}
+
 interface UiState {
   toast: ToastItem | null;
   isLoading: boolean;
@@ -19,7 +36,8 @@ interface UiState {
   isMobileMenuOpen: boolean;
   isERaporModalOpen: boolean;
   pendingClassLevelChange: PendingClassLevelChange | null;
-  
+  navigationTarget: NavigationTarget | null;
+
   // Actions
   setToast: (toast: ToastItem | null) => void;
   showToast: (message: string, type?: "success" | "error" | "info" | "warning") => void;
@@ -28,10 +46,13 @@ interface UiState {
   setIsMobileMenuOpen: (isMobileMenuOpen: boolean) => void;
   setIsERaporModalOpen: (isERaporModalOpen: boolean) => void;
   setPendingClassLevelChange: (change: PendingClassLevelChange | null) => void;
+  setNavigationTarget: (target: Omit<NavigationTarget, "requestId"> | null) => void;
+  clearNavigationTarget: (requestId?: number) => void;
 }
 
 export const useUiStore = create<UiState>((set) => {
   let toastTimer: any = null;
+  let nextNavRequestId = 1;
 
   return {
     toast: null,
@@ -40,6 +61,7 @@ export const useUiStore = create<UiState>((set) => {
     isMobileMenuOpen: false,
     isERaporModalOpen: false,
     pendingClassLevelChange: null,
+    navigationTarget: null,
 
     setToast: (toast) => set({ toast }),
 
@@ -59,5 +81,25 @@ export const useUiStore = create<UiState>((set) => {
     setIsMobileMenuOpen: (isMobileMenuOpen) => set({ isMobileMenuOpen }),
     setIsERaporModalOpen: (isERaporModalOpen) => set({ isERaporModalOpen }),
     setPendingClassLevelChange: (pendingClassLevelChange) => set({ pendingClassLevelChange }),
+    setNavigationTarget: (target) => {
+      if (!target) {
+        set({ navigationTarget: null });
+        return;
+      }
+      const requestId = nextNavRequestId++;
+      set({
+        navigationTarget: {
+          ...target,
+          requestId,
+        },
+      });
+    },
+    clearNavigationTarget: (requestId) =>
+      set((state) => {
+        if (requestId !== undefined && state.navigationTarget?.requestId !== requestId) {
+          return state;
+        }
+        return { navigationTarget: null };
+      }),
   };
 });
