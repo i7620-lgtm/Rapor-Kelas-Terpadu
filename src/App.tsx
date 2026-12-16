@@ -46,6 +46,12 @@ const App = () => {
   useEffect(() => {
     const activeNavTarget = useUiStore.getState().navigationTarget;
     if (activeNavTarget && activeNavTarget.page === activePage) {
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "auto" });
+      }
+      if (mainRef.current) {
+        mainRef.current.scrollTo({ top: 0, behavior: "auto" });
+      }
       return;
     }
     if (targetSection) {
