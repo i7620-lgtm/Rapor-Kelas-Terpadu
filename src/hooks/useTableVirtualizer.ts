@@ -236,6 +236,15 @@ export function useTableVirtualizer({
     };
   }, [count, viewportHeight, theadHeight, scrollTop, overscan, findIndexAtOffset, offsets, totalHeight]);
 
+  const startIndexRef = useRef(startIndex);
+  const endIndexRef = useRef(endIndex);
+  const theadHeightRef = useRef(theadHeight);
+  const getKeyForIndexRef = useRef(getKeyForIndex);
+  startIndexRef.current = startIndex;
+  endIndexRef.current = endIndex;
+  theadHeightRef.current = theadHeight;
+  getKeyForIndexRef.current = getKeyForIndex;
+
   const scrollToIndex = useCallback(
     (index: number, align: 'nearest' | 'start' | 'center' = 'nearest') => {
       if (count <= 0) return;
@@ -243,18 +252,21 @@ export function useTableVirtualizer({
       const container = scrollContainerRef.current;
       if (!container) return;
 
+      const keyFor = getKeyForIndexRef.current;
       // Compute live rowTop using latest sizeMapRef.current (avoids stale render-time offsets before measureVersion bumps)
       let liveRowTop = 0;
       for (let i = 0; i < clamped; i++) {
-        const key = getKeyForIndex(i);
+        const key = keyFor(i);
         liveRowTop += sizeMapRef.current.get(key) ?? estimateRowHeight;
       }
-      const clampedKey = getKeyForIndex(clamped);
+      const clampedKey = keyFor(clamped);
       const liveRowHeight = sizeMapRef.current.get(clampedKey) ?? estimateRowHeight;
       const liveRowBottom = liveRowTop + liveRowHeight;
 
       const thead = container.querySelector('thead');
-      const liveTheadHeight = thead ? Math.round(thead.getBoundingClientRect().height) : theadHeight;
+      const liveTheadHeight = thead
+        ? Math.round(thead.getBoundingClientRect().height)
+        : theadHeightRef.current;
       const bodyViewport = Math.max(120, container.clientHeight - liveTheadHeight);
       const currentTop = container.scrollTop;
 
@@ -281,19 +293,21 @@ export function useTableVirtualizer({
       }
 
       const maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
-      if (maxScrollTop > 0) {
-        targetTop = Math.min(maxScrollTop, targetTop);
-      }
+      const domTargetTop = maxScrollTop > 0 ? Math.min(maxScrollTop, targetTop) : targetTop;
 
-      if (Math.abs(targetTop - currentTop) >= 1) {
-        container.scrollTop = targetTop;
-        setScrollTop(targetTop);
-      } else if (clamped < startIndex || clamped > endIndex) {
-        // Force synchronous scrollTop state sync when row is just outside mounted window
+      if (Math.abs(domTargetTop - currentTop) >= 1) {
+        container.scrollTop = domTargetTop;
+      }
+      if (
+        Math.abs(targetTop - currentTop) >= 1 ||
+        clamped < startIndexRef.current ||
+        clamped > endIndexRef.current
+      ) {
+        // Use un-clamped targetTop for virtual window state so rows beyond unmeasured bottomSpacerHeight still mount immediately
         setScrollTop(targetTop);
       }
     },
-    [count, scrollContainerRef, getKeyForIndex, estimateRowHeight, theadHeight, startIndex, endIndex]
+    [count, scrollContainerRef, estimateRowHeight]
   );
 
   return {
