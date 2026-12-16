@@ -1,8 +1,13 @@
-import React from "react";
+import React, { useCallback } from "react";
 import { COCURRICULAR_DIMENSIONS, COCURRICULAR_RATINGS } from "../constants";
 import { EmptyState } from "./EmptyState";
 import { UndoRedoButtons } from "./ui/TableHistoryToolbar";
 import { useDataKokurikulerPageLogic } from "./DataKokurikuler/useDataKokurikulerPageLogic";
+import {
+  useTableNavigationHighlight,
+  getNavRowHighlightClass,
+  getNavCellHighlightClass,
+} from "../hooks/useNavigationHighlight";
 
 const DataKokurikulerPage = (props: any) => {
   const {
@@ -38,7 +43,64 @@ const DataKokurikulerPage = (props: any) => {
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   } = useDataKokurikulerPageLogic(props);
+
+  const getRowId = useCallback((student: any) => String(student.id), []);
+  const resolveTargetControl = useCallback(
+    (student: any, rowIndex: number, target: any) => {
+      const studentRatings = cocurricularData[student.id]?.[dimensionField] || {};
+      let dimIndex = -1;
+      if (target?.fieldKey) {
+        dimIndex = COCURRICULAR_DIMENSIONS.findIndex((d) => d.id === target.fieldKey);
+      }
+      if (dimIndex === -1 && target?.intent === "below_kkm_co") {
+        dimIndex = COCURRICULAR_DIMENSIONS.findIndex(
+          (d) => studentRatings[d.id] === "BB"
+        );
+      }
+      if (dimIndex === -1) {
+        dimIndex = COCURRICULAR_DIMENSIONS.findIndex(
+          (d) =>
+            !studentRatings[d.id] ||
+            studentRatings[d.id] === "-" ||
+            studentRatings[d.id] === ""
+        );
+      }
+      if (dimIndex === -1) dimIndex = 0;
+
+      return {
+        elementId: `cocurricular-cell-${rowIndex}-${dimIndex}`,
+        fallbackElementId: `cocurricular-cell-${rowIndex}--1`,
+        cellRow: rowIndex,
+        cellCol: dimIndex,
+        focusGridCell: true,
+      };
+    },
+    [cocurricularData, dimensionField]
+  );
+
+  const onBeforeHighlight = useCallback(
+    (target: any) => {
+      if (target?.intent === "below_kkm_co") {
+        setShowBelowKkmHighlight(true);
+      } else {
+        setShowIncompleteHighlight(true);
+      }
+    },
+    [setShowBelowKkmHighlight, setShowIncompleteHighlight]
+  );
+
+  const { highlightedStudentId, highlightedCellId, highlightedIntent } =
+    useTableNavigationHighlight({
+      page: "DATA_KOKURIKULER",
+      rows: students,
+      getRowId,
+      scrollToIndex,
+      resolveTargetControl,
+      onFocusCell: handleFocusCell,
+      onBeforeHighlight,
+    });
 
   return (
     <div className="flex flex-col gap-2 lg:gap-3">
@@ -249,9 +311,18 @@ const DataKokurikulerPage = (props: any) => {
                       ? "bg-rose-50 dark:bg-rose-900/35 text-red-600 dark:text-red-200 font-bold"
                       : "";
 
+                  const isNavHighlighted = highlightedStudentId === String(student.id);
                   return (
                     <React.Fragment key={student.id}>
-                      <tr id={student.id} ref={(el) => measureRow(index, el)} className="bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 group">
+                      <tr
+                        id={student.id}
+                        ref={(el) => measureRow(index, el)}
+                        data-nav-highlighted={isNavHighlighted ? "true" : undefined}
+                        className={`bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 group ${getNavRowHighlightClass(
+                          isNavHighlighted,
+                          isNavHighlighted ? highlightedIntent : null
+                        )}`}
+                      >
                         <td
                           id={`cocurricular-cell-${index}--2`}
                           tabIndex={-1}
@@ -307,12 +378,18 @@ const DataKokurikulerPage = (props: any) => {
                           }
 
                           const { selectionStyle, isRightmost, isBottommost, showTransparentInput } = getSelectionStyle(index, dimIndex);
+                          const isCellHighlighted =
+                            isNavHighlighted &&
+                            highlightedCellId === `cocurricular-cell-${index}-${dimIndex}`;
 
                           return (
                             <td
                               key={dim.id}
                               tabIndex={-1}
-                              className="relative px-1.5 sm:px-2 lg:px-3 py-1.5 lg:py-2 border-b border-slate-200 dark:border-slate-700 text-center align-middle transition-colors"
+                              className={`relative px-1.5 sm:px-2 lg:px-3 py-1.5 lg:py-2 border-b border-slate-200 dark:border-slate-700 text-center align-middle transition-colors ${getNavCellHighlightClass(
+                                isCellHighlighted,
+                                isCellHighlighted ? highlightedIntent : null
+                              )}`}
                               style={selectionStyle}
                               onMouseDown={(e) => {
                                 const target = e.target as HTMLElement;

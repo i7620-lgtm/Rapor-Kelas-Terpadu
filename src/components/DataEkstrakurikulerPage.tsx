@@ -1,7 +1,12 @@
-import React from "react";
+import React, { useCallback } from "react";
 import { EmptyState } from "./EmptyState";
 import { TableHistoryToolbar } from "./ui/TableHistoryToolbar";
 import { useDataEkstrakurikulerPageLogic, MAX_EXTRA_FIELDS } from "./DataEkstrakurikuler/useDataEkstrakurikulerPageLogic";
+import {
+  useTableNavigationHighlight,
+  getNavRowHighlightClass,
+  getNavCellHighlightClass,
+} from "../hooks/useNavigationHighlight";
 
 const DataEkstrakurikulerPage = (props: any) => {
   const {
@@ -32,7 +37,55 @@ const DataEkstrakurikulerPage = (props: any) => {
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   } = useDataEkstrakurikulerPageLogic(props);
+
+  const getRowId = useCallback((student: any) => String(student.id), []);
+  const resolveTargetControl = useCallback(
+    (student: any, rowIndex: number) => {
+      const studentExtra =
+        studentExtraByIdMap.get(student.id) ||
+        studentExtracurriculars.find((se: any) => se.studentId === student.id);
+      const assigned = studentExtra?.assignedActivities || [];
+      let targetColIdx = -1;
+
+      for (let i = 0; i < MAX_EXTRA_FIELDS; i++) {
+        const actId = assigned[i];
+        if (actId && (!studentExtra?.descriptions?.[actId] || !String(studentExtra.descriptions[actId]).trim())) {
+          targetColIdx = i * 2 + 1;
+          break;
+        }
+      }
+      if (targetColIdx === -1) {
+        for (let i = 0; i < MAX_EXTRA_FIELDS; i++) {
+          if (!assigned[i]) {
+            targetColIdx = i * 2;
+            break;
+          }
+        }
+      }
+      if (targetColIdx === -1) targetColIdx = 0;
+
+      return {
+        elementId: `cell-${rowIndex}-${targetColIdx}`,
+        fallbackElementId: `cell-${rowIndex}-0`,
+        cellRow: rowIndex,
+        cellCol: targetColIdx,
+        focusGridCell: true,
+      };
+    },
+    [studentExtraByIdMap, studentExtracurriculars]
+  );
+
+  const { highlightedStudentId, highlightedCellId, highlightedIntent } =
+    useTableNavigationHighlight({
+      page: "DATA_EKSTRAKURIKULER",
+      rows: students,
+      getRowId,
+      scrollToIndex,
+      resolveTargetControl,
+      onFocusCell: handleFocusCell,
+    });
 
   return (
     <div className="flex flex-col gap-2 lg:gap-3">
@@ -137,12 +190,18 @@ const DataEkstrakurikulerPage = (props: any) => {
                     studentExtracurriculars.find((se: any) => se.studentId === student.id);
                   const allAssignedIdsForStudent = (studentExtra?.assignedActivities || []).filter(Boolean);
 
+                  const isNavHighlighted = highlightedStudentId === String(student.id);
+
                   return (
                     <tr
                       key={student.id}
                       id={student.id}
                       ref={(el) => measureRow(index, el)}
-                      className="bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 group"
+                      data-nav-highlighted={isNavHighlighted ? "true" : undefined}
+                      className={`bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 group ${getNavRowHighlightClass(
+                        isNavHighlighted,
+                        isNavHighlighted ? highlightedIntent : null
+                      )}`}
                     >
                       <td
                         id={`cell-${index}--2`}
@@ -182,12 +241,19 @@ const DataEkstrakurikulerPage = (props: any) => {
                         const colDescIdx = i * 2 + 1;
                         const { selectionStyle: styleSelect, showTransparentInput: showTransSelect } = getSelectionStyle(index, colSelectIdx);
                         const { selectionStyle: styleDesc, showTransparentInput: showTransDesc } = getSelectionStyle(index, colDescIdx);
+                        const isSelectHighlighted =
+                          isNavHighlighted && highlightedCellId === `cell-${index}-${colSelectIdx}`;
+                        const isDescHighlighted =
+                          isNavHighlighted && highlightedCellId === `cell-${index}-${colDescIdx}`;
 
                         return (
                           <React.Fragment key={i}>
                             <td
                               tabIndex={-1}
-                              className="px-2 sm:px-3 lg:px-4 py-1.5 lg:py-2 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
+                              className={`px-2 sm:px-3 lg:px-4 py-1.5 lg:py-2 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none ${getNavCellHighlightClass(
+                                isSelectHighlighted,
+                                isSelectHighlighted ? highlightedIntent : null
+                              )}`}
                               style={styleSelect}
                               onMouseDown={(e: any) => {
                                 if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
@@ -228,7 +294,10 @@ const DataEkstrakurikulerPage = (props: any) => {
                             <td
                               id={!currentAssignedId ? `cell-${index}-${colDescIdx}` : undefined}
                               tabIndex={-1}
-                              className="px-2 sm:px-3 lg:px-4 py-1.5 lg:py-2 border-b border-slate-200 relative cursor-default select-none"
+                              className={`px-2 sm:px-3 lg:px-4 py-1.5 lg:py-2 border-b border-slate-200 relative cursor-default select-none ${getNavCellHighlightClass(
+                                isDescHighlighted,
+                                isDescHighlighted ? highlightedIntent : null
+                              )}`}
                               style={styleDesc}
                               onMouseDown={(e: any) => {
                                 if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;

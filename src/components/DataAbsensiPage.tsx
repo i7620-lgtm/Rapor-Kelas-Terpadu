@@ -1,7 +1,12 @@
-import React from "react";
+import React, { useCallback } from "react";
 import { EmptyState } from "./EmptyState";
 import { TableHistoryToolbar } from "./ui/TableHistoryToolbar";
 import { useDataAbsensiPageLogic } from "./DataAbsensi/useDataAbsensiPageLogic";
+import {
+  useTableNavigationHighlight,
+  getNavRowHighlightClass,
+  getNavCellHighlightClass,
+} from "../hooks/useNavigationHighlight";
 
 const DataAbsensiPage = (props: any) => {
   const {
@@ -28,7 +33,40 @@ const DataAbsensiPage = (props: any) => {
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   } = useDataAbsensiPageLogic(props);
+
+  const getRowId = useCallback((student: any) => String(student.id), []);
+  const resolveTargetControl = useCallback(
+    (student: any, rowIndex: number) => {
+      const studentAtt = getAttendanceForStudent(student.id);
+      const absensiFields = ["sakit", "izin", "alpa"] as const;
+      let targetColIdx = absensiFields.findIndex((f) => {
+        const val = studentAtt[f];
+        return val === null || val === undefined || String(val).trim() === "";
+      });
+      if (targetColIdx === -1) targetColIdx = 0;
+
+      return {
+        elementId: `cell-${rowIndex}-${targetColIdx}`,
+        fallbackElementId: `cell-${rowIndex}-0`,
+        cellRow: rowIndex,
+        cellCol: targetColIdx,
+        focusGridCell: true,
+      };
+    },
+    [getAttendanceForStudent]
+  );
+
+  const { highlightedStudentId, highlightedCellId, highlightedIntent } =
+    useTableNavigationHighlight({
+      page: "DATA_ABSENSI",
+      rows: students,
+      getRowId,
+      scrollToIndex,
+      resolveTargetControl,
+      onFocusCell: handleFocusCell,
+    });
 
   return (
     <div className="flex flex-col gap-2 lg:gap-3">
@@ -132,12 +170,18 @@ const DataAbsensiPage = (props: any) => {
                   const studentAtt = getAttendanceForStudent(student.id);
                   const total = (studentAtt.sakit ?? 0) + (studentAtt.izin ?? 0) + (studentAtt.alpa ?? 0);
                   
+                  const isNavHighlighted = highlightedStudentId === String(student.id);
+
                   return (
                     <tr
                       key={student.id}
                       id={student.id}
                       ref={(el) => measureRow(index, el)}
-                      className="bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 focus-within:bg-slate-50 dark:focus-within:bg-slate-800/70 group"
+                      data-nav-highlighted={isNavHighlighted ? "true" : undefined}
+                      className={`bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 focus-within:bg-slate-50 dark:focus-within:bg-slate-800/70 group ${getNavRowHighlightClass(
+                        isNavHighlighted,
+                        isNavHighlighted ? highlightedIntent : null
+                      )}`}
                     >
                       <td
                         id={`cell-${index}--2`}
@@ -168,12 +212,17 @@ const DataAbsensiPage = (props: any) => {
                       </th>
                       {["sakit", "izin", "alpa"].map((field, cIndex) => {
                         const { selectionStyle, showTransparentInput } = getSelectionStyle(index, cIndex);
+                        const isCellHighlighted =
+                          isNavHighlighted && highlightedCellId === `cell-${index}-${cIndex}`;
 
                         return (
                           <td
                             key={field}
                             tabIndex={-1}
-                            className="px-1.5 sm:px-2 lg:px-4 py-1.5 lg:py-2 text-center border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
+                            className={`px-1.5 sm:px-2 lg:px-4 py-1.5 lg:py-2 text-center border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70 ${getNavCellHighlightClass(
+                              isCellHighlighted,
+                              isCellHighlighted ? highlightedIntent : null
+                            )}`}
                             style={selectionStyle}
                             onMouseDown={(e: any) => {
                               if (e.target.tagName === "INPUT") return;

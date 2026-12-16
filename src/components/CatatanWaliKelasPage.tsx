@@ -1,7 +1,12 @@
-import React from "react";
+import React, { useCallback } from "react";
 import { EmptyState } from "./EmptyState";
 import { TableHistoryToolbar } from "./ui/TableHistoryToolbar";
 import { useCatatanWaliKelasPageLogic } from "./CatatanWaliKelas/useCatatanWaliKelasPageLogic";
+import {
+  useTableNavigationHighlight,
+  getNavRowHighlightClass,
+  getNavCellHighlightClass,
+} from "../hooks/useNavigationHighlight";
 
 export interface CatatanWaliKelasPageProps {
   setActivePage?: (page: string, anchor?: string) => void;
@@ -35,7 +40,30 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   } = useCatatanWaliKelasPageLogic(props);
+
+  const getRowId = useCallback((student: any) => String(student.id), []);
+  const resolveTargetControl = useCallback(
+    (_student: any, rowIndex: number) => ({
+      elementId: `cell-${rowIndex}-0`,
+      fallbackElementId: `cell-${rowIndex}--1`,
+      cellRow: rowIndex,
+      cellCol: 0,
+      focusGridCell: true,
+    }),
+    []
+  );
+
+  const { highlightedStudentId, highlightedCellId, highlightedIntent } =
+    useTableNavigationHighlight({
+      page: "CATATAN_WALI_KELAS",
+      rows: students,
+      getRowId,
+      scrollToIndex,
+      resolveTargetControl,
+      onFocusCell: handleFocusCell,
+    });
 
   return (
     <div className="flex flex-col gap-2 lg:gap-3">
@@ -132,12 +160,18 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
                   const { selectionStyle, showTransparentInput } = getSelectionStyle(index, 0);
                   const noteVal = notes[getNoteKey(student.id)] || "";
 
+                  const isNavHighlighted = highlightedStudentId === String(student.id);
+
                   return (
                     <tr
                       key={student.id}
                       id={student.id}
                       ref={(el) => measureRow(index, el)}
-                      className="bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 align-top group"
+                      data-nav-highlighted={isNavHighlighted ? "true" : undefined}
+                      className={`bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 align-top group ${getNavRowHighlightClass(
+                        isNavHighlighted,
+                        isNavHighlighted ? highlightedIntent : null
+                      )}`}
                     >
                       <td
                         id={`cell-${index}--2`}
@@ -168,7 +202,10 @@ const CatatanWaliKelasPage: React.FC<CatatanWaliKelasPageProps> = (props) => {
                       </th>
                       <td
                         tabIndex={-1}
-                        className="px-2 sm:px-3 lg:px-6 py-2 lg:py-4 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none"
+                        className={`px-2 sm:px-3 lg:px-6 py-2 lg:py-4 border-b border-slate-200 dark:border-slate-700 relative cursor-default select-none ${getNavCellHighlightClass(
+                          isNavHighlighted && highlightedCellId === `cell-${index}-0`,
+                          isNavHighlighted ? highlightedIntent : null
+                        )}`}
                         style={selectionStyle}
                         onMouseDown={(e) => {
                           const targetTag = (e.target as HTMLElement).tagName;
