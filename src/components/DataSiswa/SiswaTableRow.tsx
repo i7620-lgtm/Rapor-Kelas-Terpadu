@@ -15,6 +15,9 @@ interface SiswaTableRowProps {
     renderCellInput: (student: any, fieldDef: any, rowIndex: number, colIndex: number, photoSrc?: string) => React.ReactNode;
     handleDelete: (id: string) => void;
     isLastRow: boolean;
+    isNavHighlighted?: boolean;
+    highlightedCellId?: string | null;
+    navHighlightIntent?: string | null;
 }
 
 export const SiswaTableRow = React.memo(({
@@ -98,6 +101,9 @@ export const SiswaTableRow = React.memo(({
     if (prev.rowIndex !== next.rowIndex) return false;
     if (prev.isLastRow !== next.isLastRow) return false;
     if (prev.photoSrc !== next.photoSrc) return false;
+    if (prev.isNavHighlighted !== next.isNavHighlighted) return false;
+    if (prev.highlightedCellId !== next.highlightedCellId) return false;
+    if (prev.navHighlightIntent !== next.navHighlightIntent) return false;
 
     if (prev.student !== next.student) {
         if (prev.nameField && prev.student[prev.nameField.key] !== next.student[prev.nameField.key]) {

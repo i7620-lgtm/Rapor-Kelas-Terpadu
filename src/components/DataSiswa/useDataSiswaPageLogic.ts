@@ -608,6 +608,7 @@ export const useDataSiswaPageLogic = (props) => {
         handleFocusCell,
         nameField,
         otherFields,
+        allEditableFields,
         setLocalStudents,
         onBulkSaveStudents,
         tableContainerRef,
@@ -623,5 +624,6 @@ export const useDataSiswaPageLogic = (props) => {
         topSpacerHeight,
         bottomSpacerHeight,
         measureRow,
+        scrollToIndex,
     };
 };
