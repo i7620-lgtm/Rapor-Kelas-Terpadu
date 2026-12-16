@@ -6,6 +6,8 @@ import {
   resolvePasteIntent,
   restoreInputCaretPosition,
 } from '../../utils/clipboard';
+import { getNavCellHighlightClass } from '../../hooks/useNavigationHighlight';
+import type { NavigationIntent } from '../../stores/useUiStore';
 
 export interface SummativeRowScoreCellsProps {
   isSLM: boolean;
@@ -40,6 +42,8 @@ export interface SummativeRowScoreCellsProps {
   activeInput: Record<string, string>;
   qualitativeGradingMap: any;
   type: string;
+  highlightedCellId?: string | null;
+  navHighlightIntent?: NavigationIntent | null;
 }
 
 export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
@@ -58,7 +62,9 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
   studentGrade,
   activeInput,
   qualitativeGradingMap,
-  type
+  type,
+  highlightedCellId = null,
+  navHighlightIntent = null,
 }) => {
   const handleNumericInputPaste = async (
     e: React.ClipboardEvent<HTMLInputElement>,
@@ -139,7 +145,10 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
         <React.Fragment key={key}>
           <td
             tabIndex={-1}
-            className="px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem]"
+            className={`px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem] ${getNavCellHighlightClass(
+              highlightedCellId === `cell-${index}-${colSelectIdxQnt}`,
+              navHighlightIntent ?? null,
+            )}`}
             style={styleQnt}
             onMouseDown={(e) => {
               const target = e.target as HTMLElement;
@@ -192,7 +201,10 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
           </td>
           <td
             tabIndex={-1}
-            className="px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem]"
+            className={`px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem] ${getNavCellHighlightClass(
+              highlightedCellId === `cell-${index}-${colSelectIdxQl}`,
+              navHighlightIntent ?? null,
+            )}`}
             style={styleQl}
             onMouseDown={(e) => {
               const target = e.target as HTMLElement;
@@ -250,7 +262,10 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
       <React.Fragment>
         <td
           tabIndex={-1}
-          className="px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem]"
+          className={`px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem] ${getNavCellHighlightClass(
+            highlightedCellId === `cell-${index}-${colSelectIdxQnt}`,
+            navHighlightIntent ?? null,
+          )}`}
           style={styleQnt}
           onMouseDown={(e) => {
             const target = e.target as HTMLElement;
@@ -303,7 +318,10 @@ export const SummativeRowScoreCells: React.FC<SummativeRowScoreCellsProps> = ({
         </td>
         <td
           tabIndex={-1}
-          className="px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem]"
+          className={`px-1.5 sm:px-2 py-1 text-center relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/60 w-16 sm:w-20 min-w-[4rem] ${getNavCellHighlightClass(
+            highlightedCellId === `cell-${index}-${colSelectIdxQl}`,
+            navHighlightIntent ?? null,
+          )}`}
           style={styleQl}
           onMouseDown={(e) => {
             const target = e.target as HTMLElement;

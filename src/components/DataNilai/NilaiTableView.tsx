@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback } from "react";
 import { GradeSettingsModal } from "./GradeSettingsModal";
 import { ManageSlmModal } from "./ManageSlmModal";
 import { NilaiTableHeader } from "./NilaiTableHeader";
@@ -6,6 +6,8 @@ import { NilaiTableRow } from "./NilaiTableRow";
 import { NilaiTableToolbar } from "./NilaiTableToolbar";
 import { NilaiTableTooltip } from "./NilaiTableTooltip";
 import { useNilaiTableViewLogic } from "./useNilaiTableViewLogic";
+import { useTableNavigationHighlight } from "../../hooks/useNavigationHighlight";
+import { getNumericValue } from "../../utils/nilaiHelpers";
 
 export interface NilaiTableViewProps {
   subject: any;
@@ -96,7 +98,79 @@ export const NilaiTableView: React.FC<NilaiTableViewProps> = (props) => {
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   } = logic;
+
+  const getRowId = useCallback((student: any) => String(student.id), []);
+  const resolveTargetControl = useCallback(
+    (student: any, rowIndex: number, target: any) => {
+      const studentDetailed = grades.find(
+        (g: any) => String(g.studentId) === String(student.id)
+      )?.detailedGrades?.[subject.id];
+      const slmScoresMap = new Map<string, any[]>();
+      if (Array.isArray(studentDetailed?.slm)) {
+        studentDetailed.slm.forEach((s: any) => {
+          if (s?.id) slmScoresMap.set(s.id, s.scores || []);
+        });
+      }
+
+      const candidateValues: Array<{ colIdx: number; value: any }> = tpHeaders.map(
+        (h: any, idx: number) => ({
+          colIdx: idx,
+          value: slmScoresMap.get(h.slmId)?.[h.tpIndex] ?? null,
+        })
+      );
+      candidateValues.push({ colIdx: tpHeaders.length, value: studentDetailed?.sts ?? null });
+      candidateValues.push({ colIdx: tpHeaders.length + 1, value: studentDetailed?.sas ?? null });
+
+      let targetColIdx = 0;
+      if (target?.intent === "below_kkm") {
+        const kkmVal = parseInt(settings?.predikats?.c, 10);
+        let lowestScore = Infinity;
+        let lowestCol = -1;
+        let firstBelowKkmCol = -1;
+        for (const item of candidateValues) {
+          const num = getNumericValue(item.value, settings?.qualitativeGradingMap);
+          if (num !== null && Number.isFinite(num)) {
+            if (!isNaN(kkmVal) && num < kkmVal && firstBelowKkmCol === -1) {
+              firstBelowKkmCol = item.colIdx;
+            }
+            if (num < lowestScore) {
+              lowestScore = num;
+              lowestCol = item.colIdx;
+            }
+          }
+        }
+        targetColIdx =
+          firstBelowKkmCol !== -1 ? firstBelowKkmCol : lowestCol !== -1 ? lowestCol : 0;
+      } else {
+        const missingItem = candidateValues.find(
+          (item) => item.value === undefined || item.value === null || item.value === ""
+        );
+        targetColIdx = missingItem ? missingItem.colIdx : 0;
+      }
+
+      return {
+        elementId: `nilai-cell-${rowIndex}-${targetColIdx}`,
+        fallbackElementId: `nilai-cell-${rowIndex}--1`,
+        cellRow: rowIndex,
+        cellCol: targetColIdx,
+        focusGridCell: true,
+      };
+    },
+    [grades, subject.id, tpHeaders, settings]
+  );
+
+  const { highlightedStudentId, highlightedCellId, highlightedIntent } =
+    useTableNavigationHighlight({
+      page: "DATA_NILAI",
+      subjectId: subject.id,
+      rows: relevantStudents,
+      getRowId,
+      scrollToIndex,
+      resolveTargetControl,
+      onFocusCell: handleFocusCell,
+    });
 
   return (
     <div
@@ -243,6 +317,13 @@ export const NilaiTableView: React.FC<NilaiTableViewProps> = (props) => {
                     isCapaianPinned={isCapaianPinned}
                     mode={mode}
                     onRowRef={measureRow}
+                    isNavHighlighted={highlightedStudentId === String(student.id)}
+                    highlightedCellId={
+                      highlightedStudentId === String(student.id) ? highlightedCellId : null
+                    }
+                    navHighlightIntent={
+                      highlightedStudentId === String(student.id) ? highlightedIntent : null
+                    }
                   />
                 );
               })}

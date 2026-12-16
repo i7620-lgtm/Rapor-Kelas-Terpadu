@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AutoSizingTextarea } from "./AutoSizingTextarea";
 import { TPSelectionModal } from "./TPSelectionModal";
 import { SummativeTableHeader } from "./SummativeTableHeader";
 import { SummativeTableRow } from "./SummativeTableRow";
 import { useSummativeModalLogic } from "./useSummativeModalLogic";
 import { AppModalShell } from "../ui/AppModalShell";
+import { useUiStore, type NavigationIntent } from "../../stores/useUiStore";
 
 export interface SummativeModalProps {
   isOpen: boolean;
@@ -25,14 +26,26 @@ export interface SummativeModalProps {
   onSave?: (data: any) => void;
   showToast?: (message: string, type?: string) => void;
   predefinedCurriculum?: any;
+  navHighlight?: {
+    studentId: string;
+    colIdx: number;
+    intent: NavigationIntent;
+    requestId: number;
+  } | null;
   [key: string]: any;
 }
 
 export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
-  const { isOpen, onClose, settings, subject } = props;
+  const { isOpen, onClose, settings, subject, navHighlight } = props;
   const logic = useSummativeModalLogic(props);
+  const clearNavigationTarget = useUiStore((state) => state.clearNavigationTarget);
 
-  if (!isOpen) return null;
+  const [activeHighlight, setActiveHighlight] = useState<{
+    studentId: string;
+    cellId: string;
+    intent: NavigationIntent;
+  } | null>(null);
+  const processedNavIdRef = useRef<number | null>(null);
 
   const {
     isSLM,
@@ -71,6 +84,72 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
     gradeNumber,
   } = logic;
 
+  useEffect(() => {
+    if (!isOpen || !navHighlight) {
+      setActiveHighlight(null);
+      return;
+    }
+    if (processedNavIdRef.current === navHighlight.requestId) return;
+
+    const rowIndex = relevantStudents.findIndex(
+      (s: any) => String(s.id) === String(navHighlight.studentId),
+    );
+    if (rowIndex === -1) return;
+
+    processedNavIdRef.current = navHighlight.requestId;
+    const cellId = `cell-${rowIndex}-${navHighlight.colIdx}`;
+    setActiveHighlight({
+      studentId: String(navHighlight.studentId),
+      cellId,
+      intent: navHighlight.intent,
+    });
+
+    let rafId: number | null = null;
+    let attempts = 0;
+
+    const focusTarget = () => {
+      const targetInput = document.getElementById(cellId) as HTMLElement | null;
+      const targetRow = document.getElementById(
+        `summative-row-${navHighlight.studentId}`,
+      );
+      if (!targetInput && !targetRow && attempts < 20) {
+        attempts++;
+        rafId = requestAnimationFrame(focusTarget);
+        return;
+      }
+
+      handleFocusCell(rowIndex, navHighlight.colIdx);
+      const scrollEl = targetInput || targetRow;
+      if (scrollEl && typeof scrollEl.scrollIntoView === "function") {
+        scrollEl.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+          inline: "center",
+        });
+      }
+      if (targetInput && typeof targetInput.focus === "function") {
+        try {
+          targetInput.focus({ preventScroll: true });
+        } catch {
+          targetInput.focus();
+        }
+      }
+      clearNavigationTarget(navHighlight.requestId);
+    };
+
+    rafId = requestAnimationFrame(focusTarget);
+    const timer = setTimeout(() => {
+      setActiveHighlight(null);
+    }, 5000);
+
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      clearTimeout(timer);
+    };
+  }, [isOpen, navHighlight, relevantStudents, handleFocusCell, clearNavigationTarget]);
+
+  if (!isOpen) return null;
+
   return (
     <>
       <TPSelectionModal
@@ -89,6 +168,7 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
         zIndexClass="z-[60]"
         maxWidthClass="max-w-6xl"
         cardClassName="max-h-full"
+        autoFocus={!navHighlight}
         ariaLabelledBy={!isSLM ? "summative-modal-title" : undefined}
       >
         <div className="p-2.5 sm:p-3.5 lg:p-5 border-b border-slate-200 dark:border-slate-800 flex-shrink-0 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-2 lg:gap-3">
@@ -212,6 +292,8 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
               <tbody>
                 {relevantStudents.map((student: any, index: number) => {
                   const studentGrade = localGrades[student.id] || {};
+                  const isRowHighlighted =
+                    activeHighlight?.studentId === String(student.id);
                   return (
                     <SummativeTableRow
                       key={student.id}
@@ -234,6 +316,9 @@ export const SummativeModal: React.FC<SummativeModalProps> = (props) => {
                       getHasMultiCellSelection={getHasMultiCellSelection}
                       handleLocalGradeChange={handleLocalGradeChange}
                       handleLocalDescriptionChange={handleLocalDescriptionChange}
+                      isNavHighlighted={isRowHighlighted}
+                      highlightedCellId={isRowHighlighted ? activeHighlight?.cellId || null : null}
+                      navHighlightIntent={isRowHighlighted ? activeHighlight?.intent || null : null}
                     />
                   );
                 })}

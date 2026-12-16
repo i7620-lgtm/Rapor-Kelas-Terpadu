@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useCallback, useEffect } from "react";
 import { HighlightControls } from "./HighlightControls";
 import { KeseluruhanTableHeader } from "./KeseluruhanTableHeader";
 import { KeseluruhanTableRow } from "./KeseluruhanTableRow";
 import { useNilaiKeseluruhanLogic } from "./useNilaiKeseluruhanLogic";
+import { useTableNavigationHighlight } from "../../hooks/useNavigationHighlight";
+import { useUiStore } from "../../stores/useUiStore";
 
 export interface NilaiKeseluruhanViewProps {
   students: any[];
@@ -48,6 +50,7 @@ export const NilaiKeseluruhanView: React.FC<NilaiKeseluruhanViewProps> = ({
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   } = useNilaiKeseluruhanLogic({
     students,
     grades,
@@ -55,6 +58,55 @@ export const NilaiKeseluruhanView: React.FC<NilaiKeseluruhanViewProps> = ({
     predikats: propPredikats,
     settings,
     showToast,
+  });
+
+  const getRowId = useCallback((row: any) => String(row.id), []);
+  const resolveTargetControl = useCallback(
+    (_row: any, rowIndex: number) => ({
+      elementId: `keseluruhan-cell-${rowIndex}-0`,
+      fallbackElementId: `keseluruhan-cell-${rowIndex}-1`,
+      cellRow: rowIndex,
+      cellCol: 0,
+      focusGridCell: true,
+    }),
+    [],
+  );
+  const navigationTarget = useUiStore((state) => state.navigationTarget);
+  const isTiedRankNavTarget = Boolean(
+    navigationTarget &&
+      navigationTarget.page === "DATA_NILAI" &&
+      (navigationTarget.subjectId || "keseluruhan") === "keseluruhan" &&
+      navigationTarget.intent === "tied_rank",
+  );
+
+  useEffect(() => {
+    if (!isTiedRankNavTarget) return;
+    if (sortBy !== "rank") {
+      setSortBy("rank");
+    }
+    setShowTiedRankHighlight(true);
+  }, [isTiedRankNavTarget, sortBy, setSortBy, setShowTiedRankHighlight]);
+
+  const handleBeforeHighlight = useCallback(
+    (target: any) => {
+      if (target?.intent === "tied_rank") {
+        setSortBy("rank");
+        setShowTiedRankHighlight(true);
+      }
+    },
+    [setSortBy, setShowTiedRankHighlight],
+  );
+
+  const { highlightedStudentId, highlightedIntent } = useTableNavigationHighlight({
+    page: "DATA_NILAI",
+    subjectId: "keseluruhan",
+    rows: processedData,
+    getRowId,
+    scrollToIndex,
+    resolveTargetControl,
+    onFocusCell: handleFocusCell,
+    onBeforeHighlight: handleBeforeHighlight,
+    readyToHighlight: !isTiedRankNavTarget || sortBy === "rank",
   });
 
   return (
@@ -110,6 +162,8 @@ export const NilaiKeseluruhanView: React.FC<NilaiKeseluruhanViewProps> = ({
                   showMinHighlight={showMinHighlight}
                   showTiedRankHighlight={showTiedRankHighlight}
                   onRowRef={measureRow}
+                  isNavHighlighted={highlightedStudentId === String(data.id)}
+                  navHighlightIntent={highlightedStudentId === String(data.id) ? highlightedIntent : null}
                 />
               );
             })}

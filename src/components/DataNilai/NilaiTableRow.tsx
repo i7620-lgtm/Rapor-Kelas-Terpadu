@@ -5,6 +5,11 @@ import { generateSubjectDescription } from "../../utils/nilaiHelpers";
 import { useNilaiStore } from "../../stores/useNilaiStore";
 import { StsSasCells } from "./NilaiTableRowParts";
 import type { GridSelectionBounds } from "../../hooks/useGridSelection";
+import {
+  getNavCellHighlightClass,
+  getNavRowHighlightClass,
+} from "../../hooks/useNavigationHighlight";
+import type { NavigationIntent } from "../../stores/useUiStore";
 
 interface NilaiTableRowProps {
   student: {
@@ -54,6 +59,9 @@ interface NilaiTableRowProps {
   isCapaianPinned: boolean;
   mode: "kualitatif" | "kuantitatif";
   onRowRef?: (index: number, el: HTMLTableRowElement | null) => void;
+  isNavHighlighted?: boolean;
+  highlightedCellId?: string | null;
+  navHighlightIntent?: NavigationIntent | null;
 }
 
 export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...props }) => {
@@ -76,6 +84,9 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
     isCapaianPinned,
     mode,
     onRowRef,
+    isNavHighlighted = false,
+    highlightedCellId = null,
+    navHighlightIntent = null,
   } = props;
   
   const detailedGrade = useNilaiStore(
@@ -138,11 +149,14 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
     }
   }
 
+  const navRowClass = getNavRowHighlightClass(isNavHighlighted, navHighlightIntent);
+
   return (
     <tr
       ref={(el) => onRowRef?.(index, el)}
       id={student.id}
-      className="border-b hover:bg-slate-50 dark:hover:bg-slate-800/70 focus-within:bg-slate-50 dark:focus-within:bg-slate-800/70 group"
+      data-nav-highlighted={isNavHighlighted ? "true" : undefined}
+      className={`border-b hover:bg-slate-50 dark:hover:bg-slate-800/70 focus-within:bg-slate-50 dark:focus-within:bg-slate-800/70 group ${navRowClass}`}
     >
       {/* 1. Row Index Number */}
       <td
@@ -189,12 +203,17 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
       {tpHeaders.map((h, colIdx) => {
         const { selectionStyle: style, showTransparentInput: showTrans } = getSelectionStyle(index, colIdx);
         const cellValue = slmScoresMap.get(h.slmId)?.[h.tpIndex] ?? null;
+        const cellId = `nilai-cell-${index}-${colIdx}`;
+        const cellNavClass = getNavCellHighlightClass(
+          highlightedCellId === cellId,
+          navHighlightIntent
+        );
 
         return (
           <td
             key={`${student.id}-${h.slmId}-${h.tpIndex}`}
             tabIndex={-1}
-            className="p-1 border-b border-l border-slate-200 dark:border-slate-700 w-16 sm:w-20 min-w-[4rem] sm:min-w-[5rem] align-top relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70"
+            className={`p-1 border-b border-l border-slate-200 dark:border-slate-700 w-16 sm:w-20 min-w-[4rem] sm:min-w-[5rem] align-top relative cursor-default select-none bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/70 group-focus-within:bg-slate-50 dark:group-focus-within:bg-slate-800/70 ${cellNavClass}`}
             style={style}
             onMouseDown={(e) => {
               if (e.button !== 0) return;
@@ -203,7 +222,7 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
             onMouseEnter={() => handleMouseEnterCell(index, colIdx)}
           >
             <NilaiTableGradingCell
-              id={`nilai-cell-${index}-${colIdx}`}
+              id={cellId}
               value={cellValue}
               mode={mode}
               settings={settings}
@@ -233,6 +252,8 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
         handlePaste={handlePaste}
         getHasMultiCellSelection={getHasMultiCellSelection}
         handleFocusCell={handleFocusCell}
+        highlightedCellId={highlightedCellId}
+        navHighlightIntent={navHighlightIntent}
       />
       {/* 6. Nilai Akhir */}
       <td className={`p-1 border-b border-l border-slate-200 dark:border-slate-700 w-16 sm:w-20 min-w-[4rem] sm:min-w-[5rem] text-center font-bold tabular-nums align-top pt-3 select-none ${
@@ -267,6 +288,9 @@ export const NilaiTableRow: React.FC<NilaiTableRowProps> = React.memo(({ ...prop
   if (prev.tpHeaders !== next.tpHeaders) return false;
   if (prev.isCapaianPinned !== next.isCapaianPinned) return false;
   if (prev.mode !== next.mode) return false;
+  if (prev.isNavHighlighted !== next.isNavHighlighted) return false;
+  if (prev.highlightedCellId !== next.highlightedCellId) return false;
+  if (prev.navHighlightIntent !== next.navHighlightIntent) return false;
 
   if (prev.selectionBounds !== next.selectionBounds) {
     if (prev.selectionBounds !== undefined || next.selectionBounds !== undefined) {

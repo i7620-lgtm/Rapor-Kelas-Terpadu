@@ -792,5 +792,6 @@ export const useNilaiTableViewLogic = (props) => {
     topSpacerHeight,
     bottomSpacerHeight,
     measureRow,
+    scrollToIndex,
   };
 };

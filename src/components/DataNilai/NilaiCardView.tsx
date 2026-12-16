@@ -23,7 +23,6 @@ export const NilaiCardView = (props) => {
 
   const {
     isSummativeModalOpen,
-    setIsSummativeModalOpen,
     modalData,
     isManageSlmModalOpen,
     setIsManageSlmModalOpen,
@@ -32,7 +31,9 @@ export const NilaiCardView = (props) => {
     allSlms,
     gradeNumber,
     handleOpenModal,
+    handleCloseSummativeModal,
     getCompletionStatus,
+    navHighlight,
   } = useNilaiCardViewLogic(props);
 
   const handleSaveSlmSettings = (newActiveIds) => {
@@ -75,7 +76,7 @@ export const NilaiCardView = (props) => {
     isSummativeModalOpen &&
       React.createElement(SummativeModal, {
         isOpen: isSummativeModalOpen,
-        onClose: () => setIsSummativeModalOpen(false),
+        onClose: handleCloseSummativeModal,
         modalData: modalData,
         students: students,
         grades: grades,
@@ -88,6 +89,7 @@ export const NilaiCardView = (props) => {
         onUpdateGradeCalculation: onUpdateGradeCalculation,
         showToast: showToast,
         predefinedCurriculum: predefinedCurriculum,
+        navHighlight: navHighlight,
       }),
     React.createElement(
       "div",
