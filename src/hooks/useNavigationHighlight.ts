@@ -184,7 +184,6 @@ export function useTableNavigationHighlight<T>({
   onFocusCell,
   onBeforeHighlight,
   readyToHighlight = true,
-  highlightDurationMs = 5000,
 }: UseTableNavigationHighlightOptions<T>) {
   const navigationTarget = useUiStore((state) => state.navigationTarget);
   const clearNavigationTarget = useUiStore((state) => state.clearNavigationTarget);
@@ -194,25 +193,45 @@ export function useTableNavigationHighlight<T>({
   const [highlightedIntent, setHighlightedIntent] = useState<NavigationIntent | null>(null);
 
   const processedRequestIdRef = useRef<number | null>(null);
-  const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rafRef = useRef<number | null>(null);
+  const interactionCleanupRef = useRef<(() => void) | null>(null);
+
+  const rowsRef = useRef(rows);
+  const getRowIdRef = useRef(getRowId);
+  const scrollToIndexRef = useRef(scrollToIndex);
+  const resolveTargetControlRef = useRef(resolveTargetControl);
+  const onFocusCellRef = useRef(onFocusCell);
+  const onBeforeHighlightRef = useRef(onBeforeHighlight);
+  rowsRef.current = rows;
+  getRowIdRef.current = getRowId;
+  scrollToIndexRef.current = scrollToIndex;
+  resolveTargetControlRef.current = resolveTargetControl;
+  onFocusCellRef.current = onFocusCell;
+  onBeforeHighlightRef.current = onBeforeHighlight;
+
+  const detachInteractionListeners = useCallback(() => {
+    if (interactionCleanupRef.current) {
+      interactionCleanupRef.current();
+      interactionCleanupRef.current = null;
+    }
+  }, []);
 
   const clearHighlight = useCallback(() => {
-    if (clearTimerRef.current) {
-      clearTimeout(clearTimerRef.current);
-      clearTimerRef.current = null;
-    }
+    detachInteractionListeners();
     setHighlightedStudentId(null);
     setHighlightedCellId(null);
     setHighlightedIntent(null);
-  }, []);
+  }, [detachInteractionListeners]);
 
   useEffect(() => {
     return () => {
-      if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      detachInteractionListeners();
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
     };
-  }, []);
+  }, [detachInteractionListeners]);
 
   useEffect(() => {
     if (!readyToHighlight) return;
@@ -225,38 +244,37 @@ export function useTableNavigationHighlight<T>({
     if (!navigationTarget.studentId) return;
     if (processedRequestIdRef.current === navigationTarget.requestId) return;
 
+    const currentRows = rowsRef.current;
     const targetStudentId = String(navigationTarget.studentId);
-    const rowIndex = rows.findIndex((r) => String(getRowId(r)) === targetStudentId);
+    const rowIndex = currentRows.findIndex(
+      (r) => String(getRowIdRef.current(r)) === targetStudentId,
+    );
     if (rowIndex === -1) return;
 
-    const matchedRow = rows[rowIndex];
+    const matchedRow = currentRows[rowIndex];
     processedRequestIdRef.current = navigationTarget.requestId;
 
-    onBeforeHighlight?.(navigationTarget, matchedRow, rowIndex);
-    scrollToIndex?.(rowIndex, "start");
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    detachInteractionListeners();
 
-    const resolvedControl = resolveTargetControl
-      ? resolveTargetControl(matchedRow, rowIndex, navigationTarget)
+    onBeforeHighlightRef.current?.(navigationTarget, matchedRow, rowIndex);
+    scrollToIndexRef.current?.(rowIndex, "start");
+
+    const resolvedControl = resolveTargetControlRef.current
+      ? resolveTargetControlRef.current(matchedRow, rowIndex, navigationTarget)
       : {};
 
     setHighlightedStudentId(targetStudentId);
     setHighlightedCellId(resolvedControl.elementId || resolvedControl.fallbackElementId || null);
     setHighlightedIntent(navigationTarget.intent || "missing");
 
-    if (clearTimerRef.current) {
-      clearTimeout(clearTimerRef.current);
-    }
-    clearTimerRef.current = setTimeout(() => {
-      setHighlightedStudentId(null);
-      setHighlightedCellId(null);
-      setHighlightedIntent(null);
-      clearTimerRef.current = null;
-    }, highlightDurationMs);
-
     const requestId = navigationTarget.requestId;
     let attempts = 0;
     let settledPasses = 0;
-    const maxAttempts = 20;
+    const maxAttempts = 30;
 
     const focusAndScrollControl = () => {
       const rowEl = document.getElementById(targetStudentId);
@@ -270,7 +288,7 @@ export function useTableNavigationHighlight<T>({
 
       if (!rowEl && !targetEl && attempts < maxAttempts) {
         attempts++;
-        scrollToIndex?.(rowIndex, "start");
+        scrollToIndexRef.current?.(rowIndex, "start");
         rafRef.current = requestAnimationFrame(focusAndScrollControl);
         return;
       }
@@ -298,13 +316,15 @@ export function useTableNavigationHighlight<T>({
         }
       }
 
+      rafRef.current = null;
+
       if (
         resolvedControl.focusGridCell &&
-        onFocusCell &&
+        onFocusCellRef.current &&
         resolvedControl.cellRow !== undefined &&
         resolvedControl.cellCol !== undefined
       ) {
-        onFocusCell(resolvedControl.cellRow, resolvedControl.cellCol);
+        onFocusCellRef.current(resolvedControl.cellRow, resolvedControl.cellCol);
       }
 
       if (targetEl && typeof (targetEl as HTMLElement).focus === "function") {
@@ -316,29 +336,55 @@ export function useTableNavigationHighlight<T>({
       }
 
       clearNavigationTarget(requestId);
+
+      if (typeof document !== "undefined") {
+        const targetCellEl =
+          (targetEl?.closest("td, th") as HTMLElement | null) || targetEl || rowEl;
+
+        let armed = false;
+        const armTimer = setTimeout(() => {
+          armed = true;
+        }, 0);
+
+        const isInsideTargetCell = (node: EventTarget | null) => {
+          if (!node || !(node instanceof Node)) return false;
+          if (targetCellEl && targetCellEl.contains(node)) return true;
+          if (targetEl && targetEl.contains(node)) return true;
+          return false;
+        };
+
+        const handlePointerDown = (e: PointerEvent) => {
+          if (!armed) return;
+          if (isInsideTargetCell(e.target)) return;
+          clearHighlight();
+        };
+
+        const handleFocusIn = (e: FocusEvent) => {
+          if (!armed) return;
+          if (isInsideTargetCell(e.target)) return;
+          clearHighlight();
+        };
+
+        document.addEventListener("pointerdown", handlePointerDown, true);
+        document.addEventListener("focusin", handleFocusIn, true);
+        interactionCleanupRef.current = () => {
+          clearTimeout(armTimer);
+          document.removeEventListener("pointerdown", handlePointerDown, true);
+          document.removeEventListener("focusin", handleFocusIn, true);
+        };
+      }
     };
 
     rafRef.current = requestAnimationFrame(focusAndScrollControl);
-
-    return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-    };
   }, [
     navigationTarget,
     page,
     subjectId,
-    rows,
-    getRowId,
-    scrollToIndex,
-    resolveTargetControl,
-    onFocusCell,
-    onBeforeHighlight,
+    rows.length,
     readyToHighlight,
-    highlightDurationMs,
     clearNavigationTarget,
+    clearHighlight,
+    detachInteractionListeners,
   ]);
 
   return {
