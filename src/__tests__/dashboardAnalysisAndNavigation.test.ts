@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { computeSummarySnapshot } from '../stores/useSummaryStore';
 import { useUiStore } from '../stores/useUiStore';
+import {
+  alignRowBelowStickyHeader,
+  HEADER_CLEARANCE_PX,
+} from '../hooks/useNavigationHighlight';
 
 const makeSubjects = () => [
   { id: 'MTK', label: 'MTK', fullName: 'Matematika', active: true },
@@ -290,5 +294,54 @@ describe('Navigation Target Store & Page Highlight Wiring', () => {
     expect(settingsPage).toContain('navigationTarget');
     expect(settingsPage).toContain('section-mapel');
     expect(settingsPage).toContain('nama_wali_kelas');
+
+    const navHighlightSrc = readSrc('src/hooks/useNavigationHighlight.ts');
+    expect(navHighlightSrc).toContain('scrollToIndex?.(rowIndex, "start")');
+    expect(navHighlightSrc).toContain('alignRowBelowStickyHeader');
+    expect(navHighlightSrc).not.toContain('scrollTarget.scrollIntoView');
+
+    const virtualizerSrc = readSrc('src/hooks/useTableVirtualizer.ts');
+    expect(virtualizerSrc).toContain('sizeMapRef.current.get');
+  });
+
+  it('aligns target row cleanly right below sticky thead when row is obscured above header or scrolled past below', () => {
+    const thead = {
+      getBoundingClientRect: () => ({ top: 100, bottom: 184, height: 84 }),
+    };
+    const table = {
+      querySelector: (selector: string) => (selector === 'thead' ? thead : null),
+    };
+
+    // Case 1: Row is hidden underneath sticky thead (row.top = 150 < thead.bottom = 184)
+    const scrollContainerUp: any = {
+      scrollTop: 500,
+      scrollHeight: 1500,
+      clientHeight: 500,
+      getBoundingClientRect: () => ({ top: 100, bottom: 600, height: 500 }),
+    };
+    const rowObscured: any = {
+      closest: (sel: string) => (sel === 'table' ? table : null),
+      getBoundingClientRect: () => ({ top: 150, bottom: 196, height: 46 }),
+    };
+
+    const deltaUp = alignRowBelowStickyHeader(rowObscured, scrollContainerUp);
+    expect(deltaUp).toBe(184 + HEADER_CLEARANCE_PX - 150);
+    expect(scrollContainerUp.scrollTop).toBe(500 - (184 + HEADER_CLEARANCE_PX - 150));
+
+    // Case 2: Row is below visible viewport (row.top = 740 > thead.bottom = 184)
+    const scrollContainerDown: any = {
+      scrollTop: 100,
+      scrollHeight: 1500,
+      clientHeight: 500,
+      getBoundingClientRect: () => ({ top: 100, bottom: 600, height: 500 }),
+    };
+    const rowBelow: any = {
+      closest: (sel: string) => (sel === 'table' ? table : null),
+      getBoundingClientRect: () => ({ top: 740, bottom: 786, height: 46 }),
+    };
+
+    const deltaDown = alignRowBelowStickyHeader(rowBelow, scrollContainerDown);
+    expect(deltaDown).toBe(740 - (184 + HEADER_CLEARANCE_PX));
+    expect(scrollContainerDown.scrollTop).toBe(100 + (740 - (184 + HEADER_CLEARANCE_PX)));
   });
 });
