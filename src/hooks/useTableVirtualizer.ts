@@ -243,29 +243,46 @@ export function useTableVirtualizer({
       const container = scrollContainerRef.current;
       if (!container) return;
 
-      const rowTop = offsets[clamped] ?? 0;
-      const rowBottom = offsets[clamped + 1] ?? rowTop + estimateRowHeight;
-      const rowHeight = rowBottom - rowTop;
-      const liveTheadHeight = (() => {
-        const thead = container.querySelector('thead');
-        return thead ? Math.round(thead.getBoundingClientRect().height) : theadHeight;
-      })();
+      // Compute live rowTop using latest sizeMapRef.current (avoids stale render-time offsets before measureVersion bumps)
+      let liveRowTop = 0;
+      for (let i = 0; i < clamped; i++) {
+        const key = getKeyForIndex(i);
+        liveRowTop += sizeMapRef.current.get(key) ?? estimateRowHeight;
+      }
+      const clampedKey = getKeyForIndex(clamped);
+      const liveRowHeight = sizeMapRef.current.get(clampedKey) ?? estimateRowHeight;
+      const liveRowBottom = liveRowTop + liveRowHeight;
+
+      const thead = container.querySelector('thead');
+      const liveTheadHeight = thead ? Math.round(thead.getBoundingClientRect().height) : theadHeight;
       const bodyViewport = Math.max(120, container.clientHeight - liveTheadHeight);
       const currentTop = container.scrollTop;
 
       let targetTop = currentTop;
-      if (align === 'start') {
-        targetTop = Math.max(0, rowTop - 8);
+      const mountedEl = rowElementsRef.current.get(clamped);
+      if (align === 'start' && mountedEl) {
+        const theadBottom = thead
+          ? thead.getBoundingClientRect().bottom
+          : container.getBoundingClientRect().top;
+        const delta = mountedEl.getBoundingClientRect().top - (theadBottom + 6);
+        targetTop = Math.max(0, currentTop + delta);
+      } else if (align === 'start') {
+        targetTop = Math.max(0, liveRowTop - 6);
       } else if (align === 'center') {
-        targetTop = Math.max(0, rowTop - Math.max(0, (bodyViewport - rowHeight) / 2));
+        targetTop = Math.max(0, liveRowTop - Math.max(0, (bodyViewport - liveRowHeight) / 2));
       } else {
         const topPadding = 8;
         const bottomPadding = 20;
-        if (rowTop < currentTop + topPadding) {
-          targetTop = Math.max(0, rowTop - topPadding);
-        } else if (rowBottom > currentTop + bodyViewport - bottomPadding) {
-          targetTop = Math.max(0, rowBottom - bodyViewport + bottomPadding);
+        if (liveRowTop < currentTop + topPadding) {
+          targetTop = Math.max(0, liveRowTop - topPadding);
+        } else if (liveRowBottom > currentTop + bodyViewport - bottomPadding) {
+          targetTop = Math.max(0, liveRowBottom - bodyViewport + bottomPadding);
         }
+      }
+
+      const maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
+      if (maxScrollTop > 0) {
+        targetTop = Math.min(maxScrollTop, targetTop);
       }
 
       if (Math.abs(targetTop - currentTop) >= 1) {
@@ -276,7 +293,7 @@ export function useTableVirtualizer({
         setScrollTop(targetTop);
       }
     },
-    [count, scrollContainerRef, offsets, estimateRowHeight, theadHeight, startIndex, endIndex]
+    [count, scrollContainerRef, getKeyForIndex, estimateRowHeight, theadHeight, startIndex, endIndex]
   );
 
   return {
